@@ -7,7 +7,7 @@ export default function Sidebar() {
         <img
           alt="Prism Logo"
           className="h-8 w-8 object-contain"
-          src="/prism-logo.jpg"
+          src="/logo.svg"
         />
         <div>
           <h1 className="text-headline-md font-semibold text-primary">Prism&nbsp;</h1>

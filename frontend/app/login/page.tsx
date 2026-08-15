@@ -33,7 +33,7 @@ export default function LoginPage() {
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="h-6 w-6 relative flex items-center justify-center">
             <Image
-              src="/prism-logo.jpg"
+              src="/logo.svg"
               alt="Prism Logo"
               width={24}
               height={24}
@@ -68,7 +68,7 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gray-50 border border-gray-200/80 mb-4 shadow-2xs">
               <Image
-                src="/prism-logo.jpg"
+                src="/logo.svg"
                 alt="Prism"
                 width={28}
                 height={28}

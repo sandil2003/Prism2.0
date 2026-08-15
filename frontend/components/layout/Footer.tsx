@@ -26,16 +26,15 @@ export default function Footer({ className = "", links = defaultLinks }: FooterP
       className={`bg-white border-t border-gray-200 py-6 px-6 md:px-12 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500 mt-auto ${className}`}
     >
       <div className="flex items-center gap-2">
-        <div className="h-4 w-4 relative flex items-center justify-center opacity-75 grayscale hover:grayscale-0 transition-all">
+        <div className="h-4 w-4 relative flex items-center justify-center opacity-75 hover:grayscale-0 transition-all">
           <Image
-            src="/prism-logo.jpg"
+            src="/logo.svg"
             alt="Prism Logo"
             width={16}
             height={16}
             className="object-contain"
           />
         </div>
-        <span className="font-medium text-gray-700">Prism</span>
         <span className="ml-1 text-gray-500">© 2026 Prism Research AI. All rights reserved.</span>
       </div>
 

@@ -11,7 +11,7 @@ export default function LandingPage() {
         <Link href="/" className="flex items-center gap-2.5">
           <div className="h-6 w-6 relative flex items-center justify-center">
             <Image
-              src="/prism-logo.jpg"
+              src="/logo.svg"
               alt="Prism Logo"
               width={24}
               height={24}
