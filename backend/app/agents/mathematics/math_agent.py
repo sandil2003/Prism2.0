@@ -1,0 +1,44 @@
+from typing import List, Dict, Any, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.agents.base.base_agent import BaseAgent
+from app.schemas.schemas import MathVisualOutput
+from app.services.document_parser.pdf_parser import ParsedDocument
+
+class MathVisualAgent(BaseAgent):
+    """Math & Visual Agent: Analyzes mathematical intuition, formulas, variables, and generates visualization specs."""
+
+    def __init__(self, db: Optional[AsyncSession] = None):
+        super().__init__(name="MathVisualAgent", db=db)
+
+    async def analyze(
+        self,
+        doc: ParsedDocument,
+        relevant_chunks: List[str],
+        extracted_equations: List[Dict[str, Any]],
+        job_id: Optional[str] = None,
+        paper_id: Optional[str] = None
+    ) -> MathVisualOutput:
+        system_prompt = (
+            "You are Prism's Mathematical & Visual Understanding Agent.\n"
+            "Analyze the equations, variables, formulas, and quantitative relationships in the paper.\n"
+            "For every key equation: convert to LaTeX, explain variables, what it calculates, why it is used, mathematical intuition, parameter effects, and methodology connection.\n"
+            "Generate useful visualization specifications (type: function, probability_distribution, data_flow, conceptual) for key equations when visual intuition is helpful."
+        )
+
+        eq_text = "\n".join([f"{eq.get('equation_number')}: {eq.get('latex')}" for eq in extracted_equations])
+        context = "\n---\n".join(relevant_chunks[:4])
+
+        prompt = (
+            f"Paper Title: {doc.title}\n"
+            f"Extracted Equations:\n{eq_text}\n\n"
+            f"Methodology Context Chunks:\n{context}\n\n"
+            "Generate the MathVisualOutput structured JSON."
+        )
+
+        return await self.run_structured(
+            prompt=prompt,
+            response_model=MathVisualOutput,
+            system_prompt=system_prompt,
+            job_id=job_id,
+            paper_id=paper_id
+        )

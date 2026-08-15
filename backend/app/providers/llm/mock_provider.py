@@ -1,0 +1,191 @@
+import json
+from typing import Type, TypeVar, Optional
+from pydantic import BaseModel
+from app.providers.llm.base import BaseLLMProvider
+from app.schemas.schemas import (
+    SectionOverviewOutput, SectionAnalysis, TerminologyItem,
+    MathVisualOutput, EquationAnalysis, VariableDefinition, VisualizationSpec,
+    RelatedWorksGapsOutput, RelatedWorkItem, ResearchGap, FutureDirection,
+    ValidationResult
+)
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class MockLLMProvider(BaseLLMProvider):
+    """Mock LLM Provider returning structured synthetic responses when API keys are not provided."""
+
+    async def generate(
+        self,
+        prompt: str,
+        system_prompt: Optional[str] = None,
+        temperature: float = 0.2
+    ) -> str:
+        return f"Mock response for prompt: {prompt[:100]}..."
+
+    async def generate_structured(
+        self,
+        prompt: str,
+        response_model: Type[T],
+        system_prompt: Optional[str] = None,
+        temperature: float = 0.1
+    ) -> T:
+        model_name = response_model.__name__
+
+        if model_name == "SectionOverviewOutput":
+            return SectionOverviewOutput(
+                paper_title="Deep Residual Learning for Image Recognition",
+                high_level_summary="This paper introduces Residual Networks (ResNets) to train extremely deep neural networks by reformulating layers as learning residual functions with reference to layer inputs.",
+                sections=[
+                    SectionAnalysis(
+                        section_number="1",
+                        title="Introduction",
+                        what_section_is_about="Discusses the degradation problem in deep networks where accuracy saturates and degrades as network depth increases.",
+                        main_concepts=["Deep Networks", "Degradation Problem", "Residual Learning Framework"],
+                        important_ideas=[
+                            "Deeper networks are harder to optimize due to vanishing/exploding gradients.",
+                            "Instead of fitting an underlying mapping H(x), we let stacked layers fit residual mapping F(x) = H(x) - x."
+                        ],
+                        why_section_matters="It establishes the core bottleneck preventing deep architectures from scaling.",
+                        key_takeaway="Shortcut connections allow signals to flow directly, resolving degradation without added parameters.",
+                        important_terminology=[
+                            TerminologyItem(term="Degradation Problem", simple_explanation="The unexpected drop in training accuracy when adding more layers to a neural network."),
+                            TerminologyItem(term="Shortcut Connection", simple_explanation="A bypass lane that adds the input of a layer directly to its output.")
+                        ],
+                        subsections=[]
+                    ),
+                    SectionAnalysis(
+                        section_number="3",
+                        title="Deep Residual Learning",
+                        what_section_is_about="Formulates the mathematical definition of residual blocks and shortcut connections.",
+                        main_concepts=["Residual Block", "Identity Mapping", "Projection Shortcuts"],
+                        important_ideas=[
+                            "F(x, {Wi}) + x can be realized by feedforward networks with identity shortcuts.",
+                            "No extra parameter is added, making training efficient."
+                        ],
+                        why_section_matters="Gives the explicit structural formulation used in modern deep learning.",
+                        key_takeaway="Optimization becomes significantly easier when layers optimize residuals.",
+                        important_terminology=[
+                            TerminologyItem(term="Identity Mapping", simple_explanation="Passing data through unchanged, like multiplying by 1.")
+                        ],
+                        subsections=[]
+                    )
+                ]
+            )  # type: ignore
+
+        elif model_name == "MathVisualOutput":
+            return MathVisualOutput(
+                overall_mathematical_intuition="Residual blocks shift the optimization objective from learning a direct transformation to learning the residual difference, keeping identity transformations naturally accessible.",
+                equations=[
+                    EquationAnalysis(
+                        equation_id="eq_1",
+                        equation_number="Eq. 1",
+                        latex=r"y = \mathcal{F}(x, \{W_i\}) + x",
+                        meaning="The output y is computed as the residual function F plus the identity shortcut input x.",
+                        variables=[
+                            VariableDefinition(symbol="x", meaning="Input vector to the residual block", role_or_impact="Preserves original signal without attenuation"),
+                            VariableDefinition(symbol="y", meaning="Output vector of the residual block", role_or_impact="Combines residual features with original input"),
+                            VariableDefinition(symbol="F", meaning="Residual mapping to be learned", role_or_impact="Learns only the delta change")
+                        ],
+                        what_it_calculates="Calculates the activated output of a residual block with identity shortcut.",
+                        why_used="Ensures gradient backpropagation flows directly to earlier layers without diminishing.",
+                        mathematical_intuition="If the optimal transformation is an identity function, the network can simply push the weights of F towards zero.",
+                        parameter_effects="As weights in W_i approach 0, y approaches x, preserving layer representations effortlessly.",
+                        methodology_connection="Used in every residual block across the 152-layer architecture."
+                    )
+                ],
+                visualizations=[
+                    VisualizationSpec(
+                        id="vis_1",
+                        type="function",
+                        title="Sigmoid Activation vs Identity Flow",
+                        expression="1 / (1 + exp(-x))",
+                        x_range=[-6.0, 6.0],
+                        x_label="Input Signal x",
+                        y_label="Activation Output",
+                        description="Shows how traditional activation saturates while identity shortcuts preserve magnitude.",
+                        is_conceptual=False
+                    ),
+                    VisualizationSpec(
+                        id="vis_2",
+                        type="conceptual",
+                        title="Residual Learning Block Flow",
+                        description="Conceptual data flow diagram showing input x splitting into F(x) path and identity shortcut before addition.",
+                        is_conceptual=True,
+                        nodes_and_edges={
+                            "nodes": ["Input (x)", "Weight Layer 1", "ReLU", "Weight Layer 2", "Addition (+)", "Output (y)"],
+                            "edges": [
+                                ["Input (x)", "Weight Layer 1"],
+                                ["Weight Layer 1", "ReLU"],
+                                ["ReLU", "Weight Layer 2"],
+                                ["Weight Layer 2", "Addition (+)"],
+                                ["Input (x)", "Addition (+)"],
+                                ["Addition (+)", "Output (y)"]
+                            ]
+                        }
+                    )
+                ]
+            )  # type: ignore
+
+        elif model_name == "RelatedWorksGapsOutput":
+            return RelatedWorksGapsOutput(
+                related_works=[
+                    RelatedWorkItem(
+                        title="Very Deep Convolutional Networks for Large-Scale Image Recognition (VGG)",
+                        authors=["Karen Simonyan", "Andrew Zisserman"],
+                        year=2014,
+                        research_problem="Increasing network depth with small (3x3) convolution filters.",
+                        main_contribution="Showed depth is critical for visual representations (16-19 layers).",
+                        relationship_to_current_paper="ResNet builds directly on VGG architectural principles.",
+                        how_current_paper_differs="ResNet overcomes the 20-layer optimization barrier using shortcuts, scaling up to 152 layers.",
+                        is_explicitly_mentioned=True
+                    ),
+                    RelatedWorkItem(
+                        title="Highway Networks",
+                        authors=["Rupesh Kumar Srivastava", "Klaus Greff", "Jürgen Schmidhuber"],
+                        year=2015,
+                        research_problem="Training deep networks with parameterized gating units.",
+                        main_contribution="Introduced learnable gates for shortcut routing.",
+                        relationship_to_current_paper="Both architectures utilize shortcut connections.",
+                        how_current_paper_differs="Highway network shortcuts are data-dependent and parameterized, whereas ResNet identity shortcuts are unparameterized and always open.",
+                        is_explicitly_mentioned=True
+                    )
+                ],
+                author_stated_gaps=[
+                    ResearchGap(
+                        gap_type="Author-Stated Gaps",
+                        category="Limitations",
+                        title="Extremely Deep Degradation Beyond 1000 Layers",
+                        description="When scaling ResNet to 1202 layers on CIFAR-10, the network experienced mild overfitting despite no degradation during optimization.",
+                        reasoning="Explicitly identified in Section 5.2 by the authors when testing upper depth limits."
+                    )
+                ],
+                prism_inferred_gaps=[
+                    ResearchGap(
+                        gap_type="Prism-Inferred Gaps",
+                        category="Computational",
+                        title="High Memory Bandwidth Footprint for Identity Feature Maps",
+                        description="Storing feature map activations across 152 layers for backpropagation demands substantial GPU VRAM during training.",
+                        reasoning="Inferred by Prism: The paper does not analyze VRAM memory optimization during backpropagation through long identity paths."
+                    )
+                ],
+                future_directions=[
+                    FutureDirection(
+                        title="Pre-Activation Residual Blocks",
+                        description="Exploring moving Batch Normalization and ReLU before convolution layers to improve gradient flow.",
+                        potential_impact="Reduces regularization requirements and enables smooth training of >1000 layer networks.",
+                        target_gap="Extremely Deep Degradation Beyond 1000 Layers"
+                    )
+                ]
+            )  # type: ignore
+
+        elif model_name == "ValidationResult":
+            return ValidationResult(
+                passed=True,
+                confidence=0.96,
+                issues=[],
+                suggested_corrections=[]
+            )  # type: ignore
+
+        # Fallback generic model instantiation if unknown schema
+        return response_model()
