@@ -18,6 +18,10 @@ class User(Base):
     id = Column(String, primary_key=True, default=generate_uuid)
     email = Column(String, unique=True, index=True, nullable=False)
     name = Column(String, nullable=True)
+    hashed_password = Column(String, nullable=True)
+    affiliation = Column(String, nullable=True)
+    primary_field = Column(String, nullable=True)
+    newsletter_subscribed = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     papers = relationship("Paper", back_populates="user", cascade="all, delete-orphan")

@@ -38,13 +38,13 @@ export default function RootPage() {
         {/* Right Actions */}
         <div className="flex items-center gap-5">
           <Link
-            href="/dashboard"
+            href="/login"
             className="text-[13px] font-medium text-gray-700 hover:text-[#111827] transition-colors"
           >
             Log In
           </Link>
           <Link
-            href="/dashboard"
+            href="/signup"
             className="bg-[#192231] hover:bg-[#253247] text-white text-[13px] font-medium px-4 py-2 rounded-md transition-colors shadow-sm"
           >
             Start Your Research

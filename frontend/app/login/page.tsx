@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Footer from "@/components/layout/Footer";
+import { loginUser, registerUser } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,15 +15,36 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     setIsLoading(true);
-    // Simulating authentication transition
-    setTimeout(() => {
-      setIsLoading(false);
+
+    try {
+      if (isSignUp) {
+        await registerUser({
+          name,
+          email,
+          password,
+        });
+      } else {
+        await loginUser({
+          email,
+          password,
+        });
+      }
       router.push("/dashboard");
-    }, 600);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage("Authentication failed. Please try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -48,16 +70,13 @@ export default function LoginPage() {
 
         {/* Header Right */}
         <div className="flex items-center gap-4 text-[13px]">
-          <span className="text-gray-500 hidden sm:inline">
-            {isSignUp ? "Already have an account?" : "Don't have an account?"}
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsSignUp(!isSignUp)}
+          <span className="text-gray-500 hidden sm:inline">Don&apos;t have an account?</span>
+          <Link
+            href="/signup"
             className="font-semibold text-[#192231] hover:underline"
           >
-            {isSignUp ? "Sign In" : "Create Account"}
-          </button>
+            Create Account
+          </Link>
         </div>
       </header>
 
@@ -144,6 +163,16 @@ export default function LoginPage() {
           <div className="relative flex items-center justify-center mb-6">
             <div className="border-t border-gray-200/80 w-full" />
           </div>
+
+          {/* Error Message Alert */}
+          {errorMessage && (
+            <div className="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-700 text-[13px] rounded-lg flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-[18px] shrink-0 text-red-500 mt-0.5">
+                error
+              </span>
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">

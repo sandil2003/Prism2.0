@@ -44,7 +44,7 @@ export default function LandingPage() {
             Log In
           </Link>
           <Link
-            href="/"
+            href="/signup"
             className="bg-[#192231] hover:bg-[#253247] text-white text-[13px] font-medium px-4 py-2 rounded-md transition-colors shadow-sm"
           >
             Start Your Research
