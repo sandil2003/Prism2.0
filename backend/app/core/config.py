@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
     
     # Database & Redis
-    DATABASE_URL: str = "postgresql+asyncpg://prism:prism_password@localhost:5432/prism_db"
-    SYNC_DATABASE_URL: str = "postgresql://prism:prism_password@localhost:5432/prism_db"
+    DATABASE_URL: str = "postgresql+asyncpg://prism:prism_password@localhost:5433/prism_db"
+    SYNC_DATABASE_URL: str = "postgresql://prism:prism_password@localhost:5433/prism_db"
     REDIS_URL: str = "redis://localhost:6379/0"
     
     # LLM Provider Configuration

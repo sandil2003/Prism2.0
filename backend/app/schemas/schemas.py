@@ -141,3 +141,35 @@ class FullAnalysisResultResponse(BaseModel):
     related_research: RelatedWorksGapsOutput
     validation_status: ValidationResult
     created_at: datetime
+
+
+# --- Auth & User Schemas ---
+class UserCreate(BaseModel):
+    name: str
+    email: str
+    password: str
+    affiliation: Optional[str] = None
+    primary_field: Optional[str] = None
+    newsletter_subscribed: Optional[bool] = True
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: str
+    name: Optional[str] = None
+    email: str
+    affiliation: Optional[str] = None
+    primary_field: Optional[str] = None
+    newsletter_subscribed: bool = True
+    created_at: datetime
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    access_token: str
+    token_type: str = "bearer"
+
