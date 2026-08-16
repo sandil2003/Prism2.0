@@ -1,93 +1,231 @@
+"use client";
+
 import Link from "next/link";
 
 export default function Dashboard() {
-  return (
-    <div className="max-w-container-max mx-auto px-gutter py-xl">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-xl mb-xxl">
-        <div>
-          <h1 className="text-display text-primary mb-sm">Insights Hub</h1>
-          <p className="text-body-lg text-secondary mb-xl">
-            Your active research ecosystem. Synthesizing cognitive threads into structured knowledge.
-          </p>
+  const recentPapers = [
+    {
+      id: "1",
+      title: "Attention Is All You Need",
+      authors: "Vaswani et al.",
+      category: "TRANSFORMERS & NLP",
+      abstract:
+        "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose the Transformer, based solely on attention mechanisms.",
+      tag: "Self-Attention",
+      time: "2h ago",
+      icon: "bolt",
+    },
+    {
+      id: "2",
+      title: "Emergent Architectures in Multi-Agent Topologies",
+      authors: "Park, O'Hanlon, et al.",
+      category: "MULTI-AGENT SYSTEMS",
+      abstract:
+        "Analyzing collective reasoning pathways when specialized LLM agents collaborate on mathematical decomposition and cross-disciplinary knowledge synthesis.",
+      tag: "Topology",
+      time: "5h ago",
+      icon: "hub",
+    },
+    {
+      id: "3",
+      title: "Semantic Drift in High-Dimensional Vector Spaces",
+      authors: "Chen, Lin, & Sutherland",
+      category: "REPRESENTATION LEARNING",
+      abstract:
+        "An exploration of manifold deformation and topological consistency across high-dimensional latent representations in continuous embedding manifolds.",
+      tag: "Vector Spaces",
+      time: "1d ago",
+      icon: "waves",
+    },
+  ];
 
-          <div className="grid grid-cols-2 gap-md mb-md">
-            <div className="p-md bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col justify-center">
-              <p className="text-label-sm text-secondary uppercase tracking-widest mb-xs">Papers Analyzed</p>
-              <div className="flex items-baseline gap-sm">
-                <span className="text-headline-lg text-primary">1,204</span>
-                <span className="text-sm text-secondary flex items-center"><span className="material-symbols-outlined text-sm">arrow_upward</span> 12%</span>
+  return (
+    <div className="max-w-7xl mx-auto px-6 md:px-10 py-8 md:py-10 font-sans">
+      {/* Top Header & System Summary Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
+        {/* Left Column: Heading & Metrics */}
+        <div className="lg:col-span-7 flex flex-col justify-between">
+          <div>
+            <h1 className="text-3xl md:text-[38px] font-serif font-bold text-[#0e1626] tracking-tight leading-[1.15] mb-2.5">
+              Insights Hub
+            </h1>
+            <p className="text-[15px] font-serif text-[#4b5563] leading-relaxed mb-6">
+              Your active research ecosystem. Synthesizing complex papers into intuitive models and structured knowledge.
+            </p>
+          </div>
+
+          {/* Metric Stats Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            {/* Metric 1 */}
+            <div className="bg-white p-5 rounded-xl border border-gray-200/90 shadow-sm flex flex-col justify-between">
+              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Papers Analyzed
+              </p>
+              <div className="flex items-baseline justify-between">
+                <span className="text-3xl font-serif font-bold text-[#0e1626]">
+                  1,204
+                </span>
+                <span className="text-[12px] text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full font-medium flex items-center gap-0.5">
+                  <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
+                  12%
+                </span>
               </div>
             </div>
-            <div className="p-md bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col justify-center">
-              <p className="text-label-sm text-secondary uppercase tracking-widest mb-xs">Insights Gen</p>
-              <div className="flex items-baseline gap-sm">
-                <span className="text-headline-lg text-primary">8,432</span>
+
+            {/* Metric 2 */}
+            <div className="bg-white p-5 rounded-xl border border-gray-200/90 shadow-sm flex flex-col justify-between">
+              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Insights Generated
+              </p>
+              <div className="flex items-baseline justify-between">
+                <span className="text-3xl font-serif font-bold text-[#0e1626]">
+                  8,432
+                </span>
+                <span className="text-[11px] text-gray-400 font-mono">
+                  +124 today
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="p-md bg-surface-container-lowest border border-outline-variant rounded-xl flex justify-between items-center relative overflow-hidden">
-             <div>
-                <p className="text-label-sm text-secondary uppercase tracking-widest mb-xs">Research Hours Saved</p>
-                <div className="flex items-baseline gap-sm">
-                  <span className="text-headline-lg text-primary">340.5</span>
-                  <span className="text-body-md text-secondary">hrs</span>
-                </div>
-             </div>
-             <span className="material-symbols-outlined text-8xl text-surface-variant absolute -right-4 opacity-50">schedule</span>
+          {/* Metric 3: Hours Saved Banner */}
+          <div className="bg-white p-5 rounded-xl border border-gray-200/90 shadow-sm flex items-center justify-between relative overflow-hidden">
+            <div>
+              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+                Research Hours Saved
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-serif font-bold text-[#0e1626]">
+                  340.5
+                </span>
+                <span className="text-[14px] text-[#4b5563] font-medium">
+                  hours
+                </span>
+              </div>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-center text-[#192231]">
+              <span className="material-symbols-outlined text-[24px]">schedule</span>
+            </div>
           </div>
         </div>
 
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex items-center justify-center relative min-h-[300px]">
-          <div className="absolute top-md right-md flex items-center gap-xs text-xs text-secondary bg-surface px-2 py-1 rounded-full border border-outline-variant">
-            <span className="w-2 h-2 rounded-full bg-primary-container"></span> Processing
-          </div>
-          <div className="w-64 h-64 border border-outline-variant rounded-xl flex items-center justify-center p-md">
-            <div className="w-48 h-48 border border-outline-variant rounded-xl flex items-center justify-center">
-               <div className="w-32 h-32 bg-surface rounded-xl shadow-sm border border-outline-variant flex flex-col items-center justify-center p-sm text-center">
-                 <div className="text-primary text-xl font-bold font-display">PRISM</div>
-                 <div className="text-[8px] text-secondary">MULTIAGENT AI SYSTEM</div>
-               </div>
+        {/* Right Column: Multi-Agent Pipeline Status Card */}
+        <div className="lg:col-span-5 bg-white border border-gray-200/90 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-[12px] font-semibold text-[#0e1626] tracking-wide uppercase font-serif">
+              Active Agent Pipeline
+            </span>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Multiagent Online</span>
             </div>
+          </div>
+
+          {/* Agent Flow Timeline */}
+          <div className="space-y-3.5 my-2">
+            <div className="flex items-start gap-3 p-3 rounded-lg bg-[#f7f9fb] border border-gray-200/80">
+              <div className="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-800 shrink-0">
+                <span className="material-symbols-outlined text-[16px]">description</span>
+              </div>
+              <div className="flex-grow">
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] font-semibold text-[#111827]">Parser & Chunker</span>
+                  <span className="text-[11px] text-gray-500 font-mono">PyMuPDF</span>
+                </div>
+                <p className="text-[12px] text-gray-500 leading-tight">Extracts LaTeX formulas, tables, and section hierarchies.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 p-3 rounded-lg bg-[#f7f9fb] border border-gray-200/80">
+              <div className="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-800 shrink-0">
+                <span className="material-symbols-outlined text-[16px]">calculate</span>
+              </div>
+              <div className="flex-grow">
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] font-semibold text-[#111827]">Mathematical Intuition</span>
+                  <span className="text-[11px] text-gray-500 font-mono">SymPy + LLM</span>
+                </div>
+                <p className="text-[12px] text-gray-500 leading-tight">Decodes variables, parameter dynamics, and interactive graphs.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 p-3 rounded-lg bg-[#f7f9fb] border border-gray-200/80">
+              <div className="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-800 shrink-0">
+                <span className="material-symbols-outlined text-[16px]">account_tree</span>
+              </div>
+              <div className="flex-grow">
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] font-semibold text-[#111827]">Citation & Gaps Synthesizer</span>
+                  <span className="text-[11px] text-gray-500 font-mono">Semantic Scholar</span>
+                </div>
+                <p className="text-[12px] text-gray-500 leading-tight">Maps prior lineage and identifies unaddressed research gaps.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-[12px] text-gray-500">
+            <span>Orchestrator: <strong className="text-gray-800 font-medium">Async Pipeline Worker</strong></span>
+            <span className="font-mono text-gray-400">v2.0</span>
           </div>
         </div>
       </div>
 
-      <div className="pt-xl border-t border-outline-variant">
-        <div className="flex justify-between items-baseline mb-lg">
+      {/* Recent Explorations / Library Grid */}
+      <div className="pt-8 border-t border-gray-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
           <div>
-            <h2 className="text-headline-md text-primary mb-xs">Recent Explorations</h2>
-            <p className="text-body-md text-secondary">Curated insights from your active workspace.</p>
+            <h2 className="text-2xl md:text-[26px] font-serif font-bold text-[#0e1626] tracking-tight mb-1">
+              Recent Explorations
+            </h2>
+            <p className="text-[14px] font-serif text-[#6b7280]">
+              Curated insights and synthesized knowledge from your active library.
+            </p>
           </div>
-          <Link href="#" className="text-label-md text-primary flex items-center gap-xs hover:underline">
-            View Archive <span className="material-symbols-outlined text-sm">arrow_forward</span>
+          <Link
+            href="#"
+            className="text-[13px] font-medium text-gray-700 hover:text-[#111827] flex items-center gap-1 transition-colors hover:underline"
+          >
+            <span>View All Papers</span>
+            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
-          {[
-            { id: '1', title: 'Cognitive Load in Abstract Spatial Navigation', category: 'NEUROSCIENCE', time: '2h ago', img: 'abstract', tag: 'fMRI' },
-            { id: '2', title: 'Emergent Architectures in Multi-Agent Topologies', category: 'SYSTEMS THEORY', time: '5h ago', img: 'nodes', tag: 'LLMs' },
-            { id: '3', title: 'Semantic Drift in High-Dimensional Vector Spaces', category: 'LINGUISTICS', time: '1d ago', img: 'waves', tag: 'Vectors' },
-          ].map((paper) => (
-             <Link href={`/papers/${paper.id}`} key={paper.id} className="block group">
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:border-primary-container transition-colors h-full flex flex-col">
-                <div className="h-48 bg-surface-variant relative flex items-center justify-center text-secondary">
-                   <div className="absolute top-md left-md bg-surface px-sm py-1 rounded text-[10px] font-bold tracking-widest uppercase border border-outline-variant">{paper.category}</div>
-                   {paper.img === 'abstract' && <span className="material-symbols-outlined text-6xl opacity-20">category</span>}
-                   {paper.img === 'nodes' && <span className="material-symbols-outlined text-6xl opacity-20">hub</span>}
-                   {paper.img === 'waves' && <span className="material-symbols-outlined text-6xl opacity-20">waves</span>}
+        {/* Papers Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {recentPapers.map((paper) => (
+            <Link
+              href={`/papers/${paper.id}`}
+              key={paper.id}
+              className="group block h-full"
+            >
+              <div className="bg-white border border-gray-200/90 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:border-gray-300 transition-all h-full flex flex-col">
+                {/* Visual Header Banner */}
+                <div className="h-44 bg-[#f4f5f7] border-b border-gray-200/80 relative flex items-center justify-center text-[#192231] group-hover:bg-[#eef1f5] transition-colors">
+                  <div className="absolute top-3.5 left-3.5 bg-white/95 px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase border border-gray-200/80 text-gray-700 shadow-2xs">
+                    {paper.category}
+                  </div>
+                  <span className="material-symbols-outlined text-[48px] text-gray-400 group-hover:text-gray-700 group-hover:scale-105 transition-all">
+                    {paper.icon}
+                  </span>
                 </div>
-                <div className="p-md flex-grow flex flex-col">
-                  <h3 className="text-headline-lg-mobile text-primary mb-sm group-hover:text-primary-container transition-colors line-clamp-2">{paper.title}</h3>
-                  <p className="text-body-md text-on-surface-variant mb-lg line-clamp-3 flex-grow">
-                    An analysis of prefrontal cortex activation patterns when subjects navigate non-euclidean virtual...
+
+                {/* Content */}
+                <div className="p-5 flex-grow flex flex-col">
+                  <h3 className="text-[17px] font-serif font-bold text-[#0e1626] mb-2 group-hover:text-blue-900 transition-colors line-clamp-2 leading-snug">
+                    {paper.title}
+                  </h3>
+                  <p className="text-[13px] text-[#4b5563] mb-5 line-clamp-3 leading-relaxed flex-grow">
+                    {paper.abstract}
                   </p>
-                  <div className="flex justify-between items-center mt-auto">
-                    <div className="flex gap-xs">
-                       <span className="px-2 py-1 bg-surface-container rounded text-xs text-secondary border border-outline-variant">{paper.tag}</span>
-                    </div>
-                    <span className="text-xs text-secondary font-code">{paper.time}</span>
+
+                  {/* Card Footer */}
+                  <div className="flex justify-between items-center pt-3 border-t border-gray-100 mt-auto">
+                    <span className="px-2.5 py-0.5 bg-gray-100 rounded-md text-[11px] font-medium text-gray-700 border border-gray-200/80">
+                      {paper.tag}
+                    </span>
+                    <span className="text-[12px] text-gray-400 font-mono">
+                      {paper.time}
+                    </span>
                   </div>
                 </div>
               </div>

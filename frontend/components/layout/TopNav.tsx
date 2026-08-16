@@ -1,31 +1,61 @@
+"use client";
+
+import Link from "next/link";
+
 export default function TopNav() {
   return (
-    <header className="hidden md:flex justify-between items-center h-16 px-gutter ml-64 bg-surface-container-lowest border-b border-outline-variant w-[calc(100%-16rem)] fixed z-10 top-0">
-      <div className="flex items-center gap-md w-1/3">
-        <div className="relative w-full max-w-md">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">search</span>
-          <input 
-            className="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-full text-body-md focus:outline-none focus:border-primary transition-colors" 
-            placeholder="Search knowledge base..." 
-            type="text" 
+    <header className="hidden md:flex justify-between items-center h-16 px-6 md:px-8 ml-64 bg-white border-b border-gray-200/80 w-[calc(100%-16rem)] fixed z-10 top-0 font-sans">
+      {/* Search Bar */}
+      <div className="flex items-center w-80">
+        <div className="relative w-full">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[18px]">
+            search
+          </span>
+          <input
+            className="w-full pl-9 pr-3.5 py-2 bg-[#f7f9fb] border border-gray-200/90 rounded-lg text-[13px] text-gray-900 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#192231]/20 focus:border-[#192231] transition-all"
+            placeholder="Search papers, equations, citations..."
+            type="text"
           />
         </div>
       </div>
-      
-      <div className="flex items-center gap-md">
-        <button className="text-secondary hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined">notifications</span>
+
+      {/* Right Controls */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          title="Notifications"
+          className="text-gray-500 hover:text-[#111827] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[20px]">notifications</span>
         </button>
-        <button className="text-secondary hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container">
-          <span className="material-symbols-outlined">settings</span>
+
+        <button
+          type="button"
+          title="Settings"
+          className="text-gray-500 hover:text-[#111827] hover:bg-gray-100 p-2 rounded-lg transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[20px]">settings</span>
         </button>
-        <div className="h-8 w-8 rounded-full bg-secondary-container border border-outline-variant overflow-hidden cursor-pointer">
-          <img 
-            alt="Researcher Avatar" 
-            className="w-full h-full object-cover" 
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5SEKDtgxvmqS3Rr3Gv0GEF95WJ1Sip0ns1KywCAewjlEN2HbLXwCZP_InZccY2-bfS--tV9tBYVrQaFmbCjEyNvw7YCccOWOZ1d5pzMTvccG-8WDEQlxk3-07QfXI-EzGR0c1nMz3_Xw2Q5Qxqein_ns6ujgm8sSTGMOC-qkY_R0AT6KWAG2wjo4wzZpYdswwfB1d18wON3Ss8qFw8L-qjnT3MrTFZNvTnqNwDXOWfI7bXekLoqLm" 
-          />
-        </div>
+
+        <div className="h-4 w-[1px] bg-gray-200 mx-1" />
+
+        {/* User Badge */}
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-lg hover:bg-gray-50 transition-colors group cursor-pointer"
+        >
+          <div className="h-8 w-8 rounded-full bg-[#192231] text-white flex items-center justify-center text-[12px] font-semibold tracking-wide">
+            PR
+          </div>
+          <div className="text-left hidden lg:block">
+            <span className="text-[13px] font-semibold text-[#111827] block leading-tight group-hover:text-blue-900">
+              Researcher
+            </span>
+            <span className="text-[11px] text-gray-500 block leading-tight">
+              Academic Lab
+            </span>
+          </div>
+        </Link>
       </div>
     </header>
   );
