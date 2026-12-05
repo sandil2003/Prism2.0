@@ -1,0 +1,627 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"clip-parse\"> is a timeline element that contains nested <div id=\"inner-parse\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#clip-parse",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"clip-parse\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"clip-comp\"> is a timeline element that contains nested <div id=\"inner-comp\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#clip-comp",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"clip-comp\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"clip-bank\"> is a timeline element that contains nested <div id=\"inner-bank\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#clip-bank",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"clip-bank\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"clip-brand\"> is a timeline element that contains nested <div id=\"inner-brand\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#clip-brand",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"clip-brand\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 12,
+    "samples": [
+      0.667,
+      2,
+      3.333,
+      4.667,
+      6,
+      7.333,
+      8.667,
+      10,
+      11.333
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.39:1; WCAG AA requires 4.5:1.",
+        "text": "01 · Document Parsing",
+        "fg": "rgb(240,90,40)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 3.39,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(204,77,34)",
+        "large": false,
+        "selector": "div > section:nth-of-type(1) > div > div:nth-of-type(1) > div > p",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 160,
+          "y": 164.5,
+          "width": 497.125,
+          "height": 17
+        },
+        "time": 0.667,
+        "times": [
+          0.667
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.39:1; WCAG AA requires 4.5:1.",
+        "text": "02 · Comprehension Document",
+        "fg": "rgb(240,90,40)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 3.39,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(204,77,34)",
+        "large": false,
+        "selector": "div > section:nth-of-type(2) > div > div:nth-of-type(1) > div > p",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 160,
+          "y": 122.04660034179688,
+          "width": 631.875,
+          "height": 17
+        },
+        "time": 3.333,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.39:1; WCAG AA requires 4.5:1.",
+        "text": "03 · Library & Citations",
+        "fg": "rgb(240,90,40)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 3.39,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(204,77,34)",
+        "large": false,
+        "selector": "div > section:nth-of-type(3) > div > div:nth-of-type(1) > div > p",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 160,
+          "y": 172.5,
+          "width": 623.65625,
+          "height": 17
+        },
+        "time": 8.667,
+        "times": [
+          8.667
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.39:1; WCAG AA requires 4.5:1.",
+        "text": "Export BibTeX & RIS",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(240,90,40)",
+        "ratio": 3.39,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(37,37,37)",
+        "large": false,
+        "selector": "div > section:nth-of-type(3) > div > div:nth-of-type(2) > div > div:nth-of-type(2) > div:nth-of-type(3) > span",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 691,
+          "y": 469.5,
+          "width": 117.65625,
+          "height": 17
+        },
+        "time": 8.667,
+        "times": [
+          8.667
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      0.667,
+      3.333,
+      6,
+      8.667,
+      11.333
+    ],
+    "checked": 32,
+    "passed": 28
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 19 px (2.6% of the 720 px short side, what a phone can read) and 38 text elements stay under it for 0.5 s or more, the smallest \"Extracted Text\" at 11 px: set reading text to at least 19 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Extracted Text",
+        "selector": "div.text-block-label",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 212,
+          "y": 375.09,
+          "width": 100.64,
+          "height": 15
+        },
+        "time": 0.125,
+        "times": [
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          3.125,
+          3.125,
+          3.375,
+          3.375,
+          3.375,
+          3.5,
+          3.5,
+          3.5,
+          3.625,
+          3.625,
+          3.625,
+          3.75,
+          3.75,
+          3.75,
+          3.875,
+          3.875,
+          3.875,
+          6.125,
+          6.125,
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          6.5,
+          6.5,
+          6.5,
+          6.5,
+          6.5,
+          6.5
+        ],
+        "fontPx": 11,
+        "floorPx": 19,
+        "seconds": 2.75,
+        "elements": [
+          {
+            "selector": "div.text-block-label",
+            "text": "Extracted Text",
+            "fontPx": 11,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#bank-col-left > h3:nth-of-type(1)",
+            "text": "Manual Paper Bank",
+            "fontPx": 12,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#bank-col-left > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Topic",
+            "fontPx": 12,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "div.folder-row.folder-row-active > span:nth-of-type(2)",
+            "text": "3 papers",
+            "fontPx": 12,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#bank-col-left > div:nth-of-type(3) > span:nth-of-type(2)",
+            "text": "15p",
+            "fontPx": 12,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#bank-col-right > h3:nth-of-type(1)",
+            "text": "Research Project",
+            "fontPx": 12,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#bank-col-right > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "12 linked",
+            "fontPx": 12,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#bank-col-right > div:nth-of-type(2) > span:nth-of-type(2)",
+            "text": "Notes saved",
+            "fontPx": 12,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#inner-parse > div:nth-of-type(1) > div:nth-of-type(1) > p:nth-of-type(1)",
+            "text": "01 · Document Parsing",
+            "fontPx": 13,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#inner-parse > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Docling + Multimodal",
+            "fontPx": 13,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "div.card-top-bar > span:nth-of-type(1)",
+            "text": "Vaswani et al. · 15 pages",
+            "fontPx": 13,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "div.figure-box > span:nth-of-type(1)",
+            "text": "Figure 1 · Extracted cleanly",
+            "fontPx": 13,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#inner-comp > div:nth-of-type(1) > div:nth-of-type(1) > p:nth-of-type(1)",
+            "text": "02 · Comprehension Document",
+            "fontPx": 13,
+            "time": 3.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#inner-comp > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "4–5 Sections · KaTeX",
+            "fontPx": 13,
+            "time": 3.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#sec-row-1 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 13,
+            "time": 3.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#sec-row-1 > span:nth-of-type(1)",
+            "text": "Why sequential RNN bottlenecks fail at long context",
+            "fontPx": 13,
+            "time": 3.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#sec-row-2 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "2",
+            "fontPx": 13,
+            "time": 3.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#sec-row-2 > span:nth-of-type(1)",
+            "text": "Encoder–decoder stacks with multi-head self-attention",
+            "fontPx": 13,
+            "time": 3.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "span.sec-num.sec-num-active",
+            "text": "3",
+            "fontPx": 13,
+            "time": 3.625,
+            "seconds": 2.25
+          },
+          {
+            "selector": "#sec-row-3 > span:nth-of-type(1)",
+            "text": "Attention(Q, K, V) = softmax(QKᵀ / √d_k) V",
+            "fontPx": 13,
+            "time": 3.625,
+            "seconds": 2.25
+          },
+          {
+            "selector": "#sec-row-4 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "4",
+            "fontPx": 13,
+            "time": 3.75,
+            "seconds": 2.125
+          },
+          {
+            "selector": "#sec-row-4 > span:nth-of-type(1)",
+            "text": "28.4 BLEU on WMT14 EN–DE in 3.5 training days",
+            "fontPx": 13,
+            "time": 3.75,
+            "seconds": 2.125
+          },
+          {
+            "selector": "#sec-row-5 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "5",
+            "fontPx": 13,
+            "time": 3.875,
+            "seconds": 2
+          },
+          {
+            "selector": "#sec-row-5 > span:nth-of-type(1)",
+            "text": "O(1) path length vs. O(n²) attention memory cost",
+            "fontPx": 13,
+            "time": 3.875,
+            "seconds": 2
+          },
+          {
+            "selector": "#inner-bank > div:nth-of-type(1) > div:nth-of-type(1) > p:nth-of-type(1)",
+            "text": "03 · Library & Citations",
+            "fontPx": 13,
+            "time": 6.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#inner-bank > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Paper Bank · Projects",
+            "fontPx": 13,
+            "time": 6.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "div.export-pill > span:nth-of-type(1)",
+            "text": "Export BibTeX & RIS",
+            "fontPx": 13,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#bank-col-left > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Transformers",
+            "fontPx": 14,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "div.folder-row.folder-row-active > span:nth-of-type(1)",
+            "text": "Transformers / 2017",
+            "fontPx": 14,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#bank-col-left > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "Attention Is All You Need",
+            "fontPx": 14,
+            "time": 6.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#bank-col-right > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Sequence Modeling Survey",
+            "fontPx": 14,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#bank-col-right > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "Reading Status · Key Reference",
+            "fontPx": 14,
+            "time": 6.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "div.eq-box",
+            "text": "Attention(Q, K, V) = softmax(QKᵀ / √d_k) V",
+            "fontPx": 15,
+            "time": 0.125,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#sec-row-1 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Problem & Motivation",
+            "fontPx": 15,
+            "time": 3.375,
+            "seconds": 2.5
+          },
+          {
+            "selector": "#sec-row-2 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Core Architecture",
+            "fontPx": 15,
+            "time": 3.5,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#sec-row-3 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Mathematical Intuition",
+            "fontPx": 15,
+            "time": 3.625,
+            "seconds": 2.25
+          },
+          {
+            "selector": "#sec-row-4 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Results & Evidence",
+            "fontPx": 15,
+            "time": 3.75,
+            "seconds": 2.125
+          },
+          {
+            "selector": "#sec-row-5 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Key Takeaways",
+            "fontPx": 15,
+            "time": 3.875,
+            "seconds": 2
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 96
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

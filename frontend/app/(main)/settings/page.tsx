@@ -1,0 +1,321 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { noteApi, type BackgroundProfile, type NoteTemplate, type OnboardingPayload, type TemplateField } from "@/lib/api";
+import { useAuth } from "@/lib/context/AuthContext";
+
+function ProfileEditorForm({
+  profile,
+  onSave,
+}: {
+  profile: BackgroundProfile | null;
+  onSave: (payload: Partial<OnboardingPayload>) => Promise<BackgroundProfile>;
+}) {
+  const [academicLevel, setAcademicLevel] = useState(profile?.academic_level || "Undergraduate");
+  const [domainFamiliarity, setDomainFamiliarity] = useState(profile?.domain_familiarity || "Beginner");
+  const [mathComfort, setMathComfort] = useState(profile?.math_comfort_level || "Conceptual");
+  const [style, setStyle] = useState(profile?.preferred_explanation_style || "Intuitive");
+  const [affiliation, setAffiliation] = useState(profile?.affiliation || "");
+  const [primaryField, setPrimaryField] = useState(profile?.primary_field || "");
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSave({
+      academic_level: academicLevel,
+      domain_familiarity: domainFamiliarity,
+      math_comfort_level: mathComfort,
+      preferred_explanation_style: style,
+      affiliation: affiliation || null,
+      primary_field: primaryField || null,
+    });
+    setProfileSaved(true);
+    setTimeout(() => setProfileSaved(false), 2500);
+  };
+
+  return (
+    <form onSubmit={handleSaveProfile} className="bg-white border border-[#E5E7EB] rounded-2xl p-6 space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
+        <span className="text-xs font-semibold text-[#646873]">
+          Active Profile Hash: <code className="font-mono text-[#171717]">{profile?.profile_hash || "..."}</code>
+        </span>
+        {profileSaved && (
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+            Profile updated!
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Academic Level</label>
+          <select
+            value={academicLevel}
+            onChange={(e) => setAcademicLevel(e.target.value)}
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          >
+            <option value="Undergraduate">Undergraduate</option>
+            <option value="Master's">Master&apos;s</option>
+            <option value="PhD">PhD</option>
+            <option value="Researcher/Industry">Researcher / Industry</option>
+            <option value="Self-Learner">Self-Learner</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Domain Familiarity</label>
+          <select
+            value={domainFamiliarity}
+            onChange={(e) => setDomainFamiliarity(e.target.value)}
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          >
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Expert">Expert</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Math Comfort</label>
+          <select
+            value={mathComfort}
+            onChange={(e) => setMathComfort(e.target.value)}
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          >
+            <option value="Conceptual">Conceptual / Minimal Math</option>
+            <option value="Applied">Applied Calculus & Linear Algebra</option>
+            <option value="Formal">Formal Proofs & Derivations</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Explanation Style</label>
+          <select
+            value={style}
+            onChange={(e) => setStyle(e.target.value)}
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          >
+            <option value="Intuitive">Intuitive & Analogy-Driven</option>
+            <option value="Balanced">Balanced Academic</option>
+            <option value="Concise">Concise & Technical</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Affiliation</label>
+          <input
+            type="text"
+            value={affiliation}
+            onChange={(e) => setAffiliation(e.target.value)}
+            placeholder="University or Lab"
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#171717] mb-1">Primary Field</label>
+          <input
+            type="text"
+            value={primaryField}
+            onChange={(e) => setPrimaryField(e.target.value)}
+            placeholder="Computer Vision / NLP"
+            className="w-full px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="pt-2">
+        <button type="submit" className="btn-primary px-6 py-2.5 text-xs cursor-pointer">
+          Save Background Profile
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function SettingsPage() {
+  const { profile, updateBackground } = useAuth();
+  const [tab, setTab] = useState<"profile" | "templates">("profile");
+
+  const [templates, setTemplates] = useState<NoteTemplate[]>([]);
+  const [tplName, setTplName] = useState("");
+  const [tplFields, setTplFields] = useState<TemplateField[]>([
+    { field_id: "core_idea", label: "Core Idea", helper_prompt: "Main thesis in 2 sentences", field_type: "markdown", required: true },
+  ]);
+
+  const loadTemplates = () => {
+    noteApi.listTemplates().then(setTemplates).catch(() => null);
+  };
+
+  useEffect(() => {
+    noteApi.listTemplates().then(setTemplates).catch(() => null);
+  }, []);
+
+  const handleCreateTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tplName.trim() || tplFields.length === 0) return;
+    await noteApi.createTemplate({ name: tplName.trim(), fields_schema: tplFields });
+    setTplName("");
+    setTplFields([
+      { field_id: "core_idea", label: "Core Idea", helper_prompt: "", field_type: "markdown", required: true },
+    ]);
+    loadTemplates();
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto px-6 md:px-10 py-8 font-sans">
+      <h1 className="text-2xl md:text-3xl font-bold text-[#171717] mb-2">Profile & Note Templates</h1>
+      <p className="text-sm text-[#646873] mb-6">
+        Calibrate how Prism writes your 4–5 Section Comprehension Documents and manage custom structured note templates.
+      </p>
+
+      <div className="inline-flex gap-1 p-1 bg-white border border-[#E5E7EB] rounded-full mb-6">
+        <button
+          type="button"
+          onClick={() => setTab("profile")}
+          className={`px-5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+            tab === "profile" ? "bg-[#F05A28] text-white" : "text-[#646873]"
+          }`}
+        >
+          AI Background Profile
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("templates")}
+          className={`px-5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+            tab === "templates" ? "bg-[#F05A28] text-white" : "text-[#646873]"
+          }`}
+        >
+          Structured Note Templates
+        </button>
+      </div>
+
+      {tab === "profile" ? (
+        <ProfileEditorForm
+          key={profile?.profile_hash || "init"}
+          profile={profile}
+          onSave={updateBackground}
+        />
+      ) : (
+        <div className="space-y-6">
+          <form onSubmit={handleCreateTemplate} className="bg-white border border-[#E5E7EB] rounded-2xl p-6 space-y-4">
+            <h2 className="text-base font-bold text-[#171717]">Create Custom Note Template</h2>
+            <input
+              type="text"
+              required
+              value={tplName}
+              onChange={(e) => setTplName(e.target.value)}
+              placeholder="Template Name (e.g., Systems Engineering Review)"
+              className="w-full px-3.5 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm"
+            />
+
+            <div className="space-y-2.5">
+              {tplFields.map((f, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB]">
+                  <input
+                    type="text"
+                    value={f.label}
+                    onChange={(e) => {
+                      const next = [...tplFields];
+                      const lbl = e.target.value;
+                      next[idx] = {
+                        ...f,
+                        label: lbl,
+                        field_id: lbl.toLowerCase().replace(/[^a-z0-9]+/g, "_") || `field_${idx}`,
+                      };
+                      setTplFields(next);
+                    }}
+                    placeholder="Section Label"
+                    className="px-2.5 py-1.5 bg-white border border-[#E5E7EB] rounded-lg text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={f.helper_prompt}
+                    onChange={(e) => {
+                      const next = [...tplFields];
+                      next[idx] = { ...f, helper_prompt: e.target.value };
+                      setTplFields(next);
+                    }}
+                    placeholder="Helper prompt..."
+                    className="px-2.5 py-1.5 bg-white border border-[#E5E7EB] rounded-lg text-xs"
+                  />
+                  <select
+                    value={f.field_type}
+                    onChange={(e) => {
+                      const next = [...tplFields];
+                      next[idx] = { ...f, field_type: e.target.value as TemplateField["field_type"] };
+                      setTplFields(next);
+                    }}
+                    className="px-2.5 py-1.5 bg-white border border-[#E5E7EB] rounded-lg text-xs"
+                  >
+                    <option value="markdown">Markdown + KaTeX</option>
+                    <option value="bullet_list">Bullet List</option>
+                    <option value="rating">Rating</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() =>
+                  setTplFields((prev) => [
+                    ...prev,
+                    { field_id: `field_${prev.length + 1}`, label: "New Section", helper_prompt: "", field_type: "markdown", required: false },
+                  ])
+                }
+                className="px-3.5 py-1.5 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#171717] cursor-pointer"
+              >
+                + Add Field
+              </button>
+              <button type="submit" className="btn-primary px-5 py-2 text-xs cursor-pointer">
+                Save Custom Template
+              </button>
+            </div>
+          </form>
+
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+            <h2 className="text-base font-bold text-[#171717] mb-3">Available Templates ({templates.length})</h2>
+            <div className="divide-y divide-[#E5E7EB]">
+              {templates.map((t) => (
+                <div key={t.id} className="py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#171717]">{t.name}</span>
+                      {t.is_system_preset && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F7F8FA] border border-[#E5E7EB] text-[10px] font-semibold text-[#646873]">
+                          Preset
+                        </span>
+                      )}
+                      {t.is_default && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#FFF1EB] text-[#F05A28] text-[10px] font-bold">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#646873] mt-0.5">
+                      {t.fields_schema.map((f) => f.label).join(" • ")}
+                    </p>
+                  </div>
+                  {!t.is_system_preset && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await noteApi.deleteTemplate(t.id);
+                        loadTemplates();
+                      }}
+                      className="text-xs text-[#F05A28] font-semibold hover:underline cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

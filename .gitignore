@@ -6,6 +6,8 @@
 .env.production.local
 *.env
 
+# IDE agent files
+.agent
 # Python & Virtual Environments
 .venv/
 venv/

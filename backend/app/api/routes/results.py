@@ -1,48 +1,74 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from app.api.dependencies import get_db_session
-from app.database.models.models import Paper, AnalysisResult, Visualization
-from app.schemas.schemas import (
-    FullAnalysisResultResponse, SectionOverviewOutput, MathVisualOutput, RelatedWorksGapsOutput, ValidationResult
-)
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+
+from app.api.dependencies import get_current_user, get_profile_service, get_results_service
+from app.database.models.models import User
+from app.schemas.schemas import FullAnalysisResultResponse
+from app.services.profile_service import IProfileService
+from app.services.results_service import IAnalysisResultsService
 
 router = APIRouter(prefix="/results", tags=["Results"])
 
 
 @router.get("/{paper_id}", response_model=FullAnalysisResultResponse)
-async def get_analysis_results(paper_id: str, db: AsyncSession = Depends(get_db_session)):
-    stmt = select(AnalysisResult).where(AnalysisResult.paper_id == paper_id).order_by(AnalysisResult.created_at.desc())
-    res = await db.execute(stmt)
-    result = res.scalar_one_or_none()
-
+async def get_analysis_results(
+    paper_id: str,
+    current_user: User = Depends(get_current_user),
+    profile_service: IProfileService = Depends(get_profile_service),
+    results_service: IAnalysisResultsService = Depends(get_results_service),
+):
+    """Retrieve profile-matched 4-5 Section Comprehension Document, figures, and math visuals."""
+    profile_vo = await profile_service.get_profile_vo(current_user.id)
+    result = await results_service.get_analysis_result(
+        paper_id, user_id=current_user.id, profile_hash=profile_vo.profile_hash()
+    )
     if not result:
-        raise HTTPException(status_code=404, detail="Analysis results not ready or paper not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Analysis results not ready or paper not found.",
+        )
+    return result
 
-    paper_stmt = select(Paper).where(Paper.id == paper_id)
-    p_res = await db.execute(paper_stmt)
-    paper = p_res.scalar_one_or_none()
-    paper_title = paper.title if paper else "Research Paper Analysis"
 
-    # Fetch stored rendered SVG graphs if present
-    vis_stmt = select(Visualization).where(Visualization.paper_id == paper_id)
-    v_res = await db.execute(vis_stmt)
-    visualizations = v_res.scalars().all()
+@router.post("/{paper_id}/regenerate", response_model=FullAnalysisResultResponse)
+async def regenerate_for_active_profile(
+    paper_id: str,
+    current_user: User = Depends(get_current_user),
+    profile_service: IProfileService = Depends(get_profile_service),
+    results_service: IAnalysisResultsService = Depends(get_results_service),
+):
+    """Regenerate (or return cached) 4-5 Section Comprehension Document for the user's active profile."""
+    profile_vo = await profile_service.get_profile_vo(current_user.id)
+    result = await results_service.regenerate_for_profile(
+        paper_id, user_id=current_user.id, profile=profile_vo
+    )
+    if not result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paper not found.")
+    return result
 
-    math_data = result.math_visuals or {}
-    if visualizations:
-        # Augment visualization specs with rendered SVG content
-        svg_map = {v.title: v.svg_content for v in visualizations if v.svg_content}
-        for spec in math_data.get("visualizations", []):
-            if spec.get("title") in svg_map:
-                spec["svg_content"] = svg_map[spec.get("title")]
 
-    return FullAnalysisResultResponse(
-        paper_id=paper_id,
-        title=paper_title,
-        section_overview=SectionOverviewOutput(**(result.section_overview or {})),
-        math_visuals=MathVisualOutput(**math_data),
-        related_research=RelatedWorksGapsOutput(**(result.related_research or {})),
-        validation_status=ValidationResult(**(result.validation_status or {"passed": True, "confidence": 0.95, "issues": []})),
-        created_at=result.created_at
+@router.get("/{paper_id}/export")
+async def export_comprehension_document(
+    paper_id: str,
+    format: Literal["md", "pdf"] = Query(default="md"),
+    current_user: User = Depends(get_current_user),
+    profile_service: IProfileService = Depends(get_profile_service),
+    results_service: IAnalysisResultsService = Depends(get_results_service),
+):
+    """Export the 4-5 Section Comprehension Document as Markdown (.md) or PDF (.pdf)."""
+    profile_vo = await profile_service.get_profile_vo(current_user.id)
+    exported = await results_service.export_comprehension(
+        paper_id,
+        user_id=current_user.id,
+        fmt=format,
+        profile_hash=profile_vo.profile_hash(),
+    )
+    if not exported:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comprehension document not found.")
+
+    content, media_type, filename = exported
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

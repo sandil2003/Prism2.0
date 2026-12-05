@@ -1,79 +1,123 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { usePaperContext } from "@/lib/context/PaperContext";
+import UploadPaperModal from "@/components/ui/UploadPaperModal";
+
+const WORKSPACE_LINKS = [
+  { label: "Overview", href: "/dashboard", icon: "grid_view" },
+  { label: "Paper Bank", href: "/bank", icon: "folder_open" },
+  { label: "Research Projects", href: "/projects", icon: "workspaces" },
+];
+
+const READER_LINKS = [
+  { label: "4–5 Section Doc", href: "/summary", icon: "auto_awesome" },
+  { label: "Math Intuition", href: "/intuition", icon: "calculate" },
+  { label: "Citation Map", href: "/citation-map", icon: "account_tree" },
+  { label: "Future Work", href: "/future-work", icon: "explore" },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { selectedPaper, activeJob } = usePaperContext();
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
 
-  const navItems = [
-    { label: "Library", href: "/dashboard", icon: "library_books" },
-    { label: "Summary", href: "#summary", icon: "auto_awesome" },
-    { label: "Intuition", href: "#intuition", icon: "calculate" },
-    { label: "Citation Map", href: "#citations", icon: "account_tree" },
-    { label: "Future Work", href: "#future", icon: "explore" },
-  ];
+  const renderNavLink = (item: { label: string; href: string; icon: string; badge?: string }) => {
+    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={`flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+          isActive
+            ? "bg-[#FFF1EB] text-[#F05A28] font-semibold"
+            : "text-[#646873] hover:text-[#171717] hover:bg-[#F7F8FA]"
+        }`}
+      >
+        <span className="flex items-center gap-2.5">
+          <span className={`material-symbols-outlined text-[19px] ${isActive ? "text-[#F05A28]" : "text-[#646873]"}`}>
+            {item.icon}
+          </span>
+          <span>{item.label}</span>
+        </span>
+        {item.badge && (
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1EB] text-[#F05A28]">
+            {item.badge}
+          </span>
+        )}
+      </Link>
+    );
+  };
 
   return (
-    <nav className="hidden md:flex flex-col h-screen fixed left-0 top-0 py-6 px-4 bg-white border-r border-gray-200/80 w-64 z-20 font-sans">
-      {/* Brand Header */}
-      <div className="mb-8 px-2 flex items-center gap-2.5">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="h-7 w-7 relative flex items-center justify-center">
-            <Image
-              src="/logo.svg"
-              alt="Prism Logo"
-              width={26}
-              height={26}
-              className="object-contain"
-              priority
-            />
-          </div>
-          <div>
-            <span className="text-lg font-bold tracking-tight text-[#111827] group-hover:text-blue-900 transition-colors block leading-tight">
-              Prism
-            </span>
-            <span className="text-[11px] text-gray-500 font-medium block">
-              Research Assistant
-            </span>
-          </div>
-        </Link>
-      </div>
+    <>
+      <nav className="hidden md:flex flex-col h-[calc(100vh-4rem)] fixed left-0 top-16 py-5 px-4 bg-white border-r border-[#E5E7EB] w-64 z-20 font-sans">
+        <div className="mb-5">
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Workspace</p>
+          <div className="flex flex-col gap-1">{WORKSPACE_LINKS.map(renderNavLink)}</div>
+        </div>
 
-      {/* Nav Links */}
-      <div className="flex-grow flex flex-col gap-1">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href || (item.href === "/dashboard" && pathname.startsWith("/dashboard"));
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
-                isActive
-                  ? "bg-gray-100 text-[#0e1626] font-semibold"
-                  : "text-gray-600 hover:text-[#111827] hover:bg-gray-50"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px] text-gray-700">
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </div>
+        <div className="mb-5">
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Paper Reader</p>
+          <div className="flex flex-col gap-1">{READER_LINKS.map(renderNavLink)}</div>
+        </div>
 
-      {/* Bottom CTA */}
-      <div className="mt-auto pt-4 border-t border-gray-200/80">
+        <div>
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">Preferences</p>
+          {renderNavLink({ label: "Profile & Templates", href: "/settings", icon: "tune" })}
+        </div>
+
+        {/* Live Active Job Pill */}
+        {activeJob && activeJob.status !== "COMPLETED" && (
+          <div className="mt-4 p-3 rounded-xl bg-[#FFF1EB] border border-[#F05A28]/25">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#F05A28] mb-1">
+              <span>{activeJob.status}</span>
+              <span className="font-mono">{Math.round(activeJob.progress)}%</span>
+            </div>
+            <p className="text-[11px] text-[#646873] truncate mb-1.5">{activeJob.currentStep}</p>
+            <div className="w-full h-1.5 bg-white rounded-full overflow-hidden">
+              <div className="h-full bg-[#F05A28] transition-all" style={{ width: `${activeJob.progress}%` }} />
+            </div>
+          </div>
+        )}
+
+        {/* Selected Paper Card */}
+        <div className="mt-auto mb-3 p-3 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB]">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider">Active Paper</span>
+            <span className={`w-2 h-2 rounded-full ${selectedPaper ? "bg-emerald-500" : "bg-[#F5BE2E]"}`} />
+          </div>
+          {selectedPaper ? (
+            <div>
+              <p className="text-xs font-semibold text-[#171717] line-clamp-2 leading-snug">{selectedPaper.title}</p>
+              <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#E5E7EB]">
+                <span className="text-[11px] text-[#646873] font-mono">
+                  {selectedPaper.publication_year || "Paper"}
+                </span>
+                <Link href="/bank" className="text-[11px] text-[#646873] hover:text-[#171717] font-medium">
+                  Switch
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-[#646873]">Pick a paper from your Bank or upload a PDF.</p>
+          )}
+        </div>
+
         <button
           type="button"
-          className="w-full bg-[#192231] hover:bg-[#253247] text-white text-[13px] font-medium py-2.5 px-4 rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+          onClick={() => setIsUploadOpen(true)}
+          className="w-full btn-primary text-[13px] py-2.5 px-4 flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">upload_file</span>
           <span>Upload Paper</span>
+          <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
         </button>
-      </div>
-    </nav>
+      </nav>
+
+      <UploadPaperModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
+    </>
   );
 }

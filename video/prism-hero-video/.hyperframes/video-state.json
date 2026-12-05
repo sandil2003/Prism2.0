@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "historyId": "b5491c65-4e10-42bb-a9a0-46139db142a9",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    ".media/manifest.jsonl": {
+      "hash": "bb532eff6c5eab214238fa616990709bd7d88b35da39737ead885fdee8dde712",
+      "content": "C:\\Users\\sandi\\.cache\\hyperframes\\history\\b5491c65-4e10-42bb-a9a0-46139db142a9\\blobs\\bb\\bb532eff6c5eab214238fa616990709bd7d88b35da39737ead885fdee8dde712"
+    },
+    "index.html": {
+      "hash": "91ba08d55c8c867aec444c1beef05060eadddb8b8f98ef8066ef9644fa2a1686",
+      "content": "C:\\Users\\sandi\\.cache\\hyperframes\\history\\b5491c65-4e10-42bb-a9a0-46139db142a9\\blobs\\91\\91ba08d55c8c867aec444c1beef05060eadddb8b8f98ef8066ef9644fa2a1686"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": {
+      "revision": null,
+      "id": "e1a461ec-0936-4347-a9d7-0921a7a03e2b"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "id": "e1a461ec-0936-4347-a9d7-0921a7a03e2b",
+        "scope": "project",
+        "report": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\checks\\e1a461ec-0936-4347-a9d7-0921a7a03e2b.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1796481448146,
+        "contentHash": "e3e933db9cdd4278808a5bbf6b80e98d874459cf24eb88bd4810655339fdc20c",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": null,
+      "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-4"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-0",
+        "image": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\snapshots\\d111229a-511d-4df2-b0d0-a3fefa44a282\\frame-00-at-1.5s.png",
+        "time": 1.5,
+        "metadata": {
+          "width": 1280,
+          "height": 720,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1796481470473,
+        "contentHash": "9690209ad42f26b67700e12cb0d162b0b168bf14a09efdfb4197f62504aa0681",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-1",
+        "image": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\snapshots\\d111229a-511d-4df2-b0d0-a3fefa44a282\\frame-01-at-4.5s.png",
+        "time": 4.5,
+        "metadata": {
+          "width": 1280,
+          "height": 720,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1796481470473,
+        "contentHash": "2619167a4401448a7676fa928dc5619d4774e047ffd40e86c59e21e6eb0e819b",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-2",
+        "image": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\snapshots\\d111229a-511d-4df2-b0d0-a3fefa44a282\\frame-02-at-7.5s.png",
+        "time": 7.5,
+        "metadata": {
+          "width": 1280,
+          "height": 720,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1796481470474,
+        "contentHash": "724befd1946645001969a1d2e9fc473aa872fddd96d15407ea1884503362270a",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-3",
+        "image": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\snapshots\\d111229a-511d-4df2-b0d0-a3fefa44a282\\frame-03-at-10.5s.png",
+        "time": 10.5,
+        "metadata": {
+          "width": 1280,
+          "height": 720,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1796481470474,
+        "contentHash": "f82234387c2a7bb3bdead8368227801c872a0d55ae682e69a5b9da3fc075ea19",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "9d16ebc8-3fef-484e-964a-15574dda39c1-4",
+        "image": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\video\\prism-hero-video\\.hyperframes\\artifacts\\snapshots\\d111229a-511d-4df2-b0d0-a3fefa44a282\\frame-04-at-11.75s.png",
+        "time": 11.75,
+        "metadata": {
+          "width": 1280,
+          "height": 720,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1796481470475,
+        "contentHash": "f82234387c2a7bb3bdead8368227801c872a0d55ae682e69a5b9da3fc075ea19",
+        "revision": null,
+        "inputFingerprint": "1221944f835aacf81183e3dffdf750fafea009071aa6aa8ed7f1aaac1698c25c",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "renders": {
+    "latest": {
+      "id": "a3bf31c1-89b8-40dd-bcf0-aac3316b390b",
+      "completedAt": 1796482350783,
+      "output": "C:\\Users\\sandi\\Documents\\AI\\Prism 2.0\\frontend\\public\\videos\\prism-showcase.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}

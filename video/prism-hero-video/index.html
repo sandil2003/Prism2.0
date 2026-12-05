@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>Prism — Showcase</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        color: #171717;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .dot-grid {
+        position: absolute;
+        inset: 0;
+        background-color: #ffffff;
+        background-image: radial-gradient(#e5e7eb 1.5px, transparent 1.5px);
+        background-size: 28px 28px;
+        opacity: 0.7;
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .scene-inner {
+        width: 100%;
+        height: 100%;
+        padding: 56px 88px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+      .scene-header {
+        width: 960px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      .step-label {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #f05a28;
+      }
+      .scene-title {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #171717;
+        margin: 4px 0 0 0;
+      }
+      .frame-card {
+        position: relative;
+        width: 960px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 20px;
+        padding: 32px;
+        box-shadow: 0 24px 56px -24px rgba(23, 23, 23, 0.12);
+        overflow: hidden;
+      }
+      .card-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .doc-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #171717;
+        margin: 0;
+      }
+      .doc-meta {
+        font-size: 13px;
+        color: #646873;
+        font-family: ui-monospace, monospace;
+      }
+      .scan-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 3px;
+        background: #f05a28;
+        box-shadow: 0 0 18px 4px rgba(240, 90, 40, 0.35);
+      }
+      .pdf-layout {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 24px;
+      }
+      .pdf-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .text-block {
+        background: #f7f8fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+      .text-block-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #646873;
+        margin-bottom: 8px;
+      }
+      .skeleton-line {
+        height: 9px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+      .skeleton-line:last-child {
+        margin-bottom: 0;
+        width: 72%;
+      }
+      .eq-box {
+        background: #fff1eb;
+        border: 1px solid rgba(240, 90, 40, 0.25);
+        border-radius: 12px;
+        padding: 18px;
+        font-family: ui-monospace, monospace;
+        font-size: 15px;
+        font-weight: 600;
+        color: #171717;
+        text-align: center;
+      }
+      .figure-box {
+        background: #f7f8fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        height: 100%;
+      }
+      .section-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .section-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-radius: 14px;
+        border: 1px solid #e5e7eb;
+        background: #f7f8fa;
+      }
+      .section-row-active {
+        background: #fff1eb;
+        border-color: rgba(240, 90, 40, 0.35);
+      }
+      .section-row-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .sec-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        color: #171717;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sec-num-active {
+        background: #f05a28;
+        border-color: #f05a28;
+        color: #ffffff;
+      }
+      .sec-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: #171717;
+      }
+      .sec-desc {
+        font-size: 13px;
+        color: #646873;
+        font-family: ui-monospace, monospace;
+      }
+      .bank-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .panel-card {
+        background: #f7f8fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .panel-heading {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #646873;
+        margin: 0 0 14px 0;
+      }
+      .folder-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        margin-bottom: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #171717;
+      }
+      .folder-row-active {
+        background: #fff1eb;
+        border-color: rgba(240, 90, 40, 0.35);
+      }
+      .folder-sub {
+        font-size: 12px;
+        font-weight: 500;
+        color: #646873;
+        font-family: ui-monospace, monospace;
+      }
+      .export-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #f05a28;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .brand-stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .brand-glow {
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(255, 241, 235, 1) 0%, rgba(255, 255, 255, 0) 70%);
+      }
+      .brand-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .brand-name {
+        font-size: 56px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #171717;
+        margin: 20px 0 10px 0;
+      }
+      .brand-tag {
+        font-size: 22px;
+        font-weight: 500;
+        color: #646873;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="prism-hero"
+      data-start="0"
+      data-width="1280"
+      data-height="720"
+      data-duration="12"
+    >
+      <div class="dot-grid"></div>
+
+      <!-- Subtle UI transition audio cues -->
+      <audio
+        id="sfx-step-2"
+        src=".media/audio/sfx/sfx_001.mp3"
+        data-start="3"
+        data-duration="0.4"
+        data-volume="0.35"
+      ></audio>
+      <audio
+        id="sfx-step-3"
+        src=".media/audio/sfx/sfx_001.mp3"
+        data-start="6"
+        data-duration="0.4"
+        data-volume="0.35"
+      ></audio>
+      <audio
+        id="sfx-step-4"
+        src=".media/audio/sfx/sfx_001.mp3"
+        data-start="9"
+        data-duration="0.4"
+        data-volume="0.35"
+      ></audio>
+
+      <!-- CLIP 1: 0s - 3s · PDF Parsing -->
+      <section id="clip-parse" class="clip" data-start="0" data-duration="3">
+        <div id="inner-parse" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <p class="step-label">01 · Document Parsing</p>
+              <h2 class="scene-title">Extract equations, text, and figures cleanly</h2>
+            </div>
+            <span class="doc-meta">Docling + Multimodal</span>
+          </div>
+
+          <div class="frame-card">
+            <div id="scan-bar" class="scan-line"></div>
+            <div class="card-top-bar">
+              <p class="doc-title">Attention Is All You Need</p>
+              <span class="doc-meta">Vaswani et al. · 15 pages</span>
+            </div>
+
+            <div class="pdf-layout">
+              <div class="pdf-col">
+                <div class="text-block">
+                  <div class="text-block-label">Extracted Text</div>
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line"></div>
+                  <div class="skeleton-line"></div>
+                </div>
+                <div class="eq-box">
+                  Attention(Q, K, V) = softmax(QKᵀ / √d_k) V
+                </div>
+              </div>
+
+              <div class="figure-box">
+                <svg width="160" height="120" viewBox="0 0 160 120" fill="none">
+                  <rect x="20" y="14" width="120" height="26" rx="6" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5" />
+                  <rect x="20" y="52" width="120" height="26" rx="6" fill="#FFF1EB" stroke="#F05A28" stroke-width="1.5" />
+                  <rect x="44" y="90" width="72" height="20" rx="6" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5" />
+                  <line x1="80" y1="40" x2="80" y2="52" stroke="#646873" stroke-width="1.5" />
+                  <line x1="80" y1="78" x2="80" y2="90" stroke="#646873" stroke-width="1.5" />
+                </svg>
+                <span class="doc-meta">Figure 1 · Extracted cleanly</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIP 2: 3s - 6s · 4-5 Section Comprehension -->
+      <section id="clip-comp" class="clip" data-start="3" data-duration="3">
+        <div id="inner-comp" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <p class="step-label">02 · Comprehension Document</p>
+              <h2 class="scene-title">Tailored 5-section synthesis built for your background</h2>
+            </div>
+            <span class="doc-meta">4–5 Sections · KaTeX</span>
+          </div>
+
+          <div class="frame-card">
+            <div class="section-list">
+              <div id="sec-row-1" class="section-row">
+                <div class="section-row-left">
+                  <span class="sec-num">1</span>
+                  <span class="sec-name">Problem &amp; Motivation</span>
+                </div>
+                <span class="sec-desc">Why sequential RNN bottlenecks fail at long context</span>
+              </div>
+              <div id="sec-row-2" class="section-row">
+                <div class="section-row-left">
+                  <span class="sec-num">2</span>
+                  <span class="sec-name">Core Architecture</span>
+                </div>
+                <span class="sec-desc">Encoder–decoder stacks with multi-head self-attention</span>
+              </div>
+              <div id="sec-row-3" class="section-row section-row-active">
+                <div class="section-row-left">
+                  <span class="sec-num sec-num-active">3</span>
+                  <span class="sec-name">Mathematical Intuition</span>
+                </div>
+                <span class="sec-desc">Attention(Q, K, V) = softmax(QKᵀ / √d_k) V</span>
+              </div>
+              <div id="sec-row-4" class="section-row">
+                <div class="section-row-left">
+                  <span class="sec-num">4</span>
+                  <span class="sec-name">Results &amp; Evidence</span>
+                </div>
+                <span class="sec-desc">28.4 BLEU on WMT14 EN–DE in 3.5 training days</span>
+              </div>
+              <div id="sec-row-5" class="section-row">
+                <div class="section-row-left">
+                  <span class="sec-num">5</span>
+                  <span class="sec-name">Key Takeaways</span>
+                </div>
+                <span class="sec-desc">O(1) path length vs. O(n²) attention memory cost</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIP 3: 6s - 9s · Paper Bank & Research Projects -->
+      <section id="clip-bank" class="clip" data-start="6" data-duration="3">
+        <div id="inner-bank" class="scene-inner">
+          <div class="scene-header">
+            <div>
+              <p class="step-label">03 · Library &amp; Citations</p>
+              <h2 class="scene-title">Manual folders, structured notes, and instant exports</h2>
+            </div>
+            <span class="doc-meta">Paper Bank · Projects</span>
+          </div>
+
+          <div class="frame-card">
+            <div class="bank-grid">
+              <div id="bank-col-left" class="panel-card">
+                <h3 class="panel-heading">Manual Paper Bank</h3>
+                <div class="folder-row">
+                  <span>Transformers</span>
+                  <span class="folder-sub">Topic</span>
+                </div>
+                <div class="folder-row folder-row-active">
+                  <span>Transformers / 2017</span>
+                  <span class="folder-sub">3 papers</span>
+                </div>
+                <div class="folder-row">
+                  <span>Attention Is All You Need</span>
+                  <span class="folder-sub">15p</span>
+                </div>
+              </div>
+
+              <div id="bank-col-right" class="panel-card">
+                <h3 class="panel-heading">Research Project</h3>
+                <div class="folder-row">
+                  <span>Sequence Modeling Survey</span>
+                  <span class="folder-sub">12 linked</span>
+                </div>
+                <div class="folder-row">
+                  <span>Reading Status · Key Reference</span>
+                  <span class="folder-sub">Notes saved</span>
+                </div>
+                <div class="export-pill">
+                  <span>Export BibTeX &amp; RIS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIP 4: 9s - 12s · Brand Lockup -->
+      <section id="clip-brand" class="clip" data-start="9" data-duration="3">
+        <div id="inner-brand" class="brand-stage">
+          <div class="brand-glow"></div>
+          <div class="brand-content">
+            <svg id="brand-mark" width="112" height="104" viewBox="0 0 600 560">
+              <polygon points="300,32 546,458 54,458" fill="#171717" stroke="#171717" stroke-width="4" stroke-linejoin="round" />
+              <polygon points="300,52 528,448 72,448" fill="#FFFFFF" />
+              <polygon points="300,66 248,176 300,276" fill="#F05A28" />
+              <polygon points="300,66 300,276 352,176" fill="#D94B1C" />
+              <polygon points="248,176 300,276 144,332" fill="#F5BE2E" />
+              <polygon points="144,332 300,276 396,280 288,438 82,438" fill="#2585F4" />
+              <polygon points="300,66 352,176 410,280 300,276" fill="#7B3FF2" />
+              <polygon points="410,280 518,438 288,438 396,280" fill="#171717" />
+            </svg>
+            <h1 id="brand-headline" class="brand-name">Prism</h1>
+            <p id="brand-tagline" class="brand-tag">Read research papers with clarity.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Clip 1 (0s - 3s)
+      tl.fromTo("#inner-parse", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0);
+      tl.fromTo("#scan-bar", { y: 0, opacity: 0.9 }, { y: 310, opacity: 0.9, duration: 2.2, ease: "power1.inOut" }, 0.3);
+      tl.to("#inner-parse", { opacity: 0, duration: 0.25 }, 2.75);
+
+      // Clip 2 (3s - 6s)
+      tl.fromTo("#inner-comp", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 3.0);
+      tl.fromTo(
+        ["#sec-row-1", "#sec-row-2", "#sec-row-3", "#sec-row-4", "#sec-row-5"],
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.3, stagger: 0.14, ease: "power2.out" },
+        3.2
+      );
+      tl.to("#inner-comp", { opacity: 0, duration: 0.25 }, 5.75);
+
+      // Clip 3 (6s - 9s)
+      tl.fromTo("#inner-bank", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 6.0);
+      tl.fromTo("#bank-col-left", { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, 6.25);
+      tl.fromTo("#bank-col-right", { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, 6.4);
+      tl.to("#inner-bank", { opacity: 0, duration: 0.25 }, 8.75);
+
+      // Clip 4 (9s - 12s)
+      tl.fromTo("#brand-mark", { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 9.05);
+      tl.fromTo("#brand-headline", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 9.25);
+      tl.fromTo("#brand-tagline", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 9.45);
+
+      window.__timelines["prism-hero"] = tl;
+    </script>
+  </body>
+</html>

@@ -12,22 +12,40 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
     SECRET_KEY: str = "prism_secret_key_change_in_production"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 14
+    MAX_FAILED_LOGINS: int = 5
+    LOCKOUT_MINUTES: int = 15
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    
-    # Storage
+
+    # Optional OAuth 2.0
+    OAUTH_GOOGLE_CLIENT_ID: Optional[str] = None
+    OAUTH_GOOGLE_CLIENT_SECRET: Optional[str] = None
+    OAUTH_GITHUB_CLIENT_ID: Optional[str] = None
+    OAUTH_GITHUB_CLIENT_SECRET: Optional[str] = None
+
+    # Storage & Document Processing
     STORAGE_DIR: str = os.path.abspath("./storage")
     MAX_FILE_SIZE_MB: int = 50
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
-    
+    DOCLING_ENABLED: bool = True
+    MAX_LLM_FIGURES: int = 10
+    MAX_FIGURE_EDGE_PX: int = 1024
+    MIN_FIGURE_EDGE_PX: int = 150
+
     # Database & Redis
     DATABASE_URL: str = "postgresql+asyncpg://prism:prism_password@localhost:5433/prism_db"
     SYNC_DATABASE_URL: str = "postgresql://prism:prism_password@localhost:5433/prism_db"
     REDIS_URL: str = "redis://localhost:6379/0"
-    
+
     # LLM Provider Configuration
-    LLM_PROVIDER: str = "mock"  # options: mock, openai, anthropic, gemini
+    LLM_PROVIDER: str = "mock"  # options: mock, gemini, ollama, openai, anthropic
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_API_KEY: Optional[str] = "mock_key"
+    LLM_THINKING_MODE: str = "medium"  # options: off, low, medium, high
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_NUM_CTX: int = 24576
     
     # Embedding Configuration
     EMBEDDING_PROVIDER: str = "mock"  # options: mock, openai, huggingface

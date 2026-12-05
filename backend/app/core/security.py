@@ -1,63 +1,144 @@
+import hashlib
+import hmac
 import os
 import re
+import secrets
 import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Tuple
+
+import jwt
+from argon2 import PasswordHasher as Argon2Hasher
+from argon2.exceptions import VerifyMismatchError, InvalidHashError
+
 from app.core.config import settings
+
 
 def sanitize_filename(filename: str) -> str:
     """Sanitize uploaded filename to prevent directory traversal."""
     filename = os.path.basename(filename)
-    filename = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', filename)
-    return filename
+    return re.sub(r"[^a-zA-Z0-9_\-\.]", "_", filename)
 
-def generate_secure_file_path(filename: str) -> tuple[str, str]:
-    """Generates a secure unique file ID and absolute path."""
+
+def generate_secure_file_path(filename: str) -> Tuple[str, str]:
+    """Generate a secure unique file ID and absolute storage path."""
     file_id = str(uuid.uuid4())
     safe_name = sanitize_filename(filename)
-    target_filename = f"{file_id}_{safe_name}"
-    target_path = os.path.join(settings.STORAGE_DIR, target_filename)
+    target_path = os.path.join(settings.STORAGE_DIR, f"{file_id}_{safe_name}")
     return file_id, target_path
 
+
 def validate_pdf_file(content_type: str, file_bytes: bytes) -> bool:
-    """Validate file type and size limits."""
+    """Validate MIME type, size limit, and %PDF magic header."""
     if content_type not in settings.ALLOWED_FILE_TYPES:
         return False
     size_mb = len(file_bytes) / (1024 * 1024)
     if size_mb > settings.MAX_FILE_SIZE_MB:
         return False
-    # Check PDF magic bytes (%PDF-)
-    if not file_bytes.startswith(b"%PDF"):
-        return False
-    return True
+    return file_bytes.startswith(b"%PDF")
 
 
-import hashlib
-import hmac
-import secrets
+def compute_sha256(data: bytes) -> str:
+    """Return hex SHA-256 digest for content deduplication."""
+    return hashlib.sha256(data).hexdigest()
+
+
+class PasswordHasher:
+    """Hashes passwords with Argon2id and verifies legacy PBKDF2 hashes."""
+
+    def __init__(self) -> None:
+        self._argon2 = Argon2Hasher()
+
+    def hash(self, password: str) -> str:
+        """Hash password using Argon2id."""
+        return self._argon2.hash(password)
+
+    def verify(self, plain_password: str, stored_hash: str) -> bool:
+        """Verify against Argon2id or legacy salt$pbkdf2_hex format."""
+        if not stored_hash:
+            return False
+        if stored_hash.startswith("$argon2"):
+            try:
+                return self._argon2.verify(stored_hash, plain_password)
+            except (VerifyMismatchError, InvalidHashError):
+                return False
+        return self._verify_legacy_pbkdf2(plain_password, stored_hash)
+
+    def needs_rehash(self, stored_hash: str) -> bool:
+        """True if stored hash is legacy PBKDF2 or outdated Argon2 parameters."""
+        if not stored_hash.startswith("$argon2"):
+            return True
+        return self._argon2.check_needs_rehash(stored_hash)
+
+    @staticmethod
+    def _verify_legacy_pbkdf2(plain_password: str, stored_hash: str) -> bool:
+        try:
+            salt, key_hex = stored_hash.split("$", 1)
+            computed = hashlib.pbkdf2_hmac(
+                "sha256",
+                plain_password.encode("utf-8"),
+                salt.encode("utf-8"),
+                100000,
+            )
+            return hmac.compare_digest(computed.hex(), key_hex)
+        except Exception:
+            return False
+
+
+class TokenManager:
+    """Issues and validates short-lived JWT access tokens and opaque refresh tokens."""
+
+    def __init__(
+        self,
+        secret_key: str = settings.SECRET_KEY,
+        algorithm: str = settings.JWT_ALGORITHM,
+        access_ttl_minutes: int = settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+    ) -> None:
+        self._secret_key = secret_key
+        self._algorithm = algorithm
+        self._access_ttl_minutes = access_ttl_minutes
+
+    def create_access_token(self, user_id: str, email: str) -> Tuple[str, str]:
+        """Return (signed_jwt, jti) for authenticated user."""
+        now = datetime.now(timezone.utc)
+        jti = str(uuid.uuid4())
+        payload: Dict[str, Any] = {
+            "sub": user_id,
+            "email": email,
+            "jti": jti,
+            "type": "access",
+            "iat": now,
+            "exp": now + timedelta(minutes=self._access_ttl_minutes),
+        }
+        token = jwt.encode(payload, self._secret_key, algorithm=self._algorithm)
+        return token, jti
+
+    def decode_access_token(self, token: str) -> Dict[str, Any]:
+        """Decode and validate an access JWT; raises jwt.PyJWTError on failure."""
+        payload = jwt.decode(token, self._secret_key, algorithms=[self._algorithm])
+        if payload.get("type") != "access" or not payload.get("sub"):
+            raise jwt.InvalidTokenError("Invalid token type or subject")
+        return payload
+
+    @staticmethod
+    def generate_refresh_token() -> Tuple[str, str]:
+        """Return (raw_opaque_token, sha256_hash) for DB persistence."""
+        raw = secrets.token_urlsafe(48)
+        return raw, TokenManager.hash_token(raw)
+
+    @staticmethod
+    def hash_token(raw_token: str) -> str:
+        """Hash opaque refresh/reset/verification tokens before storage."""
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+# Module-level helpers preserved for backward compatibility
+_default_hasher = PasswordHasher()
 
 
 def hash_password(password: str) -> str:
-    """Hash a password using PBKDF2 with HMAC-SHA256 and a random salt."""
-    salt = secrets.token_hex(16)
-    key = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt.encode("utf-8"),
-        100000,
-    )
-    return f"{salt}${key.hex()}"
+    return _default_hasher.hash(password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a plain password against the stored salt$hash."""
-    try:
-        salt, key_hex = hashed_password.split("$", 1)
-        computed_key = hashlib.pbkdf2_hmac(
-            "sha256",
-            plain_password.encode("utf-8"),
-            salt.encode("utf-8"),
-            100000,
-        )
-        return hmac.compare_digest(computed_key.hex(), key_hex)
-    except Exception:
-        return False
-
+    return _default_hasher.verify(plain_password, hashed_password)
