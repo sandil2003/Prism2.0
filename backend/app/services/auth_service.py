@@ -1,3 +1,4 @@
+import asyncio
 import re
 import uuid
 from abc import ABC, abstractmethod
@@ -182,7 +183,7 @@ class AuthService(IAuthService):
             id=str(uuid.uuid4()),
             email=clean_email,
             name=data.name.strip(),
-            hashed_password=self._hasher.hash(data.password),
+            hashed_password=await asyncio.to_thread(self._hasher.hash, data.password),
             affiliation=data.affiliation.strip() if data.affiliation else None,
             primary_field=data.primary_field.strip() if data.primary_field else None,
             newsletter_subscribed=data.newsletter_subscribed if data.newsletter_subscribed is not None else True,
@@ -221,7 +222,12 @@ class AuthService(IAuthService):
         if user and user.locked_until and user.locked_until > datetime.utcnow():
             raise AuthError("Account temporarily locked due to repeated failed logins. Try again later.", 429)
 
-        if not user or not user.hashed_password or not self._hasher.verify(data.password, user.hashed_password):
+        verified = bool(
+            user
+            and user.hashed_password
+            and await asyncio.to_thread(self._hasher.verify, data.password, user.hashed_password)
+        )
+        if not verified:
             attempts = await self._cache.incr(rate_key, ttl_seconds=settings.LOCKOUT_MINUTES * 60)
             if user:
                 user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
@@ -235,7 +241,7 @@ class AuthService(IAuthService):
 
         # Transparent upgrade of legacy PBKDF2 hashes to Argon2id
         if self._hasher.needs_rehash(user.hashed_password):
-            user.hashed_password = self._hasher.hash(data.password)
+            user.hashed_password = await asyncio.to_thread(self._hasher.hash, data.password)
         user.failed_login_attempts = 0
         user.locked_until = None
         await self._user_repo.update(user)
@@ -330,7 +336,7 @@ class AuthService(IAuthService):
         user = await self._user_repo.get_by_id(record.user_id)
         if not user:
             raise AuthError("User not found.", 404)
-        user.hashed_password = self._hasher.hash(new_password)
+        user.hashed_password = await asyncio.to_thread(self._hasher.hash, new_password)
         user.failed_login_attempts = 0
         user.locked_until = None
         await self._user_repo.update(user)

@@ -34,7 +34,7 @@ export default function LinkPaperModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+    <div data-testid="link-paper-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
       <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full p-7">
         <div className="flex items-start justify-between mb-5">
           <div>
@@ -46,6 +46,8 @@ export default function LinkPaperModal({
             </p>
           </div>
           <button
+            data-testid="link-paper-close-btn"
+            aria-label="Close"
             type="button"
             onClick={onClose}
             className="text-[#6E788C] hover:text-[#161B26] p-1 cursor-pointer"

@@ -1,8 +1,9 @@
 import asyncio
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user, get_paper_service
+from app.api.dependencies import get_current_user, get_db_session, get_paper_service
 from app.core.logging import logger
 from app.database.models.models import User
 from app.schemas.bank_schemas import MovePaperRequest
@@ -36,6 +37,7 @@ async def upload_paper(
     file: UploadFile = File(...),
     folder_id: Optional[str] = Form(default=None),
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
     paper_service: IPaperService = Depends(get_paper_service),
 ):
     """Upload PDF into an explicit Bank folder (or Unfiled), deduplicate via SHA-256, and start analysis."""
@@ -63,6 +65,7 @@ async def upload_paper(
     except ValueError as val_err:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
 
+    await db.commit()
     _spawn_pipeline_task(job.id)
     return AnalysisJobResponse(
         id=job.id,
@@ -78,6 +81,7 @@ async def upload_paper(
 async def import_paper(
     data: PaperImportRequest,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
     paper_service: IPaperService = Depends(get_paper_service),
 ):
     """Import an open-access paper by arXiv ID/URL or DOI."""
@@ -97,6 +101,7 @@ async def import_paper(
     except ValueError as val_err:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
 
+    await db.commit()
     _spawn_pipeline_task(job.id)
     return AnalysisJobResponse(
         id=job.id,

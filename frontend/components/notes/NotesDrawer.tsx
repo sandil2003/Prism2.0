@@ -126,7 +126,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
   if (!isOpen) return null;
 
   return (
-    <aside className="fixed right-0 top-[72px] bottom-0 w-full sm:w-[460px] bg-white border-l border-[#E8E6DF] shadow-2xl z-40 flex flex-col font-sans">
+    <aside data-testid="notes-drawer" className="fixed right-0 top-[72px] bottom-0 w-full sm:w-[460px] bg-white border-l border-[#E8E6DF] shadow-2xl z-40 flex flex-col font-sans">
       <div className="h-[3px] w-full prism-hairline" />
 
       {/* Header */}
@@ -137,17 +137,17 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
               Structured Paper Notes
             </h3>
             {saveState === "saving" && (
-              <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#FAF9F6] text-[#4A5468]">
+              <span data-testid="note-save-state" className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#FAF9F6] text-[#4A5468]">
                 Saving...
               </span>
             )}
             {saveState === "saved" && activeNote && (
-              <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#EDFBF3] text-[#0A5C36] font-semibold">
+              <span data-testid="note-save-state" className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#EDFBF3] text-[#0A5C36] font-semibold">
                 Saved v{activeNote.revision}
               </span>
             )}
             {saveState === "conflict" && (
-              <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#FDF1F5] text-[#931338] font-semibold">
+              <span data-testid="note-save-state" className="text-[12px] px-2.5 py-0.5 rounded-full bg-[#FDF1F5] text-[#931338] font-semibold">
                 Conflict
               </span>
             )}
@@ -168,6 +168,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
       <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-3">
         <div className="flex gap-2.5">
           <select
+            data-testid="note-template-select"
             value={selectedTemplateId}
             onChange={(e) => setSelectedTemplateId(e.target.value)}
             className="flex-1 min-h-[42px] px-3 py-1.5 bg-white border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
@@ -179,6 +180,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
             ))}
           </select>
           <button
+            data-testid="create-note-btn"
             type="button"
             onClick={handleCreateNote}
             className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#161B26] text-white text-[13px] font-semibold hover:bg-[#BF1E4B] transition-colors cursor-pointer shrink-0"
@@ -253,6 +255,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
                   className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[15px] font-semibold text-[#161B26]"
                 />
                 <button
+                  data-testid="note-preview-toggle"
                   type="button"
                   onClick={() => setPreviewMode((p) => !p)}
                   className="min-h-[42px] px-4 py-2 rounded-xl border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36] bg-[#EDFBF3] cursor-pointer"
@@ -367,6 +370,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
 
           <div className="flex items-center gap-2.5">
             <button
+              data-testid="note-export-md-btn"
               type="button"
               onClick={async () => {
                 const { blob, filename } = await noteApi.exportNote(activeNote.id, "md");
@@ -377,6 +381,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
               Export .md
             </button>
             <button
+              data-testid="note-export-pdf-btn"
               type="button"
               onClick={async () => {
                 const { blob, filename } = await noteApi.exportNote(activeNote.id, "pdf");

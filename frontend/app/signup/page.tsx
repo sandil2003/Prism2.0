@@ -138,7 +138,7 @@ export default function SignUpPage() {
             </div>
 
             {errorMessage && (
-              <div className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
+              <div data-testid="signup-error" className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
                 <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -150,6 +150,7 @@ export default function SignUpPage() {
                   Full Name
                 </label>
                 <input
+                  data-testid="signup-name"
                   type="text"
                   required
                   value={name}
@@ -164,6 +165,7 @@ export default function SignUpPage() {
                   Email Address
                 </label>
                 <input
+                  data-testid="signup-email"
                   type="email"
                   required
                   value={email}
@@ -206,6 +208,7 @@ export default function SignUpPage() {
                 </label>
                 <div className="relative">
                   <input
+                    data-testid="signup-password"
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
@@ -237,6 +240,7 @@ export default function SignUpPage() {
               </div>
 
               <button
+                data-testid="signup-submit"
                 type="submit"
                 disabled={isLoading}
                 className="w-full btn-prism min-h-[50px] py-3.5 text-[15px] flex items-center justify-center gap-2.5 cursor-pointer mt-3"

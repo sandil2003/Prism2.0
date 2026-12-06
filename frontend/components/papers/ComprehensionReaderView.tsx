@@ -111,7 +111,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
               </span>
             )}
             {result?.thinking_mode && result.thinking_mode !== "off" && (
-              <span className="font-mono text-[#6E788C]">thinking:{result.thinking_mode}</span>
+              <span className="font-mono text-[#596377]">thinking:{result.thinking_mode}</span>
             )}
             <Link href="/settings" className="text-[#161B26] font-semibold hover:underline ml-1">
               Calibrate
@@ -120,6 +120,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
+              data-testid="open-notes-btn"
               type="button"
               onClick={() => setNotesOpen(true)}
               className="btn-prism min-h-[42px] px-5 py-2 text-[14px] flex items-center gap-2 cursor-pointer"
@@ -131,6 +132,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             {result && (
               <>
                 <button
+                  data-testid="export-md-btn"
                   type="button"
                   onClick={async () => {
                     const { blob, filename } = await resultsApi.exportDocument(paper.id, "md");
@@ -141,6 +143,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
                   Export .md
                 </button>
                 <button
+                  data-testid="export-pdf-btn"
                   type="button"
                   onClick={async () => {
                     const { blob, filename } = await resultsApi.exportDocument(paper.id, "pdf");
@@ -165,7 +168,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
         </p>
 
         <div className="relative z-10 flex flex-wrap items-center gap-5 mt-6 pt-5 border-t border-[#E8E6DF] text-[14px]">
-          <span className="text-[#6E788C] font-medium">Continue exploring:</span>
+          <span className="text-[#596377] font-medium">Continue exploring:</span>
           <Link href={`/papers/${paper.id}/intuition`} className="font-semibold text-[#0F7E4A] hover:underline">
             Math Intuition →
           </Link>
@@ -179,7 +182,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
       </div>
 
       {result && (result.profile_mismatch || !compDoc) && (
-        <div className="p-5 md:p-6 rounded-3xl bg-[#FEF9E7] border border-[#F6DF98] flex flex-wrap items-center justify-between gap-4">
+        <div data-testid="profile-mismatch-banner" className="p-5 md:p-6 rounded-3xl bg-[#FEF9E7] border border-[#F6DF98] flex flex-wrap items-center justify-between gap-4">
           <div className="text-[14px] text-[#161B26]">
             <strong>
               {!compDoc
@@ -191,6 +194,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             </p>
           </div>
           <button
+            data-testid="regenerate-btn"
             type="button"
             disabled={regenerating}
             onClick={handleRegenerate}
@@ -236,12 +240,13 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
               return (
                 <a
                   key={sec.order}
+                  data-testid={`comprehension-outline-btn-${sec.order}`}
                   href={`#comp-section-${sec.order}`}
                   onClick={() => setActiveOrder(sec.order)}
                   className="min-h-[38px] px-4 py-2 rounded-full text-[13px] font-semibold transition-all inline-flex items-center gap-2"
                   style={
                     active
-                      ? { background: facet.gradient, color: "#FFFFFF" }
+                      ? { backgroundColor: facet.textOnSoft, color: "#FFFFFF" }
                       : { backgroundColor: "#FAF9F6", color: "#4A5468" }
                   }
                 >
@@ -259,6 +264,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
               return (
                 <section
                   key={sec.order}
+                  data-testid="comprehension-section-card"
                   id={`comp-section-${sec.order}`}
                   className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 scroll-mt-40"
                 >

@@ -24,6 +24,7 @@ import {
   Folder,
   FolderOpen,
   GitFork,
+  Home,
   Inbox,
   Layers,
   LayoutGrid,
@@ -64,6 +65,7 @@ export type PrismIconName =
   | "folder_open"
   | "format_list_numbered"
   | "grid_view"
+  | "home"
   | "inbox"
   | "library_books"
   | "link"
@@ -104,6 +106,7 @@ const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   folder_open: FolderOpen,
   format_list_numbered: ListOrdered,
   grid_view: LayoutGrid,
+  home: Home,
   inbox: Inbox,
   library_books: BookOpen,
   link: Link2,

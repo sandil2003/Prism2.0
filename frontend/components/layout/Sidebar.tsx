@@ -36,7 +36,7 @@ function ActiveJobPill() {
   if (!activeJob || activeJob.status === "COMPLETED") return null;
 
   return (
-    <div className="mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]">
+    <div className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]">
       <div className="flex items-center justify-between text-[13px] font-semibold text-[#14667D] mb-1.5">
         <span>{activeJob.status}</span>
         <span className="font-mono">{Math.round(activeJob.progress)}%</span>
@@ -60,7 +60,7 @@ export default function Sidebar() {
   const paperPrefix = selectedPaper ? `/papers/${selectedPaper.id}` : null;
   const readerLinks: readonly NavItem[] = [
     {
-      label: "4–5 Section Doc",
+      label: "Summary",
       href: paperPrefix ? `${paperPrefix}/summary` : "/summary",
       matchSuffix: "/summary",
       icon: "auto_awesome",
@@ -120,7 +120,7 @@ export default function Sidebar() {
             name={item.icon}
             size={20}
             className="transition-colors"
-            style={{ color: isActive ? palette.base : "#6E788C" }}
+            style={{ color: isActive ? palette.base : "#596377" }}
           />
           <span>{item.label}</span>
         </span>
@@ -139,22 +139,22 @@ export default function Sidebar() {
   return (
     <>
       <nav className="hidden md:flex flex-col h-[calc(100vh-72px)] fixed left-0 top-[72px] py-6 px-5 bg-white/95 backdrop-blur-md border-r border-[#E8E6DF] w-[280px] z-20 font-sans overflow-y-auto">
-        <div className="mb-6">
-          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#6E788C]">
+        <div className="shrink-0 mb-6">
+          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#596377]">
             Workspace
           </p>
           <div className="flex flex-col gap-1.5">{WORKSPACE_LINKS.map(renderNavLink)}</div>
         </div>
 
-        <div className="mb-6">
-          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#6E788C]">
+        <div className="shrink-0 mb-6">
+          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#596377]">
             Paper Reader
           </p>
           <div className="flex flex-col gap-1.5">{readerLinks.map(renderNavLink)}</div>
         </div>
 
-        <div className="mb-6">
-          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#6E788C]">
+        <div className="shrink-0 mb-6">
+          <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#596377]">
             Preferences
           </p>
           {renderNavLink({
@@ -167,11 +167,11 @@ export default function Sidebar() {
 
         <ActiveJobPill />
 
-        <div className="mt-auto mb-4 relative overflow-hidden p-4 bg-[#FAF9F6] rounded-2xl border border-[#E8E6DF]">
-          <div className="absolute left-0 top-0 bottom-0 w-[4px] prism-hairline" />
+        <div className="shrink-0 mt-auto mb-4 relative overflow-hidden p-4 bg-[#FAF9F6] rounded-2xl border border-[#E8E6DF]">
+          <div className="absolute left-0 top-0 bottom-0 w-[4px] prism-hairline-vertical" />
           <div className="pl-2">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] font-semibold text-[#6E788C]">Active Paper</span>
+              <span className="text-[12px] font-semibold text-[#596377]">Active Paper</span>
               <span
                 className="w-2.5 h-2.5 rounded-full"
                 style={{ backgroundColor: selectedPaper ? "#1EB36E" : "#F6BE32" }}
@@ -206,9 +206,10 @@ export default function Sidebar() {
         </div>
 
         <button
+          data-testid="sidebar-upload-btn"
           type="button"
           onClick={() => setIsUploadOpen(true)}
-          className="w-full btn-prism min-h-[46px] text-[14px] py-2.5 px-5 flex items-center justify-center gap-2 cursor-pointer"
+          className="shrink-0 w-full btn-prism min-h-[46px] text-[14px] py-2.5 px-5 flex items-center justify-center gap-2 cursor-pointer"
         >
           <PrismIcon name="upload_file" size={19} />
           <span>Upload Paper</span>

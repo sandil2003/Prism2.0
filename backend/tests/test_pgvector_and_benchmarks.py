@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.database.models  # noqa: F401
 from app.core.config import settings
-from app.database.models import BankFolder, Paper, PaperChunk, User
+from app.database.models import AgentRun, AnalysisJob, BankFolder, Paper, PaperChunk, User
 from app.domain.value_objects import ExtractedFigure, ParsedDocument, ParsedSection
 from app.services.bank_service import BankService
 from app.services.chunking.smart_chunker import SectionAwareSmartChunker
@@ -179,10 +179,35 @@ async def test_live_postgres_pgvector_acid_and_redis_integration():
             impact = await bank_service.delete_folder(test_user_id, year.id, mode="move_to_unfiled")
             await db.commit()
             assert impact.deleted is True
-            assert impact.affected_papers == 1
+            assert impact.papers_affected == 1
 
             unfiled = await bank_service.list_unfiled_papers(test_user_id)
             assert any(p.id == paper.id for p in unfiled)
+
+            # Regression test: deleting a paper with AnalysisJob + AgentRun must succeed on Postgres
+            job = AnalysisJob(
+                id=f"int-job-{uuid.uuid4().hex[:10]}",
+                paper_id=paper.id,
+                status="COMPLETED",
+                current_step="Done",
+                progress_percentage=100.0,
+            )
+            db.add(job)
+            await db.flush()
+            db.add(
+                AgentRun(
+                    id=f"int-run-{uuid.uuid4().hex[:10]}",
+                    job_id=job.id,
+                    paper_id=paper.id,
+                    agent_name="comprehension_synthesizer",
+                    model_name="mock-model",
+                )
+            )
+            await db.commit()
+
+            deleted = await SqlAlchemyPaperRepository(db).delete(paper.id)
+            await db.commit()
+            assert deleted is True
 
         # Verify Redis TTL & revocation cache behavior
         await redis_client.set(redis_key, "1", ex=30)
@@ -192,6 +217,8 @@ async def test_live_postgres_pgvector_acid_and_redis_integration():
     finally:
         # Clean up strictly the isolated test records
         async with session_maker() as cleanup_db:
+            await cleanup_db.execute(text("DELETE FROM agent_runs WHERE paper_id IN (SELECT id FROM papers WHERE user_id = :uid)"), {"uid": test_user_id})
+            await cleanup_db.execute(text("DELETE FROM analysis_jobs WHERE paper_id IN (SELECT id FROM papers WHERE user_id = :uid)"), {"uid": test_user_id})
             await cleanup_db.execute(text("DELETE FROM paper_chunks WHERE paper_id IN (SELECT id FROM papers WHERE user_id = :uid)"), {"uid": test_user_id})
             await cleanup_db.execute(text("DELETE FROM papers WHERE user_id = :uid"), {"uid": test_user_id})
             await cleanup_db.execute(text("DELETE FROM bank_folders WHERE user_id = :uid"), {"uid": test_user_id})

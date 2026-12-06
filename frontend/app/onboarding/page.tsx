@@ -107,6 +107,7 @@ export default function OnboardingPage() {
           </div>
 
           <button
+            data-testid="onboarding-skip"
             type="button"
             onClick={handleFinish}
             disabled={saving}
@@ -145,6 +146,7 @@ export default function OnboardingPage() {
             return (
               <button
                 key={opt.value}
+                data-testid={`onboarding-option-${opt.value}`}
                 type="button"
                 onClick={() => setForm((prev) => ({ ...prev, [currentStep.key]: opt.value }))}
                 className="w-full text-left p-5 rounded-2xl transition-all cursor-pointer flex items-start justify-between gap-4"
@@ -177,6 +179,7 @@ export default function OnboardingPage() {
 
           {stepIndex < STEPS.length - 1 ? (
             <button
+              data-testid="onboarding-next"
               type="button"
               onClick={() => setStepIndex((i) => i + 1)}
               className="btn-prism min-h-[46px] px-7 py-2.5 text-[15px] flex items-center gap-2 cursor-pointer"
@@ -186,6 +189,7 @@ export default function OnboardingPage() {
             </button>
           ) : (
             <button
+              data-testid="onboarding-finish"
               type="button"
               disabled={saving}
               onClick={handleFinish}

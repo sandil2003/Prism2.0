@@ -21,7 +21,7 @@ export default function SafeDeleteFolderModal({
   if (!impact) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+    <div data-testid="safe-delete-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
       <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-md w-full p-7">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-11 h-11 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#BF1E4B] flex items-center justify-center shrink-0">
@@ -59,6 +59,7 @@ export default function SafeDeleteFolderModal({
 
         <div className="flex flex-col gap-2.5">
           <button
+            data-testid="safe-delete-move-unfiled"
             type="button"
             disabled={busy}
             onClick={() => onConfirm("move_to_unfiled")}
@@ -67,6 +68,7 @@ export default function SafeDeleteFolderModal({
             Move Papers to Unfiled &amp; Delete Folder
           </button>
           <button
+            data-testid="safe-delete-permanent"
             type="button"
             disabled={busy}
             onClick={() => onConfirm("delete_papers")}
@@ -75,6 +77,7 @@ export default function SafeDeleteFolderModal({
             Permanently Delete Folder &amp; Papers
           </button>
           <button
+            data-testid="safe-delete-cancel"
             type="button"
             disabled={busy}
             onClick={onCancel}

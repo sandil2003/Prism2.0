@@ -165,7 +165,7 @@ class RelatedPaper(Base):
     __tablename__ = "related_papers"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
     title = Column(String, nullable=False)
     authors = Column(JSON, default=list)
     year = Column(Integer, nullable=True)
@@ -215,8 +215,8 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    job_id = Column(String, ForeignKey("analysis_jobs.id"), nullable=True)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=True)
+    job_id = Column(String, ForeignKey("analysis_jobs.id", ondelete="CASCADE"), nullable=True)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=True)
     agent_name = Column(String, nullable=False)
     model_name = Column(String, nullable=False)
     thinking_mode = Column(String, default="off")
@@ -233,8 +233,8 @@ class Visualization(Base):
     __tablename__ = "visualizations"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
-    equation_id = Column(String, ForeignKey("equations.id"), nullable=True)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    equation_id = Column(String, ForeignKey("equations.id", ondelete="SET NULL"), nullable=True)
     title = Column(String, nullable=False)
     vis_type = Column(String, nullable=False)  # function, probability_distribution, data_flow, conceptual
     is_conceptual = Column(Boolean, default=False)

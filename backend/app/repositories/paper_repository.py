@@ -1,9 +1,24 @@
 from abc import abstractmethod
 from typing import List, Optional, Tuple
+from sqlalchemy import delete as sa_delete, or_, update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.database.models.models import AnalysisJob, Paper, PaperSection
+from app.database.models.models import (
+    AgentRun,
+    AnalysisJob,
+    AnalysisResult,
+    Citation,
+    Equation,
+    Figure,
+    Paper,
+    PaperChunk,
+    PaperSection,
+    RelatedPaper,
+    Visualization,
+)
+from app.database.models.note_models import PaperNote
+from app.database.models.project_models import ProjectPaper, ProjectPaperTag
 from app.repositories.base_repository import IRepository, SqlAlchemyBaseRepository
 
 
@@ -94,3 +109,39 @@ class SqlAlchemyPaperRepository(SqlAlchemyBaseRepository[Paper], IPaperRepositor
             .order_by(PaperSection.order_index.asc())
         )
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def delete(self, entity_id: str) -> bool:
+        """Delete a paper safely in bottom-up FK dependency order while locking the paper row."""
+        stmt = select(Paper).where(Paper.id == entity_id).with_for_update()
+        paper = (await self._session.execute(stmt)).scalar_one_or_none()
+        if not paper:
+            return False
+
+        job_ids_subq = select(AnalysisJob.id).where(AnalysisJob.paper_id == entity_id)
+        pp_ids_subq = select(ProjectPaper.id).where(ProjectPaper.paper_id == entity_id)
+
+        await self._session.execute(
+            sa_delete(AgentRun).where(or_(AgentRun.paper_id == entity_id, AgentRun.job_id.in_(job_ids_subq)))
+        )
+        await self._session.execute(sa_delete(Visualization).where(Visualization.paper_id == entity_id))
+        await self._session.execute(sa_delete(RelatedPaper).where(RelatedPaper.paper_id == entity_id))
+        await self._session.execute(sa_delete(PaperChunk).where(PaperChunk.paper_id == entity_id))
+        await self._session.execute(sa_delete(Equation).where(Equation.paper_id == entity_id))
+        await self._session.execute(sa_delete(Figure).where(Figure.paper_id == entity_id))
+        await self._session.execute(sa_delete(Citation).where(Citation.paper_id == entity_id))
+        await self._session.execute(sa_delete(PaperNote).where(PaperNote.paper_id == entity_id))
+        await self._session.execute(
+            sa_delete(ProjectPaperTag).where(ProjectPaperTag.project_paper_id.in_(pp_ids_subq))
+        )
+        await self._session.execute(sa_delete(ProjectPaper).where(ProjectPaper.paper_id == entity_id))
+        await self._session.execute(sa_delete(AnalysisResult).where(AnalysisResult.paper_id == entity_id))
+        await self._session.execute(sa_delete(AnalysisJob).where(AnalysisJob.paper_id == entity_id))
+        await self._session.execute(
+            sa_update(PaperSection).where(PaperSection.paper_id == entity_id).values(parent_section_id=None)
+        )
+        await self._session.execute(sa_delete(PaperSection).where(PaperSection.paper_id == entity_id))
+
+        self._session.expunge(paper)
+        await self._session.execute(sa_delete(Paper).where(Paper.id == entity_id))
+        await self._session.flush()
+        return True

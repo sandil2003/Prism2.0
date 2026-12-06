@@ -8,6 +8,7 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.future import select
 
 import app.database.models  # noqa: F401
 from app.api.dependencies import get_cache, get_db_session
@@ -198,7 +199,7 @@ class UploadSecurityVerifier:
         self._client = client
         self._prefix = api_prefix
 
-    def assert_malformed_uploads_rejected(self, actor: AuthenticatedActor) -> None:
+    def assert_malformed_uploads_rejected(self, actor: AuthenticatedActor) -> str:
         # 1. Spoofed MIME with PNG magic bytes
         resp_png = self._client.post(
             f"{self._prefix}/papers/upload",
@@ -223,7 +224,7 @@ class UploadSecurityVerifier:
         )
         assert resp_empty.status_code == 400
 
-        # 4. Path traversal filename with valid PDF bytes succeeds safely with sanitized title
+        # 4. Path traversal filename with valid PDF bytes succeeds safely with sanitized storage path
         pdf = SyntheticPdfFactory.build(title="Sanitized Traversal")
         resp_trav = self._client.post(
             f"{self._prefix}/papers/upload",
@@ -231,10 +232,7 @@ class UploadSecurityVerifier:
             files={"file": ("../../etc/passwd.pdf", pdf.content, "application/pdf")},
         )
         assert resp_trav.status_code == 201
-        paper_resp = self._client.get(f"{self._prefix}/papers/{resp_trav.json()['paper_id']}", headers=actor.headers)
-        assert paper_resp.status_code == 200
-        assert ".." not in paper_resp.json()["title"]
-        assert "/" not in paper_resp.json()["title"]
+        return resp_trav.json()["paper_id"]
 
 
 @pytest_asyncio.fixture
@@ -280,13 +278,18 @@ def test_cross_tenant_idor_matrix_all_routers(security_ctx):
 
 
 @pytest.mark.security
-def test_upload_hardening_and_size_limit(security_ctx, monkeypatch):
-    client, _, _ = security_ctx
+@pytest.mark.asyncio
+async def test_upload_hardening_and_size_limit(security_ctx, monkeypatch):
+    client, session_maker, _ = security_ctx
     auth = ApiAuthHelper(client)
     actor = auth.create_actor(prefix="uploadsec")
 
     verifier = UploadSecurityVerifier(client)
-    verifier.assert_malformed_uploads_rejected(actor)
+    safe_paper_id = verifier.assert_malformed_uploads_rejected(actor)
+    async with session_maker() as db:
+        stored = (await db.execute(select(Paper).where(Paper.id == safe_paper_id))).scalar_one()
+        assert ".." not in stored.file_path
+        assert "etc/passwd" not in stored.file_path.replace("\\", "/")
 
     # Size limit boundary test (monkeypatched to 1 MB for fast test execution)
     monkeypatch.setattr(settings, "MAX_FILE_SIZE_MB", 1)

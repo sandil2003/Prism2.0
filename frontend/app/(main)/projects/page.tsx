@@ -132,15 +132,18 @@ export default function ResearchProjectsPage() {
               className="flex gap-2.5 mb-4"
             >
               <input
+                data-testid="project-title-input"
                 type="text"
+                aria-label="New project name"
                 value={newProjectTitle}
                 onChange={(e) => setNewProjectTitle(e.target.value)}
                 placeholder="New project name..."
-                className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
               />
               <button
+                data-testid="project-create-btn"
                 type="submit"
-                className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#248FAD] text-white text-[13px] font-semibold hover:bg-[#14667D] transition-colors cursor-pointer shrink-0"
+                className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#14667D] text-white text-[13px] font-semibold hover:bg-[#0F4D5F] transition-colors cursor-pointer shrink-0"
               >
                 + Create
               </button>
@@ -166,7 +169,7 @@ export default function ResearchProjectsPage() {
                       }}
                       className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                     >
-                      <PrismIcon name="workspaces" size={20} className={`shrink-0 ${ active ? "text-[#248FAD]" : "text-[#6E788C]" }`} />
+                      <PrismIcon name="workspaces" size={20} className={`shrink-0 ${ active ? "text-[#248FAD]" : "text-[#596377]" }`} />
                       <span className="text-[14px] font-semibold text-[#161B26] truncate">
                         {proj.title}
                       </span>
@@ -200,10 +203,11 @@ export default function ResearchProjectsPage() {
               >
                 <input
                   type="text"
+                  aria-label="Sub-collection name"
                   value={newCollectionName}
                   onChange={(e) => setNewCollectionName(e.target.value)}
                   placeholder="e.g. Baselines, Datasets"
-                  className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                  className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
                 />
                 <button
                   type="submit"
@@ -248,7 +252,7 @@ export default function ResearchProjectsPage() {
                         if (selectedCollectionId === c.id) setSelectedCollectionId("");
                         await loadProjectDetail();
                       }}
-                      className="text-[#6E788C] hover:text-[#BF1E4B] text-[14px] px-1.5 cursor-pointer"
+                      className="text-[#596377] hover:text-[#BF1E4B] text-[14px] px-1.5 cursor-pointer"
                     >
                       ✕
                     </button>
@@ -273,12 +277,14 @@ export default function ResearchProjectsPage() {
             >
               <input
                 type="color"
+                aria-label="Tag color"
                 value={newTagColor}
                 onChange={(e) => setNewTagColor(e.target.value)}
                 className="w-10 h-10 rounded-xl border border-[#E8E6DF] cursor-pointer shrink-0"
               />
               <input
                 type="text"
+                aria-label="Tag name"
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 placeholder="Add tag..."
@@ -338,6 +344,7 @@ export default function ResearchProjectsPage() {
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
+                    data-testid="open-link-paper-btn"
                     type="button"
                     onClick={() => setLinkModalOpen(true)}
                     className="btn-prism min-h-[42px] px-5 py-2 text-[13px] cursor-pointer"
@@ -345,6 +352,7 @@ export default function ResearchProjectsPage() {
                     + Link Paper from Bank
                   </button>
                   <button
+                    data-testid="export-bibtex-btn"
                     type="button"
                     onClick={async () => {
                       const { blob, filename } = await projectApi.exportCitations(
@@ -358,6 +366,7 @@ export default function ResearchProjectsPage() {
                     Export .bib
                   </button>
                   <button
+                    data-testid="export-ris-btn"
                     type="button"
                     onClick={async () => {
                       const { blob, filename } = await projectApi.exportCitations(
@@ -377,7 +386,7 @@ export default function ResearchProjectsPage() {
                       setActiveProjectId(null);
                       await loadProjectsAndTags();
                     }}
-                    className="p-2 text-[#6E788C] hover:text-[#BF1E4B] cursor-pointer"
+                    className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
                     title="Delete Project"
                   >
                     <PrismIcon name="delete" size={20} />
@@ -388,6 +397,7 @@ export default function ResearchProjectsPage() {
               {/* Filter Strip */}
               <div className="flex flex-wrap items-center gap-3 mb-5">
                 <select
+                  aria-label="Filter by reading status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[13px] text-[#161B26]"
@@ -464,6 +474,7 @@ export default function ResearchProjectsPage() {
 
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                         <select
+                          aria-label={`Reading status for ${pp.paper_title}`}
                           value={pp.reading_status}
                           onChange={async (e) => {
                             await projectApi.updatePaper(activeProject.id, pp.paper_id, {
@@ -482,6 +493,7 @@ export default function ResearchProjectsPage() {
                         </select>
 
                         <select
+                          aria-label={`Priority for ${pp.paper_title}`}
                           value={pp.priority}
                           onChange={async (e) => {
                             await projectApi.updatePaper(activeProject.id, pp.paper_id, {

@@ -19,7 +19,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const paperContext = useOptionalPaperContext();
-  const { user, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const papers = paperContext?.papers || [];
   const selectPaper = paperContext?.selectPaper;
@@ -99,19 +99,32 @@ export default function Navbar() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/login"
-              className="text-[15px] font-medium text-[#4A5468] hover:text-[#161B26] px-3 py-2 transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/signup"
-              className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
-            >
-              <span>Get Started</span>
-              <PrismIcon name="arrow_outward" size={17} />
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                data-testid="landing-dashboard-button"
+                className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+              >
+                <span>Go to Dashboard</span>
+                <PrismIcon name="arrow_outward" size={17} />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-[15px] font-medium text-[#4A5468] hover:text-[#161B26] px-3 py-2 transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/signup"
+                  className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+                >
+                  <span>Get Started</span>
+                  <PrismIcon name="arrow_outward" size={17} />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -149,19 +162,20 @@ export default function Navbar() {
         {/* Global Paper Search (⌘K) */}
         <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-2">
           <div className="relative">
-            <PrismIcon name="search" size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6E788C]" />
+            <PrismIcon name="search" size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#596377]" />
             <input
+              aria-label="Search papers"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setIsSearchOpen(true);
               }}
               onFocus={() => setIsSearchOpen(true)}
-              className="w-full min-h-[44px] pl-11 pr-14 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#248FAD]/25 focus:border-[#248FAD] transition-all"
+              className="w-full min-h-[44px] pl-11 pr-14 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#248FAD]/25 focus:border-[#248FAD] transition-all"
               placeholder="Search your papers, authors, venues..."
               type="text"
             />
-            <kbd className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-mono text-[#6E788C] bg-white border border-[#E8E6DF] px-2 py-0.5 rounded-full">
+            <kbd className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-mono text-[#596377] bg-white border border-[#E8E6DF] px-2 py-0.5 rounded-full">
               ⌘K
             </kbd>
           </div>
@@ -170,7 +184,7 @@ export default function Navbar() {
             <div className="absolute left-0 right-0 top-full mt-2.5 bg-white rounded-3xl border border-[#E8E6DF] shadow-2xl overflow-hidden z-50">
               <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E8E6DF] flex justify-between text-[13px] text-[#4A5468] font-medium">
                 <span>Matches ({searchResults.length})</span>
-                <span className="font-mono text-[#6E788C]">ESC</span>
+                <span className="font-mono text-[#596377]">ESC</span>
               </div>
               <div className="max-h-72 overflow-y-auto divide-y divide-[#E8E6DF]">
                 {searchResults.length > 0 ? (
@@ -203,9 +217,19 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* User Menu */}
-        <div className="relative flex items-center gap-2 shrink-0">
+        {/* Home & User Menu */}
+        <div className="relative flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/"
+            data-testid="navbar-home-button"
+            title="Go to Home Page"
+            className="min-h-[42px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white hover:border-[#D5D2C8] text-[14px] font-semibold text-[#161B26] transition-colors"
+          >
+            <PrismIcon name="home" size={17} className="text-[#4A5468]" />
+            <span className="hidden sm:inline">Home</span>
+          </Link>
           <button
+            data-testid="navbar-user-menu"
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             className="min-h-[42px] flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
@@ -218,7 +242,7 @@ export default function Navbar() {
             <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
               {user?.name || "Researcher"}
             </span>
-            <PrismIcon name="expand_more" size={18} className="text-[#6E788C]" />
+            <PrismIcon name="expand_more" size={18} className="text-[#596377]" />
           </button>
 
           {menuOpen && (
@@ -227,7 +251,7 @@ export default function Navbar() {
                 <p className="text-[14px] font-semibold text-[#161B26] truncate">
                   {user?.name || "Researcher"}
                 </p>
-                <p className="text-[13px] text-[#6E788C] truncate">{user?.email}</p>
+                <p className="text-[13px] text-[#596377] truncate">{user?.email}</p>
               </div>
               <Link
                 href="/settings"
@@ -238,6 +262,7 @@ export default function Navbar() {
                 <span>Profile &amp; Note Templates</span>
               </Link>
               <button
+                data-testid="logout-button"
                 type="button"
                 onClick={async () => {
                   setMenuOpen(false);

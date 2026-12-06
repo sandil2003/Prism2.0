@@ -111,9 +111,9 @@ export default function DashboardOverview() {
           >
             <div className="absolute top-0 inset-x-0 h-[4px]" style={{ background: item.facet.gradient }} />
             <p className="text-[13px] font-semibold text-[#4A5468] pt-1">{item.label}</p>
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5">
               <span
-                className={`font-editorial font-semibold text-[#161B26] ${
+                className={`font-editorial font-semibold text-[#161B26] min-w-0 break-words leading-tight ${
                   item.isText ? "text-2xl" : "text-4xl"
                 }`}
               >
@@ -121,7 +121,7 @@ export default function DashboardOverview() {
               </span>
               <Link
                 href={item.href}
-                className="text-[13px] font-semibold hover:underline"
+                className="text-[13px] font-semibold hover:underline whitespace-nowrap shrink-0"
                 style={{ color: item.facet.base }}
               >
                 {item.action} →

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.database.models  # noqa: F401
 from app.api.dependencies import get_cache, get_db_session
+from app.core.config import settings
 from app.core.cache import InMemoryCacheService
 from app.core.security import PasswordHasher, TokenManager
 from app.database.models.models import Paper, PaperChunk
@@ -109,9 +110,16 @@ def test_bank_and_project_extended_crud_branches(cov_ctx):
     unfiled = client.get("/api/v1/bank/unfiled?search=Updated", headers=actor.headers)
     assert unfiled.status_code == 200 and len(unfiled.json()) == 1
 
-    # Delete now-empty year folder cleanly
+    # Test sections, citations & folder papers routes
+    assert client.get(f"/api/v1/papers/{paper_id}/sections", headers=actor.headers).status_code == 200
+    assert client.get(f"/api/v1/papers/{paper_id}/citations", headers=actor.headers).status_code == 200
+    assert client.get(f"/api/v1/bank/folders/{topic['id']}/papers", headers=actor.headers).status_code == 200
+
+    # Delete now-empty year & topic folders cleanly
     del_yr = client.delete(f"/api/v1/bank/folders/{year['id']}", headers=actor.headers)
     assert del_yr.status_code == 200 and del_yr.json()["deleted"] is True
+    del_tp = client.delete(f"/api/v1/bank/folders/{topic['id']}", headers=actor.headers)
+    assert del_tp.status_code == 200 and del_tp.json()["deleted"] is True
 
     # Project full CRUD, archive filter, collections update/delete, tag update/delete, unlink
     proj = client.post("/api/v1/projects/", headers=actor.headers, json={"title": "Survey Alpha", "description": "D1"}).json()
@@ -154,8 +162,8 @@ def test_bank_and_project_extended_crud_branches(cov_ctx):
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_vector_retriever_and_auth_oauth_branches(cov_ctx):
-    _, harness = cov_ctx
+async def test_vector_retriever_and_auth_oauth_branches(cov_ctx, monkeypatch):
+    client, harness = cov_ctx
 
     # 1. VectorRetriever full async retrieval + section filter + edge cases
     async with harness.session_maker() as db:
@@ -208,6 +216,7 @@ async def test_vector_retriever_and_auth_oauth_branches(cov_ctx):
         assert VectorRetriever._cosine_similarity([0.0, 0.0], [1.0, 0.0]) == 0.0
 
     # 2. AuthService OAuth + forgot_password + StubOAuthProvider
+    monkeypatch.setattr(settings, "OAUTH_GOOGLE_CLIENT_ID", "test-google-client-id")
     async with harness.session_maker() as db:
         repo = SqlAlchemyUserRepository(db)
         svc = AuthService(repo, harness.cache, PasswordHasher(), TokenManager())
@@ -217,8 +226,36 @@ async def test_vector_retriever_and_auth_oauth_branches(cov_ctx):
         with pytest.raises(AuthError):
             oauth.get_authorization_url("unknown", "st", "http://localhost:3000/cb")
 
-        auth_res = await svc.oauth_login("github", "code-xyz", oauth)
+        auth_res = await svc.oauth_login("github", "gh-uid-123", "gh_user@prism-test.local", "GitHub Researcher")
         assert auth_res.access_token
+        auth_res2 = await svc.oauth_login("github", "gh-uid-123", "gh_user@prism-test.local", "GitHub Researcher")
+        assert auth_res2.access_token
         await svc.request_password_reset(auth_res.user.email)
         await svc.request_password_reset("nonexistent@prism-test.local")
+        await db.commit()
+
+        # Trigger OAuth authorize HTTP endpoint + note search, PDF export, and delete branches
+        assert client.get("/api/v1/auth/oauth/google").status_code == 200
+
+        # Trigger note search, PDF export, and delete branches
+        actor_headers = {"Authorization": f"Bearer {auth_res.access_token}"}
+        pdf = SyntheticPdfFactory.build(title="Note Coverage Paper")
+        up = client.post(
+            "/api/v1/papers/upload",
+            headers=actor_headers,
+            files={"file": (pdf.filename, pdf.content, pdf.content_type)},
+        )
+        assert up.status_code == 201
+        pid = up.json()["paper_id"]
+        note_res = client.post(
+            f"/api/v1/papers/{pid}/notes",
+            headers=actor_headers,
+            json={"title": "Coverage Note", "content_json": {"problem_statement": "Alpha token"}},
+        )
+        assert note_res.status_code == 201
+        nid = note_res.json()["id"]
+        assert client.get("/api/v1/notes/search?q=Alpha", headers=actor_headers).status_code == 200
+        pdf_exp = client.get(f"/api/v1/notes/{nid}/export?format=pdf", headers=actor_headers)
+        assert pdf_exp.status_code == 200 and pdf_exp.content.startswith(b"%PDF-")
+        assert client.delete(f"/api/v1/notes/{nid}", headers=actor_headers).status_code == 204
         await db.commit()

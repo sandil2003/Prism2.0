@@ -203,7 +203,7 @@ export default function PaperBankPage() {
       </div>
 
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between">
+        <div data-testid="bank-error" className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between">
           <span>{errorMsg}</span>
           <button
             type="button"
@@ -224,13 +224,15 @@ export default function PaperBankPage() {
 
           <form onSubmit={handleCreateTopic} className="flex gap-2.5 mb-5">
             <input
+              data-testid="bank-topic-input"
               type="text"
               value={newTopicName}
               onChange={(e) => setNewTopicName(e.target.value)}
               placeholder="e.g. Computer Vision"
-              className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
+              className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
             />
             <button
+              data-testid="bank-topic-submit"
               type="submit"
               className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[13px] font-semibold hover:bg-[#BF1E4B] transition-colors cursor-pointer shrink-0"
             >
@@ -259,7 +261,7 @@ export default function PaperBankPage() {
                     }}
                     className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                   >
-                    <PrismIcon name="folder" size={20} className={`shrink-0 ${ active ? "text-[#BF1E4B]" : "text-[#6E788C]" }`} />
+                    <PrismIcon name="folder" size={20} className={`shrink-0 ${ active ? "text-[#BF1E4B]" : "text-[#596377]" }`} />
                     <span className="text-[14px] font-semibold text-[#161B26] truncate">
                       {topic.name}
                     </span>
@@ -272,7 +274,7 @@ export default function PaperBankPage() {
                       type="button"
                       title="Delete Topic"
                       onClick={() => handleRequestDeleteFolder(topic.id, topic.name)}
-                      className="text-[#6E788C] hover:text-[#BF1E4B] p-1 cursor-pointer"
+                      className="text-[#596377] hover:text-[#BF1E4B] p-1 cursor-pointer"
                     >
                       <PrismIcon name="delete" size={18} />
                     </button>
@@ -282,6 +284,7 @@ export default function PaperBankPage() {
             })}
 
             <button
+              data-testid="bank-unfiled-btn"
               type="button"
               onClick={() => setViewingUnfiled(true)}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl border mt-4 cursor-pointer transition-colors ${
@@ -312,6 +315,7 @@ export default function PaperBankPage() {
 
                 <form onSubmit={handleCreateYear} className="flex gap-2.5">
                   <input
+                    data-testid="bank-year-input"
                     type="text"
                     value={newYearName}
                     onChange={(e) => setNewYearName(e.target.value)}
@@ -320,6 +324,7 @@ export default function PaperBankPage() {
                     className="w-28 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] font-mono focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
                   />
                   <button
+                    data-testid="bank-year-submit"
                     type="submit"
                     className="min-h-[42px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[13px] font-semibold hover:bg-[#BF1E4B] transition-colors cursor-pointer"
                   >
@@ -363,7 +368,7 @@ export default function PaperBankPage() {
                           className={`p-1 rounded-full cursor-pointer ${
                             active
                               ? "hover:bg-white/20 text-white"
-                              : "text-[#6E788C] hover:text-[#BF1E4B]"
+                              : "text-[#596377] hover:text-[#BF1E4B]"
                           }`}
                         >
                           <PrismIcon name="close" size={16} />
@@ -391,11 +396,12 @@ export default function PaperBankPage() {
                   : "Select a Year Subfolder"}
               </h2>
               <input
+                data-testid="bank-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter papers..."
-                className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
+                className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
               />
             </div>
 
@@ -420,6 +426,7 @@ export default function PaperBankPage() {
                 {papers.map((paper) => (
                   <div
                     key={paper.id}
+                    data-testid="bank-paper-row"
                     className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="min-w-0">
@@ -476,7 +483,7 @@ export default function PaperBankPage() {
                           await loadTree();
                           await loadPapers();
                         }}
-                        className="p-2 text-[#6E788C] hover:text-[#BF1E4B] cursor-pointer"
+                        className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
                       >
                         <PrismIcon name="delete" size={20} />
                       </button>

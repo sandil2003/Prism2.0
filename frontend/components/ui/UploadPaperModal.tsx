@@ -104,7 +104,7 @@ export default function UploadPaperModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+    <div data-testid="upload-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
       <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full p-7 md:p-8 overflow-hidden relative">
         <div className="absolute top-0 inset-x-0 h-[3px] prism-hairline" />
 
@@ -157,14 +157,14 @@ export default function UploadPaperModal({
         </div>
 
         {error && (
-          <div className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5">
+          <div data-testid="upload-error" className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5">
             <PrismIcon name="error" size={18} className="text-[#BF1E4B]" />
             <span>{error}</span>
           </div>
         )}
 
         {duplicate && (
-          <div className="mb-5 p-4 rounded-2xl bg-[#FEF9E7] border border-[#F6DF98] text-[13px]">
+          <div data-testid="upload-duplicate-banner" className="mb-5 p-4 rounded-2xl bg-[#FEF9E7] border border-[#F6DF98] text-[13px]">
             <p className="font-semibold text-[#161B26] mb-1">Duplicate PDF Detected</p>
             <p className="text-[#4A5468] mb-3">
               &ldquo;{duplicate.existing_title}&rdquo; is already in your Paper Bank.
@@ -206,6 +206,7 @@ export default function UploadPaperModal({
               }`}
             >
               <input
+                data-testid="upload-file-input"
                 ref={fileInputRef}
                 type="file"
                 accept=".pdf"
@@ -257,6 +258,7 @@ export default function UploadPaperModal({
               <span className="text-[13px] font-medium text-[#14667D]">Manual placement</span>
             </div>
             <select
+              data-testid="upload-folder-select"
               value={selectedFolderId}
               onChange={(e) => setSelectedFolderId(e.target.value)}
               className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26] focus:bg-white focus:outline-none focus:border-[#248FAD]"
@@ -279,6 +281,7 @@ export default function UploadPaperModal({
               Cancel
             </button>
             <button
+              data-testid="upload-submit"
               type="submit"
               disabled={submitting || (mode === "upload" ? !file : !sourceInput.trim())}
               className="btn-prism min-h-[44px] px-6 py-2 text-[14px] flex items-center gap-2 cursor-pointer"

@@ -131,8 +131,12 @@ Set-Location 'c:\Users\sandi\Documents\AI\Prism 2.0\frontend'
 npm run test:unit
 npm run build
 
-# 4. Playwright E2E & Accessibility Suite (requires Backend :8000 & Frontend :3000)
-npm run test:e2e
+# 4. Playwright E2E & Accessibility Suite (start QA backend + Next.js first)
+Set-Location 'c:\Users\sandi\Documents\AI\Prism 2.0'
+.\.venv\Scripts\python.exe tests\performance\qa_backend_server.py   # Terminal 1 (mock LLM + deterministic Docling stub)
+Set-Location 'c:\Users\sandi\Documents\AI\Prism 2.0\frontend'
+npm run start -- -p 3000                                             # Terminal 2
+npm run test:e2e                                                     # Terminal 3
 
 # 5. Locust Performance Smoke / Nominal / Upload / Stress Suites
 Set-Location 'c:\Users\sandi\Documents\AI\Prism 2.0'

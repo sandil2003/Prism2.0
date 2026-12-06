@@ -61,7 +61,7 @@ export default function PaperFigureCard({ paperId, figureId, figure }: PaperFigu
         <div className="flex items-center justify-between gap-2 mb-1">
           <p className="text-[13px] font-bold text-[#14667D]">{figureId}</p>
           {figure?.page_number ? (
-            <span className="text-[11px] font-mono text-[#6E788C]">p. {figure.page_number}</span>
+            <span className="text-[11px] font-mono text-[#596377]">p. {figure.page_number}</span>
           ) : null}
         </div>
         <p className="text-[13px] text-[#4A5468] leading-relaxed">

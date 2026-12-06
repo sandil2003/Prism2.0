@@ -58,7 +58,7 @@ function ProfileEditorForm({
           </code>
         </span>
         {profileSaved && (
-          <span className="text-[13px] font-semibold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-4 py-1.5 rounded-full">
+          <span data-testid="settings-profile-saved" className="text-[13px] font-semibold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-4 py-1.5 rounded-full">
             Profile updated!
           </span>
         )}
@@ -70,6 +70,7 @@ function ProfileEditorForm({
             Academic Level
           </label>
           <select
+            data-testid="settings-academic-level"
             value={academicLevel}
             onChange={(e) => setAcademicLevel(e.target.value)}
             className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
@@ -155,7 +156,7 @@ function ProfileEditorForm({
       </div>
 
       <div className="pt-2">
-        <button type="submit" className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer">
+        <button data-testid="settings-save-profile-btn" type="submit" className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer">
           Save Background Profile
         </button>
       </div>

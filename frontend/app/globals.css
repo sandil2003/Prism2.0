@@ -74,6 +74,10 @@
   background: linear-gradient(90deg, #E03B68 0%, #F6BE32 34%, #2CC47D 67%, #38B6D8 100%);
 }
 
+.prism-hairline-vertical {
+  background: linear-gradient(180deg, #E03B68 0%, #F6BE32 34%, #2CC47D 67%, #38B6D8 100%);
+}
+
 /* Subtle Spectral Text Gradient for Expressive Headlines */
 .prism-text-gradient {
   background: linear-gradient(105deg, #BF1E4B 0%, #D89617 36%, #1EB36E 70%, #248FAD 100%);
