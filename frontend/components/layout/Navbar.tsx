@@ -7,6 +7,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useOptionalPaperContext } from "@/lib/context/PaperContext";
 import { useAuth } from "@/lib/context/AuthContext";
 
+const LANDING_NAV_ITEMS = [
+  { label: "Showcase", href: "#showcase", dotColor: "#E03B68" },
+  { label: "Story", href: "#story", dotColor: "#F6BE32" },
+  { label: "Capabilities", href: "#capabilities", dotColor: "#2CC47D" },
+  { label: "Workflow", href: "#workflow", dotColor: "#38B6D8" },
+];
+
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -57,25 +64,54 @@ export default function Navbar() {
 
   if (isLandingPage) {
     return (
-      <header className="h-16 px-6 md:px-12 border-b border-[#E5E7EB] flex justify-between items-center bg-white sticky top-0 z-30 font-sans">
-        <Link href="/" className="flex items-center gap-2.5">
-          <Image src="/logo.svg" alt="Prism Logo" width={24} height={24} priority />
-          <span className="text-lg font-bold tracking-tight text-[#171717]">Prism</span>
-        </Link>
-        <nav className="hidden md:flex items-center gap-8 text-[13px] text-[#646873] font-medium">
-          <Link href="#showcase" className="hover:text-[#171717] transition-colors">Showcase</Link>
-          <Link href="#story" className="hover:text-[#171717] transition-colors">Story</Link>
-          <Link href="#capabilities" className="hover:text-[#171717] transition-colors">Capabilities</Link>
-          <Link href="#workflow" className="hover:text-[#171717] transition-colors">Workflow</Link>
-        </nav>
-        <div className="flex items-center gap-4">
-          <Link href="/login" className="text-[13px] font-medium text-[#646873] hover:text-[#171717]">
-            Log In
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/88 backdrop-blur-xl border-b border-[#E8E6DF]/90 font-sans">
+        <div className="h-[3px] w-full prism-hairline" />
+        <div className="max-w-7xl mx-auto h-[73px] px-6 sm:px-10 lg:px-14 flex justify-between items-center gap-6">
+          <Link href="/" className="flex items-center gap-3 group">
+            <Image
+              src="/logo.svg"
+              alt="Prism Logo"
+              width={28}
+              height={28}
+              priority
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="font-editorial text-2xl font-semibold tracking-tight text-[#161B26]">
+              Prism
+            </span>
           </Link>
-          <Link href="/signup" className="btn-primary text-[13px] px-5 py-2 flex items-center gap-1.5">
-            <span>Get Started</span>
-            <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
-          </Link>
+
+          <nav className="hidden md:flex items-center gap-9 text-[15px] text-[#4A5468] font-medium">
+            {LANDING_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group inline-flex items-center gap-2 py-1.5 hover:text-[#161B26] transition-colors"
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full opacity-65 group-hover:opacity-100 group-hover:scale-125 transition-all"
+                  style={{ backgroundColor: item.dotColor }}
+                />
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <Link
+              href="/login"
+              className="text-[15px] font-medium text-[#4A5468] hover:text-[#161B26] px-3 py-2 transition-colors"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/signup"
+              className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+            >
+              <span>Get Started</span>
+              <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+            </Link>
+          </div>
         </div>
       </header>
     );
@@ -89,118 +125,136 @@ export default function Navbar() {
     .toUpperCase();
 
   return (
-    <header className="h-16 px-5 md:px-7 border-b border-[#E5E7EB] bg-white flex justify-between items-center fixed top-0 left-0 w-full z-30 font-sans">
-      {/* Brand */}
-      <div className="flex items-center gap-3.5">
-        <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
-          <Image src="/logo.svg" alt="Prism Logo" width={26} height={26} priority />
-          <span className="text-lg font-bold tracking-tight text-[#171717] hidden sm:block">Prism</span>
-        </Link>
-      </div>
-
-      {/* Global Paper Search (⌘K) */}
-      <div ref={searchContainerRef} className="relative w-64 sm:w-80 md:w-96 mx-2">
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-[18px]">
-            search
-          </span>
-          <input
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setIsSearchOpen(true);
-            }}
-            onFocus={() => setIsSearchOpen(true)}
-            className="w-full pl-9 pr-12 py-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-[13px] text-[#171717] placeholder:text-[#9CA3AF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F05A28]/20 focus:border-[#F05A28] transition-all"
-            placeholder="Search your papers..."
-            type="text"
-          />
-          <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#9CA3AF] bg-white border border-[#E5E7EB] px-1.5 py-0.5 rounded">
-            ⌘K
-          </kbd>
+    <header className="fixed top-0 left-0 w-full z-30 bg-[#FFFFFF]/90 backdrop-blur-xl border-b border-[#E8E6DF] font-sans">
+      <div className="h-[3px] w-full prism-hairline" />
+      <div className="h-[69px] px-5 md:px-8 flex justify-between items-center gap-4">
+        {/* Brand */}
+        <div className="flex items-center gap-3.5 shrink-0">
+          <Link href="/dashboard" className="flex items-center gap-3 group">
+            <Image
+              src="/logo.svg"
+              alt="Prism Logo"
+              width={28}
+              height={28}
+              priority
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="font-editorial text-[22px] font-semibold tracking-tight text-[#161B26] hidden sm:block">
+              Prism
+            </span>
+          </Link>
         </div>
 
-        {isSearchOpen && searchQuery.trim().length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl border border-[#E5E7EB] shadow-xl overflow-hidden z-50">
-            <div className="px-3.5 py-2 bg-[#F7F8FA] border-b border-[#E5E7EB] flex justify-between text-[11px] text-[#646873] font-medium">
-              <span>Matches ({searchResults.length})</span>
-              <span>ESC</span>
-            </div>
-            <div className="max-h-64 overflow-y-auto divide-y divide-[#E5E7EB]">
-              {searchResults.length > 0 ? (
-                searchResults.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      selectPaper?.(p.id);
-                      setIsSearchOpen(false);
-                      setSearchQuery("");
-                      router.push("/summary");
-                    }}
-                    className="w-full text-left p-3 hover:bg-[#FFF1EB]/60 transition-colors flex items-start gap-2.5 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[#F05A28] text-[18px] mt-0.5">description</span>
-                    <div className="overflow-hidden">
-                      <p className="text-[13px] font-semibold text-[#171717] truncate">{p.title}</p>
-                      <p className="text-[11px] text-[#646873] truncate">
-                        {p.authors?.join(", ") || "Unknown Authors"}
-                      </p>
-                    </div>
-                  </button>
-                ))
-              ) : (
-                <div className="p-4 text-center text-xs text-[#646873]">No matching papers found.</div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* User Menu */}
-      <div className="relative flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((o) => !o)}
-          className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border border-[#E5E7EB] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
-        >
-          <div className="h-7 w-7 rounded-full bg-[#F05A28] text-white flex items-center justify-center text-xs font-bold">
-            {initials}
-          </div>
-          <span className="text-xs font-semibold text-[#171717] hidden md:block max-w-[120px] truncate">
-            {user?.name || "Researcher"}
-          </span>
-          <span className="material-symbols-outlined text-[16px] text-[#9CA3AF]">expand_more</span>
-        </button>
-
-        {menuOpen && (
-          <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-[#E5E7EB] rounded-2xl shadow-lg py-1.5 z-50">
-            <div className="px-3.5 py-2 border-b border-[#E5E7EB]">
-              <p className="text-xs font-semibold text-[#171717] truncate">{user?.name || "Researcher"}</p>
-              <p className="text-[11px] text-[#9CA3AF] truncate">{user?.email}</p>
-            </div>
-            <Link
-              href="/settings"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs text-[#171717] hover:bg-[#F7F8FA]"
-            >
-              <span className="material-symbols-outlined text-[16px] text-[#7B3FF2]">tune</span>
-              <span>Profile & Note Templates</span>
-            </Link>
-            <button
-              type="button"
-              onClick={async () => {
-                setMenuOpen(false);
-                await logout();
-                router.push("/login");
+        {/* Global Paper Search (⌘K) */}
+        <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-2">
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#6E788C] text-[19px]">
+              search
+            </span>
+            <input
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsSearchOpen(true);
               }}
-              className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-[#F05A28] font-semibold hover:bg-[#FFF1EB] cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">logout</span>
-              <span>Sign Out</span>
-            </button>
+              onFocus={() => setIsSearchOpen(true)}
+              className="w-full min-h-[44px] pl-11 pr-14 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#248FAD]/25 focus:border-[#248FAD] transition-all"
+              placeholder="Search your papers, authors, venues..."
+              type="text"
+            />
+            <kbd className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-mono text-[#6E788C] bg-white border border-[#E8E6DF] px-2 py-0.5 rounded-full">
+              ⌘K
+            </kbd>
           </div>
-        )}
+
+          {isSearchOpen && searchQuery.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-2.5 bg-white rounded-3xl border border-[#E8E6DF] shadow-2xl overflow-hidden z-50">
+              <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E8E6DF] flex justify-between text-[13px] text-[#4A5468] font-medium">
+                <span>Matches ({searchResults.length})</span>
+                <span className="font-mono text-[#6E788C]">ESC</span>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#E8E6DF]">
+                {searchResults.length > 0 ? (
+                  searchResults.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        selectPaper?.(p.id);
+                        setIsSearchOpen(false);
+                        setSearchQuery("");
+                        router.push("/summary");
+                      }}
+                      className="w-full text-left px-4 py-3.5 hover:bg-[#FEF9E7]/70 transition-colors flex items-start gap-3 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[#BF1E4B] text-[20px] mt-0.5">
+                        description
+                      </span>
+                      <div className="overflow-hidden">
+                        <p className="text-[14px] font-semibold text-[#161B26] truncate">{p.title}</p>
+                        <p className="text-[13px] text-[#4A5468] truncate">
+                          {p.authors?.join(", ") || "Unknown Authors"}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-5 text-center text-[14px] text-[#4A5468]">No matching papers found.</div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* User Menu */}
+        <div className="relative flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="min-h-[42px] flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
+          >
+            <div className="h-8 w-8 rounded-full p-[2px] prism-hairline flex items-center justify-center">
+              <div className="h-full w-full rounded-full bg-[#161B26] text-white flex items-center justify-center text-[12px] font-bold">
+                {initials}
+              </div>
+            </div>
+            <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
+              {user?.name || "Researcher"}
+            </span>
+            <span className="material-symbols-outlined text-[18px] text-[#6E788C]">expand_more</span>
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E8E6DF] bg-[#FAF9F6]/70">
+                <p className="text-[14px] font-semibold text-[#161B26] truncate">
+                  {user?.name || "Researcher"}
+                </p>
+                <p className="text-[13px] text-[#6E788C] truncate">{user?.email}</p>
+              </div>
+              <Link
+                href="/settings"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px] text-[#1EB36E]">tune</span>
+                <span>Profile &amp; Note Templates</span>
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  setMenuOpen(false);
+                  await logout();
+                  router.push("/login");
+                }}
+                className="w-full flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#BF1E4B] font-semibold hover:bg-[#FDF1F5] transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

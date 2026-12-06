@@ -1,10 +1,10 @@
-from typing import List, Optional, Type, TypeVar
+from typing import Any, List, Optional, Type, TypeVar
 from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.logging import logger
-from app.domain.value_objects import ImagePayload
-from app.providers.llm.base import BaseLLMProvider
+from app.domain.value_objects import ImagePayload, TokenUsage
+from app.providers.llm.base import BaseLLMProvider, StructuredResponse
 from app.providers.llm.mock_provider import MockLLMProvider
 
 T = TypeVar("T", bound=BaseModel)
@@ -18,7 +18,7 @@ _THINKING_BUDGETS = {
 
 
 class GeminiMultimodalProvider(BaseLLMProvider):
-    """Official google-genai SDK provider with native multimodal images & ThinkingConfig."""
+    """Official google-genai SDK provider with native multimodal images, ThinkingConfig, and real usage telemetry."""
 
     def __init__(self, model: str = settings.LLM_MODEL, api_key: Optional[str] = settings.LLM_API_KEY) -> None:
         self.model_name = model
@@ -50,7 +50,7 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         from google.genai import types
 
         budget = _THINKING_BUDGETS.get(thinking_mode.lower(), 0)
-        cfg_kwargs = {
+        cfg_kwargs: dict[str, Any] = {
             "temperature": temperature,
             "system_instruction": system_prompt,
             "thinking_config": types.ThinkingConfig(thinking_budget=budget),
@@ -59,6 +59,24 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             cfg_kwargs["response_mime_type"] = "application/json"
             cfg_kwargs["response_schema"] = response_model
         return types.GenerateContentConfig(**cfg_kwargs)
+
+    @staticmethod
+    def extract_usage(resp: Any) -> Optional[TokenUsage]:
+        """Extract real input, output, and thinking token counts from a google-genai response."""
+        meta = getattr(resp, "usage_metadata", None)
+        if meta is None:
+            return None
+        prompt_tokens = int(getattr(meta, "prompt_token_count", 0) or 0)
+        cand_tokens = int(getattr(meta, "candidates_token_count", 0) or 0)
+        thought_tokens = int(getattr(meta, "thoughts_token_count", 0) or 0)
+        total_tokens = int(getattr(meta, "total_token_count", 0) or 0)
+        return TokenUsage(
+            input_tokens=prompt_tokens,
+            output_tokens=cand_tokens,
+            thinking_tokens=thought_tokens,
+            total_tokens=total_tokens,
+            is_estimated=False,
+        )
 
     async def generate(
         self,
@@ -81,7 +99,7 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             logger.error(f"Gemini generate error: {exc}. Falling back to MockLLMProvider.")
             return await self._fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
 
-    async def generate_structured(
+    async def generate_structured_with_usage(
         self,
         prompt: str,
         response_model: Type[T],
@@ -89,9 +107,9 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         temperature: float = 0.1,
         images: Optional[List[ImagePayload]] = None,
         thinking_mode: str = "off",
-    ) -> T:
+    ) -> StructuredResponse[T]:
         if not self._client:
-            return await self._fallback.generate_structured(
+            return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode
             )
         try:
@@ -101,10 +119,39 @@ class GeminiMultimodalProvider(BaseLLMProvider):
                 config=self._build_config(system_prompt, temperature, thinking_mode, response_model),
             )
             if resp.parsed is not None and isinstance(resp.parsed, response_model):
-                return resp.parsed
-            return response_model.model_validate_json(resp.text or "{}")
+                data = resp.parsed
+            else:
+                data = response_model.model_validate_json(resp.text or "{}")
+            usage = self.extract_usage(resp) or self._estimate_usage(prompt, system_prompt, data, images)
+            return StructuredResponse(data=data, usage=usage, model_name=self.model_name)
         except Exception as exc:
             logger.error(f"Gemini structured error: {exc}. Falling back to MockLLMProvider.")
-            return await self._fallback.generate_structured(
+            return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode
             )
+
+    async def generate_structured(
+        self,
+        prompt: str,
+        response_model: Type[T],
+        system_prompt: Optional[str] = None,
+        temperature: float = 0.1,
+        images: Optional[List[ImagePayload]] = None,
+        thinking_mode: str = "off",
+    ) -> T:
+        res = await self.generate_structured_with_usage(
+            prompt=prompt,
+            response_model=response_model,
+            system_prompt=system_prompt,
+            temperature=temperature,
+            images=images,
+            thinking_mode=thinking_mode,
+        )
+        return res.data
+
+    async def aclose(self) -> None:
+        if self._client is not None:
+            aio_client = getattr(self._client, "aio", None)
+            aclose_fn = getattr(aio_client, "aclose", None)
+            if callable(aclose_fn):
+                await aclose_fn()

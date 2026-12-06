@@ -1,6 +1,54 @@
 import hashlib
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any, Dict, List, Optional
+
+
+class ModelTier(str, Enum):
+    """Logical model routing tiers separating reasoning synthesis from fast extraction."""
+
+    PRIMARY = "primary"
+    FAST = "fast"
+
+
+@dataclass(frozen=True)
+class TokenUsage:
+    """Immutable token accounting record captured from LLM provider metadata."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    thinking_tokens: int = 0
+    total_tokens: int = 0
+    is_estimated: bool = False
+
+    def __post_init__(self) -> None:
+        if self.total_tokens == 0 and (self.input_tokens or self.output_tokens or self.thinking_tokens):
+            object.__setattr__(
+                self,
+                "total_tokens",
+                self.input_tokens + self.output_tokens + self.thinking_tokens,
+            )
+
+    @property
+    def billable_output_tokens(self) -> int:
+        """Total generated output tokens including reasoning/thinking tokens."""
+        return self.output_tokens + self.thinking_tokens
+
+
+@dataclass(frozen=True)
+class AgentRunTelemetry:
+    """Immutable execution telemetry returned by an agent for safe batch DB persistence."""
+
+    agent_name: str
+    model_name: str
+    thinking_mode: str
+    usage: TokenUsage
+    latency_seconds: float
+    status: str = "COMPLETED"
+    error_log: Optional[str] = None
+    retry_count: int = 0
+    job_id: Optional[str] = None
+    paper_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -37,7 +85,7 @@ class ParsedSection:
 
 @dataclass(frozen=True)
 class ExtractedFigure:
-    """Raw cropped figure extracted during PDF/Docling parsing before filtering."""
+    """Raw cropped figure extracted during Docling parsing before filtering."""
 
     figure_number: str
     caption: str

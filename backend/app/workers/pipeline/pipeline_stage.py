@@ -1,14 +1,14 @@
 import asyncio
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, Optional
 from sqlalchemy.future import select
 
 from app.agents.orchestrator.orchestrator_agent import OrchestratorAgent
 from app.core.logging import logger
 from app.database.models.auth_models import UserBackgroundProfile
 from app.database.models.models import AnalysisResult, Citation, Equation, Figure, PaperSection, Visualization
-from app.domain.value_objects import BackgroundProfileVO
+from app.domain.value_objects import BackgroundProfileVO, ImagePayload
 from app.schemas.schemas import VisualizationSpec
 from app.services.chunking.smart_chunker import IDocumentChunker, SectionAwareSmartChunker
 from app.services.document_parser.docling_parser import DoclingDocumentParser
@@ -29,7 +29,7 @@ class IPipelineStage(ABC):
 
 
 class DoclingParsingStage(IPipelineStage):
-    """Parses layout-aware Markdown, sections, equations, citations, and figures via Docling."""
+    """Parses layout-aware Markdown, sections, equations, citations, and figures via Docling (single pass)."""
 
     def __init__(self, parser: Optional[IDocumentParser] = None) -> None:
         self._parser = parser or DoclingDocumentParser()
@@ -43,7 +43,6 @@ class DoclingParsingStage(IPipelineStage):
         doc = await asyncio.to_thread(self._parser.parse, paper.file_path)
         context.parsed_doc = doc
 
-        # Preserve user-edited title if already set explicitly, otherwise update from parsed doc
         if not paper.title or paper.title == "Untitled Paper":
             paper.title = doc.title
         if not paper.authors:
@@ -89,7 +88,10 @@ class DoclingParsingStage(IPipelineStage):
             )
 
         await context.session.commit()
-        logger.info(f"Completed DoclingParsingStage for Paper {paper.id}: {len(doc.sections)} sections, {len(doc.figures)} figures")
+        logger.info(
+            f"Completed DoclingParsingStage for Paper {paper.id}: "
+            f"{len(doc.sections)} sections, {len(doc.figures)} figures (ocr={doc.ocr_applied})"
+        )
 
 
 # Backward-compatible alias for any callers importing ParsingStage
@@ -97,7 +99,10 @@ ParsingStage = DoclingParsingStage
 
 
 class FigureFilterStage(IPipelineStage):
-    """Filters, downscales (<=1024px), and persists extracted figures before multimodal synthesis."""
+    """
+    Filters, downscales (<=1024px), compresses to WebP/JPEG via asyncio.to_thread,
+    and persists compact figure images before multimodal synthesis.
+    """
 
     def __init__(
         self,
@@ -114,15 +119,28 @@ class FigureFilterStage(IPipelineStage):
             context.filtered_figures = []
             return
 
-        payloads, selected_indices = self._filter.filter_and_resize(doc.figures)
+        payloads, selected_indices = await asyncio.to_thread(self._filter.filter_and_resize, doc.figures)
         context.filtered_figures = payloads
-        selected_set = set(selected_indices)
+        payload_by_index: Dict[int, ImagePayload] = dict(zip(selected_indices, payloads))
+        ext = self._filter.file_extension
 
         for idx, fig in enumerate(doc.figures):
+            if idx in payload_by_index:
+                selected_payload = payload_by_index[idx]
+                save_bytes = selected_payload.data_bytes
+                save_w = selected_payload.width_px
+                save_h = selected_payload.height_px
+                is_selected = True
+            else:
+                save_bytes, save_w, save_h, ext, _ = await asyncio.to_thread(
+                    self._filter.compress_for_storage, fig.image_bytes
+                )
+                is_selected = False
+
             image_path = await self._storage.save_figure(
                 context.paper_id,
-                f"fig_{idx + 1}.png",
-                fig.image_bytes,
+                f"fig_{idx + 1}{ext}",
+                save_bytes,
             )
             context.session.add(
                 Figure(
@@ -130,15 +148,18 @@ class FigureFilterStage(IPipelineStage):
                     figure_number=fig.figure_number,
                     caption=fig.caption,
                     image_path=image_path,
-                    width_px=fig.width_px,
-                    height_px=fig.height_px,
-                    sent_to_llm=(idx in selected_set),
+                    width_px=save_w,
+                    height_px=save_h,
+                    sent_to_llm=is_selected,
                     page_number=fig.page_number,
                     figure_type=fig.figure_type,
                 )
             )
         await context.session.commit()
-        logger.info(f"Completed FigureFilterStage for Paper {context.paper_id}: {len(payloads)} figures queued for LLM")
+        logger.info(
+            f"Completed FigureFilterStage for Paper {context.paper_id}: "
+            f"{len(payloads)} compressed ({ext}) figures queued for LLM"
+        )
 
 
 class ChunkingStage(IPipelineStage):
@@ -162,11 +183,19 @@ class EmbeddingStage(IPipelineStage):
             return
         embedding_service = EmbeddingService(context.session)
         await embedding_service.embed_and_store_chunks(context.paper_id, context.chunks)
+        await context.session.commit()
         logger.info(f"Completed EmbeddingStage for Paper {context.paper_id}")
 
 
 class MultiAgentAnalysisStage(IPipelineStage):
-    """Loads active user background profile and runs Multimodal 4-5 Section synthesis."""
+    """
+    Phase 1 Critical Path: Loads active user background profile and runs flagship
+    4-5 Section Comprehension synthesis + deterministic Python validation.
+    Phase 2 (Math & Related Works) runs asynchronously after Phase 1 delivery.
+    """
+
+    def __init__(self, orchestrator: Optional[OrchestratorAgent] = None) -> None:
+        self._orchestrator = orchestrator
 
     async def process(self, context: PipelineContext) -> None:
         if not context.parsed_doc:
@@ -184,8 +213,8 @@ class MultiAgentAnalysisStage(IPipelineStage):
                     primary_field=prof.primary_field,
                 )
 
-        orchestrator = OrchestratorAgent(context.session)
-        results = await orchestrator.orchestrate_analysis(
+        orchestrator = self._orchestrator or OrchestratorAgent(context.session)
+        results = await orchestrator.run_phase1_comprehension(
             paper_id=context.paper_id,
             doc=context.parsed_doc,
             job_id=context.job_id,
@@ -193,20 +222,21 @@ class MultiAgentAnalysisStage(IPipelineStage):
             profile=context.user_profile,
             images=context.filtered_figures,
             thinking_mode=context.thinking_mode,
+            db=context.session,
         )
         context.analysis_results = results
-        logger.info(f"Completed MultiAgentAnalysisStage for Paper {context.paper_id}")
+        logger.info(f"Completed Phase-1 MultiAgentAnalysisStage for Paper {context.paper_id}")
 
 
 class VisualizationRenderingStage(IPipelineStage):
-    """Renders mathematical and conceptual graphs from generated specs."""
+    """Renders mathematical and conceptual graphs from Phase-2 generated specs off the event loop."""
 
     async def process(self, context: PipelineContext) -> None:
         math_specs = context.analysis_results.get("math_visuals", {}).get("visualizations", [])
         for spec_dict in math_specs:
             try:
                 spec = VisualizationSpec(**spec_dict)
-                file_path, svg_str = GraphGenerator.render_visualization(spec)
+                file_path, svg_str = await asyncio.to_thread(GraphGenerator.render_visualization, spec)
                 context.session.add(
                     Visualization(
                         paper_id=context.paper_id,
@@ -225,7 +255,7 @@ class VisualizationRenderingStage(IPipelineStage):
 
 
 class PersistenceStage(IPipelineStage):
-    """Persists final profile-keyed analysis results and marks background job COMPLETED."""
+    """Persists Phase-1 profile-keyed analysis results and marks job COMPLETED for immediate reading."""
 
     async def process(self, context: PipelineContext) -> None:
         results = context.analysis_results
@@ -246,10 +276,12 @@ class PersistenceStage(IPipelineStage):
             validation_status=results.get("validation_status", {}),
         )
         context.session.add(analysis_result)
+        await context.session.flush()
+        context.analysis_result_id = analysis_result.id
 
         if context.job:
             context.job.status = "COMPLETED"
-            context.job.current_step = "Analysis completed!"
+            context.job.current_step = "Comprehension document ready!"
             context.job.progress_percentage = 100.0
             context.job.completed_at = datetime.utcnow()
 

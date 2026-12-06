@@ -128,8 +128,17 @@ def get_paper_service(
 def get_results_service(
     results_repo: IAnalysisResultRepository = Depends(get_analysis_result_repository),
     paper_repo: IPaperRepository = Depends(get_paper_repository),
+    job_repo: IJobRepository = Depends(get_job_repository),
+    storage_service: IFileStorageService = Depends(get_file_storage_service),
+    cache: ICacheService = Depends(get_cache),
 ) -> IAnalysisResultsService:
-    return AnalysisResultsService(results_repo=results_repo, paper_repo=paper_repo)
+    return AnalysisResultsService(
+        results_repo=results_repo,
+        paper_repo=paper_repo,
+        job_repo=job_repo,
+        storage_service=storage_service,
+        cache=cache,
+    )
 
 
 def get_project_service(

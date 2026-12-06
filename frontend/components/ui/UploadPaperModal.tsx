@@ -11,7 +11,11 @@ interface UploadPaperModalProps {
   defaultFolderId?: string | null;
 }
 
-export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = null }: UploadPaperModalProps) {
+export default function UploadPaperModal({
+  isOpen,
+  onClose,
+  defaultFolderId = null,
+}: UploadPaperModalProps) {
   const router = useRouter();
   const { uploadPaper, importPaper, selectPaper } = usePaperContext();
 
@@ -80,7 +84,12 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
       onClose();
       router.push("/summary");
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 409 && err.detail && typeof err.detail === "object") {
+      if (
+        err instanceof ApiError &&
+        err.status === 409 &&
+        err.detail &&
+        typeof err.detail === "object"
+      ) {
         setDuplicate(err.detail as DuplicatePaperDetail);
       } else {
         setError(err instanceof Error ? err.message : "Failed to process paper.");
@@ -91,40 +100,52 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 font-sans">
-      <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xl max-w-lg w-full p-6 md:p-8">
-        <div className="flex justify-between items-start mb-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+      <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full p-7 md:p-8 overflow-hidden relative">
+        <div className="absolute top-0 inset-x-0 h-[3px] prism-hairline" />
+
+        <div className="flex justify-between items-start mb-6 pt-1">
           <div>
-            <h3 className="text-lg font-bold text-[#171717]">Add Research Paper</h3>
-            <p className="text-xs text-[#646873] mt-0.5">
-              Parses via Docling and builds your 4–5 Section Comprehension Document.
+            <h3 className="font-editorial text-2xl font-semibold text-[#161B26]">
+              Add Research Paper
+            </h3>
+            <p className="text-[14px] text-[#4A5468] mt-1">
+              Unfold a PDF or preprint into your 4–5 section comprehension guide.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#9CA3AF] hover:text-[#171717] p-1 rounded-lg hover:bg-[#F7F8FA] cursor-pointer"
+            className="text-[#6E788C] hover:text-[#161B26] p-1.5 rounded-xl hover:bg-[#FAF9F6] cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[22px]">close</span>
           </button>
         </div>
 
         {/* Mode Toggle */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl mb-5">
+        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl mb-6">
           <button
             type="button"
-            onClick={() => { setMode("upload"); setError(null); setDuplicate(null); }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mode === "upload" ? "bg-white text-[#171717] shadow-2xs" : "text-[#646873]"
+            onClick={() => {
+              setMode("upload");
+              setError(null);
+              setDuplicate(null);
+            }}
+            className={`min-h-[40px] py-2 text-[14px] font-semibold rounded-xl transition-colors cursor-pointer ${
+              mode === "upload" ? "bg-white text-[#161B26] shadow-2xs" : "text-[#4A5468]"
             }`}
           >
             Upload PDF
           </button>
           <button
             type="button"
-            onClick={() => { setMode("import"); setError(null); setDuplicate(null); }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mode === "import" ? "bg-white text-[#171717] shadow-2xs" : "text-[#646873]"
+            onClick={() => {
+              setMode("import");
+              setError(null);
+              setDuplicate(null);
+            }}
+            className={`min-h-[40px] py-2 text-[14px] font-semibold rounded-xl transition-colors cursor-pointer ${
+              mode === "import" ? "bg-white text-[#161B26] shadow-2xs" : "text-[#4A5468]"
             }`}
           >
             Import arXiv / DOI
@@ -132,16 +153,16 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-[#FFF1EB] border border-[#F05A28]/30 text-xs text-[#171717] flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px] text-[#F05A28]">error</span>
+          <div className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-[18px] text-[#BF1E4B]">error</span>
             <span>{error}</span>
           </div>
         )}
 
         {duplicate && (
-          <div className="mb-4 p-3.5 rounded-xl bg-[#FFF1EB] border border-[#F05A28]/40 text-xs">
-            <p className="font-semibold text-[#171717] mb-1">Duplicate PDF Detected</p>
-            <p className="text-[#646873] mb-2.5">
+          <div className="mb-5 p-4 rounded-2xl bg-[#FEF9E7] border border-[#F6DF98] text-[13px]">
+            <p className="font-semibold text-[#161B26] mb-1">Duplicate PDF Detected</p>
+            <p className="text-[#4A5468] mb-3">
               &ldquo;{duplicate.existing_title}&rdquo; is already in your Paper Bank.
             </p>
             <button
@@ -151,17 +172,20 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
                 onClose();
                 router.push("/summary");
               }}
-              className="px-3.5 py-1.5 rounded-full bg-[#F05A28] text-white font-semibold cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#D89617] text-white font-semibold cursor-pointer"
             >
               Open Existing Paper
             </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {mode === "upload" ? (
             <div
-              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={(e) => {
                 e.preventDefault();
@@ -169,12 +193,12 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
                 if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
               }}
               onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-xl p-7 text-center cursor-pointer transition-all ${
+              className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
                 isDragging
-                  ? "border-[#F05A28] bg-[#FFF1EB]/50"
+                  ? "border-[#BF1E4B] bg-[#FDF1F5]/70"
                   : file
-                  ? "border-emerald-500 bg-emerald-50/40"
-                  : "border-[#E5E7EB] hover:border-[#F05A28]/50 bg-[#F7F8FA]"
+                  ? "border-[#1EB36E] bg-[#EDFBF3]/70"
+                  : "border-[#E8E6DF] hover:border-[#BF1E4B]/50 bg-[#FAF9F6]"
               }`}
             >
               <input
@@ -186,44 +210,56 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
               />
               {file ? (
                 <div>
-                  <span className="material-symbols-outlined text-emerald-600 text-[28px] mb-1">check_circle</span>
-                  <p className="text-sm font-semibold text-[#171717]">{file.name}</p>
-                  <p className="text-xs text-[#646873] font-mono mt-0.5">
+                  <span className="material-symbols-outlined text-[#0F7E4A] text-[32px] mb-1.5">
+                    check_circle
+                  </span>
+                  <p className="text-[15px] font-semibold text-[#161B26]">{file.name}</p>
+                  <p className="text-[13px] text-[#4A5468] font-mono mt-1">
                     {(file.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
               ) : (
                 <div>
-                  <span className="material-symbols-outlined text-[#F05A28] text-[30px] mb-1">cloud_upload</span>
-                  <p className="text-sm font-semibold text-[#171717]">Drop PDF here or click to browse</p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">PDF up to 50 MB • SHA-256 deduplicated</p>
+                  <span className="material-symbols-outlined text-[#BF1E4B] text-[34px] mb-2">
+                    cloud_upload
+                  </span>
+                  <p className="text-[15px] font-semibold text-[#161B26]">
+                    Drop PDF here or click to browse
+                  </p>
+                  <p className="text-[13px] text-[#4A5468] mt-1">
+                    PDF up to 50 MB • SHA-256 deduplicated
+                  </p>
                 </div>
               )}
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-semibold text-[#171717] mb-1.5">arXiv ID / URL or DOI</label>
+              <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+                arXiv ID / URL or DOI
+              </label>
               <input
                 type="text"
                 required
                 value={sourceInput}
                 onChange={(e) => setSourceInput(e.target.value)}
                 placeholder="e.g. 1706.03762 or https://arxiv.org/abs/2401.00001"
-                className="w-full px-3.5 py-2.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm text-[#171717] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F05A28]/25 focus:border-[#F05A28]"
+                className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#248FAD]/25 focus:border-[#248FAD]"
               />
             </div>
           )}
 
           {/* Manual Paper Bank Folder Picker */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[#171717]">Paper Bank Folder (Manual)</label>
-              <span className="text-[11px] text-[#2585F4]">No auto-sorting</span>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[14px] font-semibold text-[#161B26]">
+                Paper Bank Folder
+              </label>
+              <span className="text-[13px] font-medium text-[#14667D]">Manual placement</span>
             </div>
             <select
               value={selectedFolderId}
               onChange={(e) => setSelectedFolderId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-sm text-[#171717] focus:bg-white focus:outline-none focus:border-[#2585F4]"
+              className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26] focus:bg-white focus:outline-none focus:border-[#248FAD]"
             >
               <option value="">Unfiled (organize manually later)</option>
               {yearOptions.map((opt) => (
@@ -234,21 +270,21 @@ export default function UploadPaperModal({ isOpen, onClose, defaultFolderId = nu
             </select>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#646873] hover:text-[#171717] cursor-pointer"
+              className="btn-prism-ghost min-h-[44px] px-5 py-2 text-[14px] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || (mode === "upload" ? !file : !sourceInput.trim())}
-              className="btn-primary px-6 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+              className="btn-prism min-h-[44px] px-6 py-2 text-[14px] flex items-center gap-2 cursor-pointer"
             >
               <span>{submitting ? "Uploading..." : "Analyze Paper"}</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
+              <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
             </button>
           </div>
         </form>

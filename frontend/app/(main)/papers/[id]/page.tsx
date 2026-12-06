@@ -41,14 +41,23 @@ export default function PaperDetails() {
   }, [id, selectedPaperId, selectPaper, papers]);
 
   if (loading) {
-    return <div className="max-w-4xl mx-auto px-6 py-12 text-sm text-[#646873]">Loading paper...</div>;
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-14 text-[15px] text-[#4A5468]">
+        Loading paper...
+      </div>
+    );
   }
 
   if (!paper) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-20 text-center">
-        <h2 className="text-2xl font-bold text-[#171717] mb-2">Paper Not Found</h2>
-        <Link href="/bank" className="btn-primary text-xs px-5 py-2 inline-block mt-4">
+      <div className="max-w-3xl mx-auto px-6 py-24 text-center">
+        <h2 className="font-editorial text-3xl font-semibold text-[#161B26] mb-3">
+          Paper Not Found
+        </h2>
+        <Link
+          href="/bank"
+          className="btn-prism min-h-[44px] text-[14px] px-6 py-2.5 inline-flex items-center mt-4"
+        >
           Return to Paper Bank
         </Link>
       </div>
@@ -56,49 +65,56 @@ export default function PaperDetails() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 md:px-10 py-10 font-sans">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2 text-xs text-[#646873] font-mono">
+    <div className="max-w-4xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans">
+      <div className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-2 text-[13px] text-[#4A5468] font-mono">
             {paper.venue && <span>{paper.venue} ·</span>}
             {paper.publication_year && <span>{paper.publication_year} ·</span>}
             <span>{paper.page_count} pages</span>
           </div>
 
-          <Link href="/bank" className="text-xs font-semibold text-[#646873] hover:text-[#171717]">
+          <Link
+            href="/bank"
+            className="text-[14px] font-semibold text-[#4A5468] hover:text-[#161B26]"
+          >
             ← Back to Paper Bank
           </Link>
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-bold text-[#171717] mb-2">{paper.title}</h1>
-        <p className="text-sm text-[#646873] mb-6">{paper.authors?.join(", ") || "Unknown Authors"}</p>
+        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-3">
+          {paper.title}
+        </h1>
+        <p className="text-[15px] text-[#4A5468] mb-7">
+          {paper.authors?.join(", ") || "Unknown Authors"}
+        </p>
 
         {paper.abstract && (
-          <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] mb-6">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-1">Abstract</p>
-            <p className="text-xs text-[#646873] leading-relaxed">{paper.abstract}</p>
+          <div className="p-6 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF] mb-7">
+            <p className="text-[13px] font-semibold text-[#6E788C] mb-2">Abstract</p>
+            <p className="text-[15px] text-[#353D4F] leading-[1.7]">{paper.abstract}</p>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => {
               selectPaper(paper.id);
               router.push("/summary");
             }}
-            className="btn-primary px-5 py-2.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
             <span>Open 4–5 Section Comprehension Doc</span>
           </button>
 
           <button
             type="button"
             onClick={() => setNotesOpen(true)}
-            className="px-4 py-2.5 rounded-full bg-white border border-[#E5E7EB] text-[#171717] text-xs font-semibold hover:bg-[#F7F8FA] flex items-center gap-1.5 cursor-pointer"
+            className="btn-prism-ghost min-h-[44px] px-5 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">edit_note</span>
+            <span className="material-symbols-outlined text-[18px] text-[#D89617]">edit_note</span>
             <span>Structured Notes</span>
           </button>
 
@@ -108,7 +124,7 @@ export default function PaperDetails() {
               selectPaper(paper.id);
               router.push("/intuition");
             }}
-            className="px-4 py-2.5 rounded-full bg-white border border-[#E5E7EB] text-xs font-semibold text-[#171717] hover:bg-[#F7F8FA] cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[14px] font-semibold text-[#0A5C36] hover:bg-[#DCF7E8] transition-colors cursor-pointer"
           >
             Math Intuition
           </button>

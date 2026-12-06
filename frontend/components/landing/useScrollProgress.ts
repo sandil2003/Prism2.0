@@ -12,7 +12,7 @@ export interface UseScrollProgressReturn {
   readonly jumpToStage: (stageIndex: number) => void;
 }
 
-const NAVBAR_OFFSET_PX = 64;
+const NAVBAR_OFFSET_PX = 76;
 
 export function useScrollProgress(
   containerRef: React.RefObject<HTMLElement | null>
@@ -31,7 +31,6 @@ export function useScrollProgress(
     const newState = service.update(scrollY, rect.top - NAVBAR_OFFSET_PX, rect.height, viewportHeight);
 
     setState((prev) => {
-      // Avoid re-renders if state hasn't meaningfully changed
       if (
         Math.abs(prev.progress - newState.progress) < 0.001 &&
         prev.activeStageIndex === newState.activeStageIndex &&
@@ -44,7 +43,6 @@ export function useScrollProgress(
   }, [containerRef, service]);
 
   useEffect(() => {
-    // Check prefers-reduced-motion
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     service.setReducedMotion(mediaQuery.matches);
 
@@ -65,7 +63,6 @@ export function useScrollProgress(
     window.addEventListener("scroll", handleScrollOrResize, { passive: true });
     window.addEventListener("resize", handleScrollOrResize, { passive: true });
 
-    // Initial update scheduled on next tick
     const timer = window.setTimeout(updateProgress, 10);
 
     return () => {

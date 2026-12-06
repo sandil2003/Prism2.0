@@ -20,56 +20,64 @@ export default function SafeDeleteFolderModal({
   if (!impact) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 font-sans">
-      <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xl max-w-md w-full p-6">
-        <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-9 h-9 rounded-xl bg-[#FFF1EB] text-[#F05A28] flex items-center justify-center">
-            <span className="material-symbols-outlined text-[20px]">warning</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+      <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-md w-full p-7">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-11 h-11 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#BF1E4B] flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[22px]">warning</span>
           </div>
-          <h3 className="text-base font-bold text-[#171717]">Delete &ldquo;{folderName}&rdquo;?</h3>
+          <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+            Delete &ldquo;{folderName}&rdquo;?
+          </h3>
         </div>
 
-        <p className="text-xs text-[#646873] leading-relaxed mb-4">
+        <p className="text-[14px] text-[#4A5468] leading-relaxed mb-5">
           This folder is not empty. Choose what should happen to its contents before deleting it:
         </p>
 
-        <div className="grid grid-cols-3 gap-2 mb-5 text-center bg-[#F7F8FA] p-3 rounded-xl border border-[#E5E7EB]">
+        <div className="grid grid-cols-3 gap-3 mb-6 text-center bg-[#FAF9F6] p-4 rounded-2xl border border-[#E8E6DF]">
           <div>
-            <p className="text-lg font-bold text-[#171717]">{impact.papers_affected}</p>
-            <p className="text-[11px] text-[#646873]">Papers</p>
+            <p className="font-editorial text-2xl font-semibold text-[#161B26]">
+              {impact.papers_affected}
+            </p>
+            <p className="text-[13px] text-[#4A5468]">Papers</p>
           </div>
           <div>
-            <p className="text-lg font-bold text-[#2585F4]">{impact.project_links_affected}</p>
-            <p className="text-[11px] text-[#646873]">Project Links</p>
+            <p className="font-editorial text-2xl font-semibold text-[#248FAD]">
+              {impact.project_links_affected}
+            </p>
+            <p className="text-[13px] text-[#4A5468]">Links</p>
           </div>
           <div>
-            <p className="text-lg font-bold text-[#7B3FF2]">{impact.notes_affected}</p>
-            <p className="text-[11px] text-[#646873]">Notes</p>
+            <p className="font-editorial text-2xl font-semibold text-[#0F7E4A]">
+              {impact.notes_affected}
+            </p>
+            <p className="text-[13px] text-[#4A5468]">Notes</p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={() => onConfirm("move_to_unfiled")}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#2585F4] hover:bg-[#1c72d8] text-white text-xs font-semibold cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#248FAD] hover:bg-[#14667D] text-white text-[14px] font-semibold transition-colors cursor-pointer"
           >
-            Move Papers to Unfiled & Delete Folder
+            Move Papers to Unfiled &amp; Delete Folder
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => onConfirm("delete_papers")}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#FFF1EB] hover:bg-[#ffe3d6] text-[#F05A28] text-xs font-semibold cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] hover:bg-[#FCE2EB] text-[#931338] text-[14px] font-semibold transition-colors cursor-pointer"
           >
-            Permanently Delete Folder & Papers
+            Permanently Delete Folder &amp; Papers
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="w-full py-2 px-4 rounded-xl border border-[#E5E7EB] text-xs font-medium text-[#646873] hover:text-[#171717] cursor-pointer"
+            className="w-full min-h-[42px] py-2 px-4 rounded-2xl border border-[#E8E6DF] text-[14px] font-medium text-[#4A5468] hover:text-[#161B26] cursor-pointer"
           >
             Cancel
           </button>

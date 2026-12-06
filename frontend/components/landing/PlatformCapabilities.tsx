@@ -1,221 +1,305 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { PLATFORM_CAPABILITIES } from "./constants";
 
 export default function PlatformCapabilities() {
-  const [activeTabId, setActiveTabId] = useState<string>("library");
-
-  const activeCapability =
-    PLATFORM_CAPABILITIES.find((c) => c.id === activeTabId) || PLATFORM_CAPABILITIES[0];
+  const readerCap = PLATFORM_CAPABILITIES.find((c) => c.id === "summary") || PLATFORM_CAPABILITIES[0];
+  const bankCap = PLATFORM_CAPABILITIES.find((c) => c.id === "library") || PLATFORM_CAPABILITIES[1];
+  const mathCap = PLATFORM_CAPABILITIES.find((c) => c.id === "intuition") || PLATFORM_CAPABILITIES[2];
+  const citationCap = PLATFORM_CAPABILITIES.find((c) => c.id === "citation-map") || PLATFORM_CAPABILITIES[3];
+  const projectsCap = PLATFORM_CAPABILITIES.find((c) => c.id === "projects") || PLATFORM_CAPABILITIES[4];
 
   return (
-    <section id="capabilities" className="py-24 px-6 md:px-12 bg-white">
-      <div className="max-w-6xl mx-auto">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="font-mono text-xs font-semibold tracking-wider uppercase text-[#F05A28] mb-2">
-            Platform Capabilities
-          </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#171717] tracking-tight mb-3">
-            Everything needed to master a paper
-          </h2>
-          <p className="text-base text-[#646873] leading-relaxed">
-            Five focused workspaces built around clean reading, manual organization, and verifiable math.
-          </p>
-        </div>
-
-        {/* Clean Feature Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-10 p-1.5 bg-[#F7F8FA] rounded-full border border-[#E5E7EB] max-w-3xl mx-auto">
-          {PLATFORM_CAPABILITIES.map((cap) => {
-            const isActive = cap.id === activeTabId;
-            return (
-              <button
-                key={cap.id}
-                type="button"
-                onClick={() => setActiveTabId(cap.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-white text-[#171717] font-semibold border border-[#E5E7EB]"
-                    : "text-[#646873] hover:text-[#171717]"
-                }`}
-              >
-                <span
-                  className={`material-symbols-outlined text-[17px] ${
-                    isActive ? "text-[#F05A28]" : "text-[#646873]"
-                  }`}
-                >
-                  {cap.icon}
-                </span>
-                <span>{cap.title.split(" ")[0]}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Feature Showcase Card */}
-        <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-2xl p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Column */}
-          <div className="lg:col-span-6 flex flex-col justify-center">
-            <span className="font-mono text-[11px] font-semibold text-[#F05A28] uppercase tracking-wider mb-2">
-              {activeCapability.badge}
+    <section
+      id="capabilities"
+      className="py-24 md:py-32 px-6 sm:px-10 lg:px-16 bg-[#FFFFFF] border-t border-[#E8E6DF]"
+    >
+      <div className="max-w-7xl mx-auto">
+        {/* Editorial Section Header */}
+        <div className="max-w-3xl mb-14 md:mb-16">
+          <div className="inline-flex items-center gap-2.5 mb-4">
+            <span className="w-8 h-[3px] rounded-full prism-hairline" />
+            <span className="text-[14px] font-semibold text-[#4A5468]">
+              Inside the Workspace
             </span>
-            <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#171717] mb-1.5">
-              {activeCapability.title}
-            </h3>
-            <p className="text-xs font-mono text-[#9CA3AF] mb-4">
-              {activeCapability.subtitle}
-            </p>
-            <p className="text-[15px] text-[#646873] leading-relaxed mb-6">
-              {activeCapability.description}
-            </p>
+          </div>
+          <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[52px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.1] mb-5">
+            Five luminous rooms for{" "}
+            <span className="italic font-normal text-[#BF1E4B]">understanding</span> a paper.
+          </h2>
+          <p className="text-lg text-[#4A5468] leading-[1.68]">
+            Each part of Prism carries a color from the prism itself—guiding you smoothly from your personal library to deep mathematical intuition and living citations.
+          </p>
+        </div>
 
-            <div className="space-y-2.5 mb-8">
-              {activeCapability.highlights.map((item, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-[14px] text-[#171717]">
-                  <span className="material-symbols-outlined text-[#F05A28] text-[18px] shrink-0">
-                    check_circle
+        {/* Asymmetric Prism Atelier Bento */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-7">
+          {/* Tile 1 (7 cols): Gold Facet — 4–5 Section Comprehension */}
+          <div className="lg:col-span-7 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#FEF9E7] via-[#FFFDF7] to-[#FFFFFF] border border-[#F6DF98] flex flex-col justify-between gap-8">
+            <div
+              aria-hidden="true"
+              className="absolute -right-16 -top-16 w-64 h-64 rounded-full blur-3xl opacity-45 pointer-events-none"
+              style={{ background: "radial-gradient(circle, #F6BE32 0%, transparent 70%)" }}
+            />
+
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F6DF98] text-[13px] font-semibold text-[#925305]">
+                  <span className="material-symbols-outlined text-[18px] text-[#D89617]">
+                    {readerCap.icon}
                   </span>
-                  <span>{item}</span>
+                  <span>{readerCap.badge}</span>
+                </span>
+                <span className="text-[13px] font-medium text-[#925305]">
+                  {readerCap.previewMetric}
+                </span>
+              </div>
+
+              <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#161B26] mb-3">
+                {readerCap.title}
+              </h3>
+              <p className="text-[16px] text-[#4A5468] leading-[1.68] max-w-xl mb-6">
+                {readerCap.description}
+              </p>
+
+              {/* Soft editorial manuscript preview */}
+              <div className="rounded-2xl bg-white/90 border border-[#F6DF98]/80 p-5 space-y-3 shadow-xs">
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "1. Motivation", bg: "#FDF1F5", color: "#931338" },
+                    { label: "2. Architecture", bg: "#FEF9E7", color: "#925305" },
+                    { label: "3. Math Intuition", bg: "#EDFBF3", color: "#0A5C36" },
+                    { label: "4. Results", bg: "#ECF8FC", color: "#14667D" },
+                  ].map((pill) => (
+                    <span
+                      key={pill.label}
+                      className="px-3 py-1 rounded-full text-[13px] font-semibold"
+                      style={{ backgroundColor: pill.bg, color: pill.color }}
+                    >
+                      {pill.label}
+                    </span>
+                  ))}
                 </div>
-              ))}
+                <p className="text-[14px] text-[#4A5468] leading-relaxed">
+                  &ldquo;Self-attention connects every token pair directly in constant path length, removing the sequential bottleneck of recurrent encoders.&rdquo;
+                </p>
+              </div>
             </div>
 
-            <div>
+            <div className="relative z-10 flex items-center justify-between pt-2">
               <Link
-                href={activeCapability.route}
-                className="btn-primary inline-flex items-center gap-2 text-xs px-6 py-2.5"
+                href={readerCap.route}
+                className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#D89617] hover:bg-[#B26707] text-white text-[14px] font-semibold transition-colors"
               >
-                <span>Open {activeCapability.title.split(" ")[0]}</span>
-                <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
+                <span>Open Comprehension Reader</span>
+                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
               </Link>
             </div>
           </div>
 
-          {/* Right Column: Clean Minimal UI Mock */}
-          <div className="lg:col-span-6">
-            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-              <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3 mb-4">
-                <span className="text-[11px] font-mono text-[#9CA3AF]">
-                  prism.app{activeCapability.route}
+          {/* Tile 2 (5 cols): Ruby Facet — Manual Paper Bank */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#FDF1F5] via-[#FFF9FB] to-[#FFFFFF] border border-[#F3C4D3] flex flex-col justify-between gap-8">
+            <div
+              aria-hidden="true"
+              className="absolute -right-12 -bottom-12 w-56 h-56 rounded-full blur-3xl opacity-40 pointer-events-none"
+              style={{ background: "radial-gradient(circle, #E03B68 0%, transparent 70%)" }}
+            />
+
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F3C4D3] text-[13px] font-semibold text-[#931338]">
+                  <span className="material-symbols-outlined text-[18px] text-[#BF1E4B]">
+                    {bankCap.icon}
+                  </span>
+                  <span>{bankCap.badge}</span>
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-[#F05A28]">
-                  {activeCapability.previewMetric}
+                <span className="text-[13px] font-medium text-[#931338]">
+                  {bankCap.previewMetric}
                 </span>
               </div>
 
-              {activeCapability.id === "library" && (
-                <div className="space-y-3">
-                  <div className="bg-[#F7F8FA] p-3.5 rounded-xl border border-[#E5E7EB] flex items-center justify-between">
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#171717]">
-                        Attention Is All You Need
-                      </p>
-                      <p className="text-[11px] text-[#646873] font-mono mt-0.5">
-                        Transformers / 2017 · 15p
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-mono text-[#646873]">Indexed</span>
-                  </div>
+              <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#161B26] mb-3">
+                {bankCap.title}
+              </h3>
+              <p className="text-[16px] text-[#4A5468] leading-[1.68] mb-6">
+                {bankCap.description}
+              </p>
 
-                  <div className="bg-[#F7F8FA] p-3.5 rounded-xl border border-[#E5E7EB] flex items-center justify-between">
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#171717]">
-                        Denoising Diffusion Probabilistic Models
+              <div className="space-y-2.5">
+                {[
+                  { title: "Attention Is All You Need", meta: "Transformers · 2017" },
+                  { title: "Denoising Diffusion Models", meta: "Generative · 2020" },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="bg-white/90 border border-[#F3C4D3]/80 rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-[#161B26] truncate">
+                        {item.title}
                       </p>
-                      <p className="text-[11px] text-[#646873] font-mono mt-0.5">
-                        Generative / 2020 · 25p
-                      </p>
+                      <p className="text-[13px] text-[#6E788C]">{item.meta}</p>
                     </div>
-                    <span className="text-[11px] font-mono text-[#646873]">Ready</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#BF1E4B] shrink-0" />
                   </div>
-                </div>
-              )}
+                ))}
+              </div>
+            </div>
 
-              {activeCapability.id === "summary" && (
-                <div className="space-y-3">
-                  <div className="bg-[#FFF1EB]/70 p-3.5 rounded-xl border border-[#F05A28]/20">
-                    <span className="text-[10px] font-mono font-bold text-[#F05A28] uppercase tracking-wider block mb-1">
-                      Section 1 · Problem &amp; Motivation
-                    </span>
-                    <p className="text-[13px] text-[#171717] leading-snug">
-                      Proposes the Transformer architecture relying purely on self-attention, removing sequential recurrence bottlenecks.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="bg-[#F7F8FA] p-3 rounded-xl border border-[#E5E7EB]">
-                      <span className="text-[11px] text-[#646873] block">WMT14 EN–DE</span>
-                      <span className="font-mono text-[#171717] font-bold text-[13px]">28.4 BLEU</span>
-                    </div>
-                    <div className="bg-[#F7F8FA] p-3 rounded-xl border border-[#E5E7EB]">
-                      <span className="text-[11px] text-[#646873] block">Training Cost</span>
-                      <span className="font-mono text-[#171717] font-bold text-[13px]">3.5 days / 8 P100s</span>
-                    </div>
-                  </div>
-                </div>
-              )}
+            <div className="relative z-10 pt-2">
+              <Link
+                href={bankCap.route}
+                className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#BF1E4B] hover:bg-[#931338] text-white text-[14px] font-semibold transition-colors"
+              >
+                <span>Open Paper Bank</span>
+                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+              </Link>
+            </div>
+          </div>
 
-              {activeCapability.id === "intuition" && (
-                <div className="space-y-3">
-                  <div className="bg-[#F7F8FA] p-4 rounded-xl border border-[#E5E7EB]">
-                    <span className="text-[10px] font-mono font-bold text-[#646873] uppercase tracking-wider block mb-2">
-                      Scaled Dot-Product Attention
-                    </span>
-                    <div className="font-mono text-center py-2.5 text-[13px] text-[#171717] bg-white rounded-lg border border-[#E5E7EB] mb-2">
-                      Attention(Q, K, V) = softmax(QKᵀ / √d_k) V
-                    </div>
-                    <p className="text-[12px] text-[#646873] leading-relaxed">
-                      Scaling by 1 / √d_k keeps dot products balanced so gradients do not vanish inside softmax.
-                    </p>
-                  </div>
-                </div>
-              )}
+          {/* Tile 3 (5 cols): Emerald Facet — Mathematical Intuition */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#EDFBF3] via-[#F7FEFA] to-[#FFFFFF] border border-[#B6EBD0] flex flex-col justify-between gap-8">
+            <div
+              aria-hidden="true"
+              className="absolute -left-12 -bottom-12 w-56 h-56 rounded-full blur-3xl opacity-40 pointer-events-none"
+              style={{ background: "radial-gradient(circle, #3DD68C 0%, transparent 70%)" }}
+            />
 
-              {activeCapability.id === "citation-map" && (
-                <div className="bg-[#F7F8FA] p-4 rounded-xl border border-[#E5E7EB]">
-                  <span className="text-[10px] font-mono font-bold text-[#646873] uppercase tracking-wider block mb-3">
-                    Citation Lineage
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
+                  <span className="material-symbols-outlined text-[18px] text-[#1EB36E]">
+                    {mathCap.icon}
                   </span>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                    <span className="bg-white px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#171717]">
-                      Bahdanau (2014)
-                    </span>
-                    <span className="text-[#9CA3AF]">→</span>
-                    <span className="bg-[#F05A28] text-white px-2.5 py-1.5 rounded-lg font-semibold">
-                      Transformer (2017)
-                    </span>
-                    <span className="text-[#9CA3AF]">→</span>
-                    <span className="bg-white px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#171717]">
-                      BERT (2018)
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#9CA3AF] mt-3 font-mono">
-                    In-paper context extracted across all sections
-                  </p>
-                </div>
-              )}
+                  <span>{mathCap.badge}</span>
+                </span>
+                <span className="text-[13px] font-medium text-[#0A5C36]">
+                  {mathCap.previewMetric}
+                </span>
+              </div>
 
-              {activeCapability.id === "projects" && (
-                <div className="space-y-3">
-                  <div className="bg-[#F7F8FA] p-3.5 rounded-xl border border-[#E5E7EB] flex items-center justify-between">
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#171717]">
-                        Sequence Modeling Survey
-                      </p>
-                      <p className="text-[11px] text-[#646873] font-mono mt-0.5">
-                        12 linked papers · 4 collections
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-mono font-semibold text-[#F05A28]">
-                      BibTeX / RIS
-                    </span>
-                  </div>
-                  <div className="bg-white p-3 rounded-xl border border-[#E5E7EB] text-[12px] text-[#646873]">
-                    Auto-saved Markdown + KaTeX notes attached per section
-                  </div>
+              <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#161B26] mb-3">
+                {mathCap.title}
+              </h3>
+              <p className="text-[16px] text-[#4A5468] leading-[1.68] mb-6">
+                {mathCap.description}
+              </p>
+
+              <div className="bg-white/90 border border-[#B6EBD0] rounded-2xl p-5 text-center">
+                <p className="font-mono text-[14px] font-medium text-[#161B26] mb-2">
+                  Attention(Q, K, V) = softmax(QKᵀ / √d_k) V
+                </p>
+                <p className="text-[13px] text-[#0F7E4A]">
+                  Dividing by √d_k keeps gradients bright and stable.
+                </p>
+              </div>
+            </div>
+
+            <div className="relative z-10 pt-2">
+              <Link
+                href={mathCap.route}
+                className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#0F7E4A] hover:bg-[#0A5C36] text-white text-[14px] font-semibold transition-colors"
+              >
+                <span>Explore Math Intuition</span>
+                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Tile 4 (7 cols): Cerulean + Spectrum — Citation Lineage & Research Projects */}
+          <div className="lg:col-span-7 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#ECF8FC] via-[#F7FCFE] to-[#FFFFFF] border border-[#B6E2EF] flex flex-col justify-between gap-8">
+            <div
+              aria-hidden="true"
+              className="absolute -right-14 -bottom-14 w-64 h-64 rounded-full blur-3xl opacity-45 pointer-events-none"
+              style={{ background: "radial-gradient(circle, #38B6D8 0%, transparent 70%)" }}
+            />
+
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-7 items-start">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-4">
+                  <span className="material-symbols-outlined text-[18px] text-[#248FAD]">
+                    {citationCap.icon}
+                  </span>
+                  <span>{citationCap.badge}</span>
                 </div>
-              )}
+                <h3 className="font-editorial text-2xl font-semibold text-[#161B26] mb-2.5">
+                  {citationCap.title}
+                </h3>
+                <p className="text-[15px] text-[#4A5468] leading-[1.65] mb-5">
+                  {citationCap.description}
+                </p>
+
+                {/* Artistic mini constellation */}
+                <div className="bg-white/90 border border-[#B6E2EF] rounded-2xl p-4">
+                  <svg viewBox="0 0 280 96" className="w-full h-24">
+                    <line x1="56" y1="48" x2="140" y2="48" stroke="#E03B68" strokeWidth="2" strokeOpacity="0.6" />
+                    <line x1="140" y1="48" x2="224" y2="26" stroke="#1EB36E" strokeWidth="2" strokeOpacity="0.6" />
+                    <line x1="140" y1="48" x2="224" y2="70" stroke="#38B6D8" strokeWidth="2" strokeOpacity="0.6" />
+                    <circle cx="56" cy="48" r="16" fill="#FDF1F5" stroke="#E03B68" strokeWidth="2" />
+                    <text x="56" y="52" textAnchor="middle" fontSize="12" fill="#931338" fontWeight="600">
+                      14
+                    </text>
+                    <circle cx="140" cy="48" r="22" fill="#161B26" />
+                    <text x="140" y="52" textAnchor="middle" fontSize="12" fill="#FFFFFF" fontWeight="600">
+                      Core
+                    </text>
+                    <circle cx="224" cy="26" r="15" fill="#EDFBF3" stroke="#1EB36E" strokeWidth="2" />
+                    <text x="224" y="30" textAnchor="middle" fontSize="12" fill="#0F7E4A" fontWeight="600">
+                      18
+                    </text>
+                    <circle cx="224" cy="70" r="15" fill="#ECF8FC" stroke="#248FAD" strokeWidth="2" />
+                    <text x="224" y="74" textAnchor="middle" fontSize="12" fill="#14667D" fontWeight="600">
+                      20
+                    </text>
+                  </svg>
+                </div>
+              </div>
+
+              <div className="md:border-l md:border-[#B6E2EF]/70 md:pl-7">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] mb-4">
+                  <span className="material-symbols-outlined text-[18px] text-[#161B26]">
+                    {projectsCap.icon}
+                  </span>
+                  <span>{projectsCap.badge}</span>
+                </div>
+                <h3 className="font-editorial text-2xl font-semibold text-[#161B26] mb-2.5">
+                  {projectsCap.title}
+                </h3>
+                <p className="text-[15px] text-[#4A5468] leading-[1.65] mb-5">
+                  {projectsCap.description}
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-3.5 py-1.5 rounded-full bg-[#FDF1F5] text-[#931338] text-[13px] font-semibold">
+                    #baselines
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-full bg-[#FEF9E7] text-[#925305] text-[13px] font-semibold">
+                    Key Ref
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-full bg-[#EDFBF3] text-[#0A5C36] text-[13px] font-semibold">
+                    BibTeX &amp; RIS
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                href={citationCap.route}
+                className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#248FAD] hover:bg-[#14667D] text-white text-[14px] font-semibold transition-colors"
+              >
+                <span>Open Citation Map</span>
+                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+              </Link>
+              <Link
+                href={projectsCap.route}
+                className="btn-prism-ghost inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-[14px]"
+              >
+                <span>Open Projects</span>
+                <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+              </Link>
             </div>
           </div>
         </div>

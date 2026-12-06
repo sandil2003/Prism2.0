@@ -16,38 +16,40 @@ const defaultLinks: FooterLink[] = [
   { label: "Story", href: "#story" },
   { label: "Capabilities", href: "#capabilities" },
   { label: "Workflow", href: "#workflow" },
-  { label: "Log In", href: "/login" },
+  { label: "Sign In", href: "/login" },
   { label: "Get Started", href: "/signup" },
 ];
 
 export default function Footer({ className = "", links = defaultLinks }: FooterProps) {
   return (
-    <footer
-      className={`bg-white border-t border-[#E5E7EB] py-6 px-6 md:px-12 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#646873] mt-auto font-sans ${className}`}
-    >
-      <div className="flex items-center gap-2">
-        <div className="h-4 w-4 relative flex items-center justify-center">
+    <footer className={`bg-[#FAF9F6] mt-auto font-sans ${className}`}>
+      <div className="h-[2px] w-full prism-hairline opacity-75" />
+      <div className="max-w-7xl mx-auto py-10 px-6 sm:px-10 lg:px-14 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="flex items-center gap-3">
           <Image
             src="/logo.svg"
             alt="Prism Logo"
-            width={16}
-            height={16}
+            width={22}
+            height={22}
             className="object-contain"
           />
+          <span className="font-editorial text-lg font-semibold text-[#161B26]">Prism</span>
+          <span className="text-[14px] text-[#6E788C] ml-2">
+            © 2026 Prism Research
+          </span>
         </div>
-        <span className="text-[#646873]">© 2026 Prism Research.</span>
-      </div>
 
-      <div className="flex flex-wrap justify-center items-center gap-6 font-medium text-[#646873]">
-        {links.map((link) => (
-          <Link
-            key={link.label}
-            href={link.href}
-            className="hover:text-[#171717] transition-colors"
-          >
-            {link.label}
-          </Link>
-        ))}
+        <div className="flex flex-wrap justify-center items-center gap-7 text-[14px] font-medium text-[#4A5468]">
+          {links.map((link) => (
+            <Link
+              key={link.label}
+              href={link.href}
+              className="hover:text-[#161B26] transition-colors py-1"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </footer>
   );

@@ -1,24 +1,39 @@
+import json
+import os
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.future import select
 
 import pymupdf as fitz
 
 from app.agents.comprehension.comprehension_agent import ComprehensionAgent
+from app.agents.orchestrator.orchestrator_agent import OrchestratorAgent
+from app.agents.validator.validation_agent import ValidationAgent
+from app.core.cache import ICacheService, get_cache_service
 from app.core.config import settings
-from app.database.models.models import AnalysisResult, Paper
+from app.core.logging import logger
+from app.database.models.models import AnalysisJob, AnalysisResult, Figure, Paper
 from app.domain.value_objects import BackgroundProfileVO, ImagePayload, ParsedDocument, ParsedSection
-from app.repositories.analysis_result_repository import IAnalysisResultRepository
-from app.repositories.paper_repository import IPaperRepository
+from app.repositories.analysis_result_repository import (
+    IAnalysisResultRepository,
+    SqlAlchemyAnalysisResultRepository,
+)
+from app.repositories.job_repository import IJobRepository
+from app.repositories.paper_repository import IPaperRepository, SqlAlchemyPaperRepository
 from app.schemas.schemas import (
+    AnalysisJobResponse,
     ComprehensionDocument,
     FigureResponse,
     FullAnalysisResultResponse,
     MathVisualOutput,
+    RegenerationResponse,
     RelatedWorksGapsOutput,
     SectionOverviewOutput,
     ValidationResult,
 )
+from app.services.storage.file_storage_service import IFileStorageService, LocalDiskFileStorageService
 
 
 class IAnalysisResultsService(ABC):
@@ -31,6 +46,15 @@ class IAnalysisResultsService(ABC):
         user_id: Optional[str] = None,
         profile_hash: Optional[str] = None,
     ) -> Optional[FullAnalysisResultResponse]:
+        pass
+
+    @abstractmethod
+    async def enqueue_regeneration_for_profile(
+        self,
+        paper_id: str,
+        user_id: str,
+        profile: BackgroundProfileVO,
+    ) -> Optional[RegenerationResponse]:
         pass
 
     @abstractmethod
@@ -55,17 +79,95 @@ class IAnalysisResultsService(ABC):
 
 
 class AnalysisResultsService(IAnalysisResultsService):
-    """Concrete implementation of IAnalysisResultsService with profile-hash caching and export."""
+    """
+    Concrete implementation of IAnalysisResultsService with:
+    - Profile-hash caching
+    - Non-blocking async multimodal regeneration backed by AnalysisJob + SSE progress
+    - Reloaded persisted key figures, deterministic Python validation, and AgentRun telemetry
+    """
+
+    _MIME_BY_EXT = {
+        ".webp": "image/webp",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+    }
 
     def __init__(
         self,
         results_repo: IAnalysisResultRepository,
         paper_repo: IPaperRepository,
+        job_repo: Optional[IJobRepository] = None,
+        storage_service: Optional[IFileStorageService] = None,
+        cache: Optional[ICacheService] = None,
         comprehension_agent: Optional[ComprehensionAgent] = None,
+        validator: Optional[ValidationAgent] = None,
     ) -> None:
         self._results_repo = results_repo
         self._paper_repo = paper_repo
+        self._job_repo = job_repo
+        self._storage = storage_service or LocalDiskFileStorageService()
+        self._cache = cache or get_cache_service()
         self._comprehension_agent = comprehension_agent
+        self._validator = validator
+
+    @classmethod
+    async def load_llm_figures(
+        cls,
+        figures: List[Figure],
+        storage: IFileStorageService,
+    ) -> List[ImagePayload]:
+        """Reload persisted sent_to_llm=True figures from storage as multimodal ImagePayloads."""
+        payloads: List[ImagePayload] = []
+        for idx, fig in enumerate(figures):
+            if not fig.sent_to_llm or not fig.image_path:
+                continue
+            try:
+                raw_bytes = await storage.read_file(fig.image_path)
+                ext = os.path.splitext(fig.image_path)[1].lower()
+                mime = cls._MIME_BY_EXT.get(ext, "image/webp")
+                payloads.append(
+                    ImagePayload(
+                        figure_id=fig.figure_number or f"fig_{idx + 1}",
+                        caption=fig.caption or f"Figure from page {fig.page_number or 1}",
+                        mime_type=mime,
+                        data_bytes=raw_bytes,
+                        width_px=fig.width_px or 0,
+                        height_px=fig.height_px or 0,
+                    )
+                )
+            except Exception as exc:
+                logger.warning(f"Skipping unreadable persisted figure '{fig.image_path}': {exc}")
+        return payloads
+
+    @staticmethod
+    def _reconstruct_parsed_doc(paper: Paper, sections: list) -> ParsedDocument:
+        parsed_sections = [
+            ParsedSection(
+                section_number=s.section_number,
+                title=s.title,
+                start_page=s.start_page,
+                end_page=s.end_page,
+                content=s.raw_content,
+                level=s.level,
+            )
+            for s in sections
+        ]
+        markdown_parts = [f"# {paper.title}"]
+        if paper.abstract:
+            markdown_parts.append(f"## Abstract\n{paper.abstract}")
+        for s in parsed_sections:
+            markdown_parts.append(f"## {s.title}\n{s.content}")
+        markdown = "\n\n".join(markdown_parts)
+        return ParsedDocument(
+            title=paper.title,
+            authors=paper.authors or [],
+            abstract=paper.abstract or "",
+            page_count=paper.page_count or 1,
+            sections=parsed_sections,
+            raw_text="\n\n".join(s.content for s in parsed_sections) or (paper.abstract or paper.title),
+            markdown=markdown,
+        )
 
     async def _assemble_response(
         self,
@@ -176,12 +278,186 @@ class AnalysisResultsService(IAnalysisResultsService):
 
         return await self._assemble_response(paper, paper_id, result, profile_mismatch=profile_mismatch)
 
+    async def enqueue_regeneration_for_profile(
+        self,
+        paper_id: str,
+        user_id: str,
+        profile: BackgroundProfileVO,
+    ) -> Optional[RegenerationResponse]:
+        """
+        Check (paper_id, profile_hash) cache first; if absent, enqueue an async AnalysisJob
+        so HTTP requests return 202 Accepted immediately without gateway timeouts.
+        """
+        paper = await self._paper_repo.get_user_paper(paper_id, user_id)
+        if not paper:
+            return None
+
+        target_hash = profile.profile_hash()
+        cached = await self._results_repo.get_by_paper_and_profile(paper_id, target_hash)
+        if cached:
+            assembled = await self._assemble_response(paper, paper_id, cached, profile_mismatch=False)
+            return RegenerationResponse(
+                status="CACHED",
+                paper_id=paper_id,
+                profile_hash=target_hash,
+                result=assembled,
+            )
+
+        if self._job_repo is None:
+            raise RuntimeError("Job repository is required for async profile regeneration.")
+
+        job = AnalysisJob(
+            paper_id=paper_id,
+            status="QUEUED",
+            current_step="Queued profile comprehension regeneration...",
+            progress_percentage=10.0,
+        )
+        await self._job_repo.add(job)
+        return RegenerationResponse(
+            status="QUEUED",
+            paper_id=paper_id,
+            profile_hash=target_hash,
+            job_id=job.id,
+            job=AnalysisJobResponse(
+                id=job.id,
+                paper_id=job.paper_id,
+                status=job.status,
+                current_step=job.current_step,
+                progress_percentage=job.progress_percentage,
+                started_at=job.started_at or datetime.utcnow(),
+            ),
+        )
+
+    @classmethod
+    async def execute_regeneration_job(
+        cls,
+        job_id: str,
+        paper_id: str,
+        profile: BackgroundProfileVO,
+        session_maker: async_sessionmaker[AsyncSession],
+        cache: Optional[ICacheService] = None,
+        storage_service: Optional[IFileStorageService] = None,
+        comprehension_agent: Optional[ComprehensionAgent] = None,
+        validator: Optional[ValidationAgent] = None,
+    ) -> None:
+        """
+        Async background worker executing multimodal, validated, AgentRun-logged comprehension
+        regeneration in an isolated database session with live SSE progress events.
+        """
+        active_cache = cache or get_cache_service()
+        active_storage = storage_service or LocalDiskFileStorageService()
+
+        async with session_maker() as bg_session:
+            job = (
+                await bg_session.execute(select(AnalysisJob).where(AnalysisJob.id == job_id))
+            ).scalar_one_or_none()
+            paper = (
+                await bg_session.execute(select(Paper).where(Paper.id == paper_id))
+            ).scalar_one_or_none()
+
+            if not job or not paper:
+                logger.error(f"Regeneration job {job_id} or paper {paper_id} not found.")
+                return
+
+            async def update_status(status_label: str, step: str, progress: float) -> None:
+                job.status = status_label
+                job.current_step = step
+                job.progress_percentage = progress
+                await bg_session.commit()
+                await active_cache.publish(
+                    f"job:{job.id}",
+                    json.dumps({
+                        "job_id": job.id,
+                        "status": status_label,
+                        "current_step": step,
+                        "progress_percentage": progress,
+                    }),
+                )
+
+            try:
+                paper_repo = SqlAlchemyPaperRepository(bg_session)
+                results_repo = SqlAlchemyAnalysisResultRepository(bg_session)
+
+                sections = await paper_repo.get_sections_by_paper_id(paper_id)
+                parsed_doc = cls._reconstruct_parsed_doc(paper, sections)
+
+                # Reload persisted sent_to_llm=True figures so regeneration stays multimodal
+                figures_raw = list(await results_repo.get_figures_by_paper_id(paper_id))
+                loaded_images = await cls.load_llm_figures(figures_raw, active_storage)
+
+                orchestrator = OrchestratorAgent(
+                    db=bg_session,
+                    comprehension_agent=comprehension_agent,
+                    validator=validator,
+                )
+                phase1 = await orchestrator.run_phase1_comprehension(
+                    paper_id=paper_id,
+                    doc=parsed_doc,
+                    job_id=job.id,
+                    update_progress_callback=update_status,
+                    profile=profile,
+                    images=loaded_images,
+                    thinking_mode=settings.LLM_THINKING_MODE,
+                )
+
+                baseline = await results_repo.get_by_paper_id(paper_id)
+                new_result = AnalysisResult(
+                    paper_id=paper_id,
+                    profile_hash=phase1["profile_hash"],
+                    profile_snapshot=phase1["profile_snapshot"],
+                    section_count=phase1["section_count"],
+                    thinking_mode=phase1["thinking_mode"],
+                    model_used=phase1["model_used"],
+                    comprehension_document=phase1["comprehension_document"],
+                    section_overview=phase1["section_overview"],
+                    math_visuals=(baseline.math_visuals if baseline else {}),
+                    related_research=(baseline.related_research if baseline else {}),
+                    validation_status=phase1["validation_status"],
+                )
+                bg_session.add(new_result)
+
+                job.status = "COMPLETED"
+                job.current_step = "Comprehension document regenerated!"
+                job.progress_percentage = 100.0
+                job.completed_at = datetime.utcnow()
+                await bg_session.commit()
+
+                await active_cache.publish(
+                    f"job:{job.id}",
+                    json.dumps({
+                        "job_id": job.id,
+                        "status": "COMPLETED",
+                        "current_step": job.current_step,
+                        "progress_percentage": 100.0,
+                    }),
+                )
+                logger.info(
+                    f"Completed async multimodal regeneration for Paper {paper_id} "
+                    f"(profile={profile.profile_hash()}, figures={len(loaded_images)})"
+                )
+            except Exception as exc:
+                logger.error(f"Regeneration job {job_id} failed for Paper {paper_id}: {exc}", exc_info=True)
+                job.status = "FAILED"
+                job.error_message = str(exc)
+                job.completed_at = datetime.utcnow()
+                await bg_session.commit()
+                await active_cache.publish(
+                    f"job:{job.id}",
+                    json.dumps({
+                        "job_id": job.id,
+                        "status": "FAILED",
+                        "current_step": "Failed",
+                        "error_message": str(exc),
+                    }),
+                )
+
     async def regenerate_for_profile(
         self,
         paper_id: str,
         user_id: str,
         profile: BackgroundProfileVO,
     ) -> Optional[FullAnalysisResultResponse]:
+        """Direct multimodal + validated regeneration helper (reloads figures & logs AgentRun)."""
         paper = await self._paper_repo.get_user_paper(paper_id, user_id)
         if not paper:
             return None
@@ -192,47 +468,42 @@ class AnalysisResultsService(IAnalysisResultsService):
             return await self._assemble_response(paper, paper_id, cached, profile_mismatch=False)
 
         sections = await self._paper_repo.get_sections_by_paper_id(paper_id)
-        parsed_doc = ParsedDocument(
-            title=paper.title,
-            authors=paper.authors or [],
-            abstract=paper.abstract or "",
-            page_count=paper.page_count or 1,
-            sections=[
-                ParsedSection(
-                    section_number=s.section_number,
-                    title=s.title,
-                    start_page=s.start_page,
-                    end_page=s.end_page,
-                    content=s.raw_content,
-                    level=s.level,
-                )
-                for s in sections
-            ],
-            raw_text="\n\n".join(s.raw_content for s in sections) or (paper.abstract or paper.title),
-        )
+        parsed_doc = self._reconstruct_parsed_doc(paper, sections)
 
-        agent = self._comprehension_agent or ComprehensionAgent()
-        comp_doc = await agent.synthesize(
+        figures_raw = (
+            list(await self._results_repo.get_figures_by_paper_id(paper_id))
+            if hasattr(self._results_repo, "get_figures_by_paper_id")
+            else []
+        )
+        loaded_images = await self.load_llm_figures(figures_raw, self._storage)
+
+        db_session = getattr(self._results_repo, "_session", None)
+        orchestrator = OrchestratorAgent(
+            db=db_session,
+            comprehension_agent=self._comprehension_agent,
+            validator=self._validator,
+        )
+        phase1 = await orchestrator.run_phase1_comprehension(
+            paper_id=paper_id,
             doc=parsed_doc,
             profile=profile,
-            images=[],
+            images=loaded_images,
             thinking_mode=settings.LLM_THINKING_MODE,
-            paper_id=paper_id,
         )
 
         baseline = await self._results_repo.get_by_paper_id(paper_id)
         new_result = AnalysisResult(
             paper_id=paper_id,
-            profile_hash=target_hash,
-            profile_snapshot=profile.to_snapshot(),
-            section_count=len(comp_doc.sections),
-            thinking_mode=settings.LLM_THINKING_MODE,
-            model_used=getattr(agent.llm, "model_name", settings.LLM_MODEL),
-            comprehension_document=comp_doc.model_dump(),
-            section_overview=(baseline.section_overview if baseline else {}),
+            profile_hash=phase1["profile_hash"],
+            profile_snapshot=phase1["profile_snapshot"],
+            section_count=phase1["section_count"],
+            thinking_mode=phase1["thinking_mode"],
+            model_used=phase1["model_used"],
+            comprehension_document=phase1["comprehension_document"],
+            section_overview=phase1["section_overview"],
             math_visuals=(baseline.math_visuals if baseline else {}),
             related_research=(baseline.related_research if baseline else {}),
-            validation_status={"passed": True, "confidence": 0.95, "issues": [], "suggested_corrections": []},
+            validation_status=phase1["validation_status"],
         )
         await self._results_repo.add(new_result)
         return await self._assemble_response(paper, paper_id, new_result, profile_mismatch=False)
@@ -275,9 +546,8 @@ class AnalysisResultsService(IAnalysisResultsService):
             if not clean_line:
                 y += 8
                 continue
-            # Wrap long lines cleanly across page width
             rect = fitz.Rect(45, y, 550, 790)
-            consumed = page.insert_textbox(rect, clean_line, fontsize=fontsize, fontname="helv")
+            page.insert_textbox(rect, clean_line, fontsize=fontsize, fontname="helv")
             lines_est = max(1, (len(clean_line) // 85) + 1)
             y += max(16, lines_est * (fontsize + 4))
         return doc.tobytes()

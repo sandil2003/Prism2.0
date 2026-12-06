@@ -1,77 +1,171 @@
 @import "tailwindcss";
 
 @theme {
-  /* Uploaded Learn-ing Design System Tokens */
-  --color-brand: #F05A28;
-  --color-brand-hover: #D94B1C;
-  --color-peach: #FFF1EB;
-  --color-violet: #7B3FF2;
-  --color-azure: #2585F4;
-  --color-gold: #F5BE2E;
+  /* Authentic Prism Refractive Facet Tokens */
+  --color-ruby: #BF1E4B;
+  --color-ruby-bright: #E03B68;
+  --color-ruby-deep: #931338;
+  --color-ruby-soft: #FDF1F5;
 
+  --color-gold: #D89617;
+  --color-gold-bright: #F6BE32;
+  --color-gold-deep: #B26707;
+  --color-gold-soft: #FEF9E7;
+
+  --color-emerald: #1EB36E;
+  --color-emerald-bright: #3DD68C;
+  --color-emerald-deep: #0F7E4A;
+  --color-emerald-soft: #EDFBF3;
+
+  --color-cerulean: #248FAD;
+  --color-cerulean-bright: #38B6D8;
+  --color-cerulean-deep: #14667D;
+  --color-cerulean-soft: #ECF8FC;
+
+  --color-obsidian: #161B26;
+  --color-alabaster: #FAF9F6;
   --color-surface: #FFFFFF;
-  --color-canvas: #F7F8FA;
-  --color-border: #E5E7EB;
-  --color-ink: #171717;
-  --color-slate: #646873;
-  --color-silver: #9CA3AF;
+  --color-stone: #E8E6DF;
+  --color-ink: #161B26;
+  --color-slate: #4A5468;
+  --color-silver: #6E788C;
 
   /* Compatibility semantic aliases */
-  --color-primary: #F05A28;
+  --color-primary: #161B26;
   --color-on-primary: #FFFFFF;
-  --color-background: #F7F8FA;
-  --color-on-surface: #171717;
-  --color-on-background: #171717;
-  --color-on-surface-variant: #646873;
-  --color-outline: #E5E7EB;
-  --color-outline-variant: #E5E7EB;
+  --color-background: #FAF9F6;
+  --color-on-surface: #161B26;
+  --color-on-background: #161B26;
+  --color-on-surface-variant: #4A5468;
+  --color-outline: #E8E6DF;
+  --color-outline-variant: #E8E6DF;
   --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #F7F8FA;
-  --color-surface-container: #F7F8FA;
-  --color-error: #DC2626;
+  --color-surface-container-low: #FAF9F6;
+  --color-surface-container: #F4F3EF;
+  --color-error: #BF1E4B;
 
-  --font-display: var(--font-jakarta), system-ui, sans-serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-jakarta), system-ui, sans-serif;
+  /* Editorial & UI Font Stacks */
+  --font-editorial: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-fraunces), var(--font-jakarta), Georgia, serif;
+  --font-sans: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
   --font-mono: var(--font-jetbrains), monospace;
-  --font-body-md: var(--font-inter), system-ui, sans-serif;
+  --font-body-md: var(--font-jakarta), system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    background-color: var(--color-canvas);
+    background-color: var(--color-alabaster);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
   }
 
   h1, h2, h3, h4 {
-    font-family: var(--font-display);
+    font-family: var(--font-editorial);
     color: var(--color-ink);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 }
 
-.bg-dot-grid {
-  background-color: #F7F8FA;
-  background-image: radial-gradient(#E5E7EB 1.25px, transparent 1.25px);
-  background-size: 22px 22px;
+/* Signature 4-Facet Spectrum Hairline */
+.prism-hairline {
+  background: linear-gradient(90deg, #E03B68 0%, #F6BE32 34%, #2CC47D 67%, #38B6D8 100%);
 }
 
+/* Subtle Spectral Text Gradient for Expressive Headlines */
+.prism-text-gradient {
+  background: linear-gradient(105deg, #BF1E4B 0%, #D89617 36%, #1EB36E 70%, #248FAD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Luminous Daylight Refraction Wash */
+.prism-caustic-bg {
+  background-color: #FAF9F6;
+  background-image:
+    radial-gradient(62% 52% at 14% 12%, rgba(224, 59, 104, 0.09) 0%, transparent 72%),
+    radial-gradient(54% 48% at 86% 18%, rgba(246, 190, 50, 0.11) 0%, transparent 70%),
+    radial-gradient(58% 52% at 76% 84%, rgba(56, 182, 216, 0.10) 0%, transparent 72%),
+    radial-gradient(52% 48% at 22% 82%, rgba(61, 214, 140, 0.09) 0%, transparent 72%);
+}
+
+/* Frosted Alabaster Surface */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(232, 230, 223, 0.92);
+  box-shadow: 0 20px 50px -26px rgba(22, 27, 38, 0.12);
+}
+
+/* Primary Obsidian Pill with Spectral Aura */
+.btn-prism,
 .btn-primary {
-  background-color: #F05A28;
+  position: relative;
+  background-color: #161B26;
   color: #FFFFFF;
   border-radius: 9999px;
   font-weight: 600;
-  box-shadow: 0 6px 20px -4px rgba(240, 90, 40, 0.45);
-  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  box-shadow:
+    0 12px 28px -10px rgba(22, 27, 38, 0.42),
+    0 8px 22px -8px rgba(191, 30, 75, 0.25),
+    0 8px 22px -8px rgba(36, 143, 173, 0.22);
+  transition:
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease;
 }
 
+.btn-prism:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
-  background-color: #D94B1C;
-  box-shadow: 0 8px 24px -4px rgba(240, 90, 40, 0.55);
+  background-color: #242C3D;
+  transform: translateY(-1px);
+  box-shadow:
+    0 16px 34px -10px rgba(22, 27, 38, 0.48),
+    0 10px 26px -8px rgba(224, 59, 104, 0.32),
+    0 10px 26px -8px rgba(56, 182, 216, 0.30);
 }
 
+.btn-prism:disabled,
 .btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Ghost Pill */
+.btn-prism-ghost {
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #161B26;
+  border: 1px solid #E8E6DF;
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.btn-prism-ghost:hover:not(:disabled) {
+  background-color: #FFFFFF;
+  border-color: #CFCBC0;
+  transform: translateY(-1px);
+}
+
+@keyframes prismDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.03);
+  }
+}
+
+.animate-prism-drift {
+  animation: prismDrift 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-prism-drift {
+    animation: none;
+  }
 }

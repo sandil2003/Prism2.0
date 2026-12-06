@@ -5,35 +5,61 @@ import Link from "next/link";
 
 export default function FinalCTA() {
   return (
-    <section className="py-20 px-6 md:px-12 bg-white border-t border-[#E5E7EB]">
-      <div className="max-w-4xl mx-auto bg-[#FFF1EB]/60 border border-[#F05A28]/20 rounded-3xl p-10 md:p-14 text-center">
-        <p className="font-mono text-xs font-semibold tracking-wider uppercase text-[#F05A28] mb-3">
-          Start Reading Smarter
-        </p>
+    <section className="py-20 md:py-28 px-6 sm:px-10 lg:px-16 bg-[#FAF9F6]">
+      <div className="max-w-7xl mx-auto relative overflow-hidden rounded-[36px] bg-[#161B26] text-white py-20 md:py-28 px-8 md:px-16 text-center shadow-2xl">
+        {/* Soft Internal Prism Caustics */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-16 w-96 h-96 rounded-full blur-3xl opacity-35"
+          style={{ background: "radial-gradient(circle, #E03B68 0%, transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 right-12 w-80 h-80 rounded-full blur-3xl opacity-30"
+          style={{ background: "radial-gradient(circle, #F6BE32 0%, transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 w-96 h-96 rounded-full blur-3xl opacity-30"
+          style={{ background: "radial-gradient(circle, #3DD68C 0%, transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 -right-12 w-96 h-96 rounded-full blur-3xl opacity-35"
+          style={{ background: "radial-gradient(circle, #38B6D8 0%, transparent 70%)" }}
+        />
 
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#171717] tracking-tight leading-tight mb-4">
-          Turn dense research papers into connected understanding.
-        </h2>
+        <div className="relative z-10 max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-[13px] font-semibold text-white/90 mb-7">
+            <span className="w-2 h-2 rounded-full bg-[#3DD68C]" />
+            <span>Your Research Workspace Awaits</span>
+          </div>
 
-        <p className="text-base text-[#646873] max-w-xl mx-auto leading-relaxed mb-8">
-          Calibrate your reading profile, organize your manual Paper Bank, and distill every paper into a clear 4–5 section guide.
-        </p>
+          <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[54px] font-semibold text-white tracking-[-0.025em] leading-[1.1] mb-6">
+            Turn dense literature into{" "}
+            <span className="italic font-normal text-[#F6BE32]">connected understanding.</span>
+          </h2>
 
-        <div className="flex flex-wrap items-center justify-center gap-3.5">
-          <Link
-            href="/signup"
-            className="btn-primary text-sm px-7 py-3 inline-flex items-center gap-2"
-          >
-            <span>Get Started</span>
-            <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
-          </Link>
+          <p className="text-lg text-white/75 max-w-xl mx-auto leading-[1.7] mb-10">
+            Calibrate your reading profile, curate your manual Paper Bank, and unfold every paper into clear comprehension, math intuition, and citations.
+          </p>
 
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center bg-white hover:bg-[#F7F8FA] text-[#171717] border border-[#E5E7EB] text-sm font-semibold px-6 py-3 rounded-full transition-colors"
-          >
-            Sign In
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link
+              href="/signup"
+              className="min-h-[52px] px-8 py-3.5 rounded-full bg-white text-[#161B26] hover:bg-[#FAF9F6] text-[15px] font-semibold inline-flex items-center gap-2.5 shadow-xl transition-transform hover:-translate-y-0.5"
+            >
+              <span>Create Free Account</span>
+              <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+            </Link>
+
+            <Link
+              href="/login"
+              className="min-h-[52px] px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/18 text-white border border-white/20 text-[15px] font-semibold inline-flex items-center justify-center transition-colors"
+            >
+              Sign In
+            </Link>
+          </div>
         </div>
       </div>
     </section>

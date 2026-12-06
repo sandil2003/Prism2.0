@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { bankApi, projectApi, type FolderTreeResponse, type ResearchProject } from "@/lib/api";
 import { useAuth } from "@/lib/context/AuthContext";
 import { usePaperContext } from "@/lib/context/PaperContext";
+import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 import UploadPaperModal from "@/components/ui/UploadPaperModal";
 
 export default function DashboardOverview() {
@@ -22,155 +23,216 @@ export default function DashboardOverview() {
     projectApi.list().then(setProjects).catch(() => null);
   }, [papers.length]);
 
+  const kpis = [
+    {
+      label: "Papers in Bank",
+      value: papers.length,
+      href: "/bank",
+      action: "Open Bank",
+      facet: prismSpectrum.getFacet("ruby"),
+    },
+    {
+      label: "Topic Folders",
+      value: tree.topics.length,
+      href: "/bank",
+      action: "Organize",
+      facet: prismSpectrum.getFacet("gold"),
+    },
+    {
+      label: "Research Projects",
+      value: projects.length,
+      href: "/projects",
+      action: "Manage",
+      facet: prismSpectrum.getFacet("emerald"),
+    },
+    {
+      label: "Reading Profile",
+      value: profile?.academic_level || "Default",
+      href: "/settings",
+      action: "Calibrate",
+      facet: prismSpectrum.getFacet("cerulean"),
+      isText: true,
+    },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-10 py-8 md:py-10 font-sans">
-      {/* Hero Banner */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 md:p-8 mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div>
-          <p className="text-xs font-mono text-[#646873] mb-2">
-            Docling + Multimodal Engine
-            {profile ? ` · ${profile.academic_level} · ${profile.math_comfort_level}` : ""}
-          </p>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] mb-1.5">
+    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-10">
+      {/* Editorial Hero Greeting with Soft Prism Caustic Wash */}
+      <div className="relative overflow-hidden rounded-[32px] p-8 md:p-10 bg-white border border-[#E8E6DF] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-12 w-80 h-80 rounded-full blur-3xl opacity-35"
+          style={{ background: "radial-gradient(circle, #F6BE32 0%, transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 w-80 h-80 rounded-full blur-3xl opacity-25"
+          style={{ background: "radial-gradient(circle, #38B6D8 0%, transparent 70%)" }}
+        />
+
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] font-medium text-[#4A5468] mb-4">
+            <span className="w-2 h-2 rounded-full bg-[#1EB36E]" />
+            <span>
+              {profile
+                ? `${profile.academic_level} · ${profile.math_comfort_level} Math`
+                : "Personalized Research Studio"}
+            </span>
+          </div>
+
+          <h1 className="font-editorial text-3xl md:text-[42px] font-semibold text-[#161B26] leading-[1.12] mb-3">
             Welcome back, {user?.name || "Researcher"}
           </h1>
-          <p className="text-sm text-[#646873] max-w-2xl">
-            Upload a paper to distill it into a crisp 4–5 section comprehension document, organize it in your manual Paper Bank, and cite across Research Projects.
+          <p className="text-[16px] text-[#4A5468] max-w-2xl leading-[1.65]">
+            Upload a paper to unfold it into a clear 4–5 section comprehension guide, organize it inside your Paper Bank, and link references across projects.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="relative z-10 flex flex-wrap items-center gap-3.5 shrink-0">
           <Link
             href="/bank"
-            className="px-5 py-2.5 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#171717] hover:bg-[#F7F8FA]"
+            className="btn-prism-ghost min-h-[46px] px-6 py-2.5 text-[14px] inline-flex items-center"
           >
             Browse Paper Bank
           </Link>
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="btn-primary px-6 py-2.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
           >
             <span>Upload Paper</span>
-            <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
+            <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E7EB]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-1.5">Papers in Bank</p>
-          <div className="flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-[#171717]">{papers.length}</span>
-            <Link href="/bank" className="text-xs font-medium text-[#646873] hover:text-[#F05A28]">
-              View
-            </Link>
+      {/* Four Facet-Crowned KPI Folios */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {kpis.map((item) => (
+          <div
+            key={item.label}
+            className="relative overflow-hidden bg-white p-6 md:p-7 rounded-3xl border border-[#E8E6DF] flex flex-col justify-between gap-4 transition-transform hover:-translate-y-0.5"
+          >
+            <div
+              className="absolute top-0 inset-x-0 h-[4px]"
+              style={{ background: item.facet.gradient }}
+            />
+            <p className="text-[13px] font-semibold text-[#4A5468] pt-1">{item.label}</p>
+            <div className="flex items-baseline justify-between gap-3">
+              <span
+                className={`font-editorial font-semibold text-[#161B26] ${
+                  item.isText ? "text-2xl" : "text-4xl"
+                }`}
+              >
+                {item.value}
+              </span>
+              <Link
+                href={item.href}
+                className="text-[13px] font-semibold hover:underline"
+                style={{ color: item.facet.base }}
+              >
+                {item.action} →
+              </Link>
+            </div>
           </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E7EB]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-1.5">Topic Folders</p>
-          <div className="flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-[#171717]">{tree.topics.length}</span>
-            <Link href="/bank" className="text-xs font-medium text-[#646873] hover:text-[#F05A28]">
-              Open Bank
-            </Link>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E7EB]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-1.5">Research Projects</p>
-          <div className="flex items-baseline justify-between">
-            <span className="text-3xl font-bold text-[#171717]">{projects.length}</span>
-            <Link href="/projects" className="text-xs font-medium text-[#646873] hover:text-[#F05A28]">
-              Manage
-            </Link>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E7EB]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-1.5">Active Profile</p>
-          <div className="flex items-baseline justify-between">
-            <span className="text-lg font-mono font-bold text-[#171717]">
-              {profile?.academic_level || "Default"}
-            </span>
-            <Link href="/settings" className="text-xs font-medium text-[#646873] hover:text-[#F05A28]">
-              Calibrate
-            </Link>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Recent Papers */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-[#171717]">Recent Research Papers</h2>
-          <Link href="/bank" className="text-xs font-semibold text-[#646873] hover:text-[#171717]">
+      {/* Recent Research Papers */}
+      <div className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-9">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
+              Recent Research Papers
+            </h2>
+            <p className="text-[14px] text-[#4A5468] mt-0.5">
+              Continue reading or jump straight into equations.
+            </p>
+          </div>
+          <Link
+            href="/bank"
+            className="min-h-[40px] px-4 py-2 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] hover:bg-[#FDF1F5] hover:border-[#F3C4D3] transition-colors inline-flex items-center"
+          >
             View all in Paper Bank →
           </Link>
         </div>
 
         {isLoading ? (
-          <p className="text-sm text-[#646873] py-8 text-center">Loading papers...</p>
+          <p className="text-[15px] text-[#4A5468] py-10 text-center">Loading papers...</p>
         ) : papers.length === 0 ? (
-          <div className="py-10 text-center bg-[#F7F8FA] rounded-xl border border-dashed border-[#E5E7EB]">
-            <p className="text-sm font-semibold text-[#171717] mb-1">Your Paper Bank is empty</p>
-            <p className="text-xs text-[#646873] mb-4">Upload your first PDF or import from arXiv / DOI.</p>
+          <div className="py-14 px-6 text-center bg-[#FAF9F6] rounded-3xl border border-dashed border-[#E8E6DF]">
+            <p className="font-editorial text-xl font-semibold text-[#161B26] mb-2">
+              Your Paper Bank is waiting
+            </p>
+            <p className="text-[15px] text-[#4A5468] mb-6 max-w-md mx-auto">
+              Upload your first PDF or import directly from arXiv or DOI to begin.
+            </p>
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="btn-primary px-5 py-2 text-xs cursor-pointer"
+              className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer"
             >
               Upload First Paper
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {papers.slice(0, 6).map((paper) => (
-              <div
-                key={paper.id}
-                className="p-4 rounded-xl border border-[#E5E7EB] hover:border-[#F05A28]/40 transition-all flex flex-col justify-between bg-[#F7F8FA]/40"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-mono text-[#9CA3AF]">
-                      {paper.publication_year || "PDF"} · {paper.page_count}p
-                    </span>
-                    <span className="text-[11px] font-mono text-[#646873]">
-                      {paper.status || "READY"}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-[#171717] line-clamp-2 mb-1">{paper.title}</h3>
-                  <p className="text-xs text-[#646873] truncate mb-4">
-                    {paper.authors?.join(", ") || "Unknown Authors"}
-                  </p>
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {papers.slice(0, 6).map((paper, idx) => {
+              const facet = prismSpectrum.getFacetByIndex(idx);
+              return (
+                <div
+                  key={paper.id}
+                  className="p-6 rounded-3xl border border-[#E8E6DF] bg-[#FAF9F6]/65 hover:bg-white transition-all flex flex-col justify-between gap-5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <span
+                        className="px-3 py-1 rounded-full text-[13px] font-mono font-medium"
+                        style={{
+                          backgroundColor: facet.softWash,
+                          color: facet.textOnSoft,
+                        }}
+                      >
+                        {paper.publication_year || "PDF"} · {paper.page_count}p
+                      </span>
+                      <span className="text-[13px] font-medium text-[#4A5468]">
+                        {paper.status || "READY"}
+                      </span>
+                    </div>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-[#E5E7EB]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectPaper(paper.id);
-                      router.push("/summary");
-                    }}
-                    className="flex-1 py-1.5 rounded-full bg-[#171717] hover:bg-[#F05A28] text-white text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Open 4–5 Section Doc
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectPaper(paper.id);
-                      router.push("/intuition");
-                    }}
-                    className="px-3.5 py-1.5 rounded-full bg-white border border-[#E5E7EB] text-xs font-medium text-[#646873] hover:text-[#171717] cursor-pointer"
-                  >
-                    Math
-                  </button>
+                    <h3 className="font-editorial text-xl font-semibold text-[#161B26] line-clamp-2 leading-snug mb-2">
+                      {paper.title}
+                    </h3>
+                    <p className="text-[14px] text-[#4A5468] truncate">
+                      {paper.authors?.join(", ") || "Unknown Authors"}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-[#E8E6DF]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectPaper(paper.id);
+                        router.push("/summary");
+                      }}
+                      className="flex-1 min-h-[42px] px-4 py-2 rounded-full bg-[#161B26] hover:bg-[#BF1E4B] text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Open 4–5 Section Doc
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectPaper(paper.id);
+                        router.push("/intuition");
+                      }}
+                      className="min-h-[42px] px-4 py-2 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36] hover:bg-[#DCF7E8] transition-colors cursor-pointer"
+                    >
+                      Math Intuition
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

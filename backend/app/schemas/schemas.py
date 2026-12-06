@@ -1,4 +1,4 @@
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 
@@ -239,6 +239,17 @@ class FullAnalysisResultResponse(BaseModel):
     related_research: RelatedWorksGapsOutput
     validation_status: ValidationResult
     created_at: datetime
+
+
+class RegenerationResponse(BaseModel):
+    """Response for profile-aware comprehension regeneration (instant cache hit or async job)."""
+
+    status: Literal["CACHED", "QUEUED"]
+    paper_id: str
+    profile_hash: str
+    job_id: Optional[str] = None
+    job: Optional[AnalysisJobResponse] = None
+    result: Optional[FullAnalysisResultResponse] = None
 
 
 # --- Auth & User Schemas ---

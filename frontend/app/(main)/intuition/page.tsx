@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePaperContext } from "@/lib/context/PaperContext";
 import { fetchAnalysisResults, FullAnalysisResult, EquationAnalysis } from "@/lib/api";
+import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 import EmptyPaperState from "@/components/ui/EmptyPaperState";
 import MathFormula from "@/components/ui/MathFormula";
 
@@ -15,7 +16,11 @@ export default function IntuitionPage() {
   const [hoveredVar, setHoveredVar] = useState<string | null>(null);
 
   const [scaleFactor, setScaleFactor] = useState(8);
-  const [hoveredCell, setHoveredCell] = useState<{ query: string; key: string; weight: number } | null>(null);
+  const [hoveredCell, setHoveredCell] = useState<{
+    query: string;
+    key: string;
+    weight: number;
+  } | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -61,17 +66,37 @@ export default function IntuitionPage() {
       equation_id: "eq_1",
       equation_number: "Eq. 1",
       latex: "\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V",
-      meaning: "Computes self-attention as a scaled dot-product compatibility weighted combination of value vectors.",
+      meaning:
+        "Computes self-attention as a scaled dot-product compatibility weighted combination of value vectors.",
       variables: [
-        { symbol: "Q", meaning: "Query Matrix (n × d_k)", role_or_impact: "Represents what current tokens look for across the sequence." },
-        { symbol: "K", meaning: "Key Matrix (m × d_k)", role_or_impact: "Represents features other tokens advertise." },
-        { symbol: "V", meaning: "Value Matrix (m × d_v)", role_or_impact: "Contains the semantic vectors aggregated into the output." },
-        { symbol: "d_k", meaning: "Key dimensionality", role_or_impact: "Square-root scaling keeps dot-product variance controlled." },
+        {
+          symbol: "Q",
+          meaning: "Query Matrix (n × d_k)",
+          role_or_impact: "Represents what current tokens look for across the sequence.",
+        },
+        {
+          symbol: "K",
+          meaning: "Key Matrix (m × d_k)",
+          role_or_impact: "Represents features other tokens advertise.",
+        },
+        {
+          symbol: "V",
+          meaning: "Value Matrix (m × d_v)",
+          role_or_impact: "Contains the semantic vectors aggregated into the output.",
+        },
+        {
+          symbol: "d_k",
+          meaning: "Key dimensionality",
+          role_or_impact: "Square-root scaling keeps dot-product variance controlled.",
+        },
       ],
-      what_it_calculates: "Computes parallel associative lookups across every token pair simultaneously.",
+      what_it_calculates:
+        "Computes parallel associative lookups across every token pair simultaneously.",
       why_used: "Replaces sequential recurrences with direct constant-path routing.",
-      mathematical_intuition: "Matches queries against keys like an associative database and averages values by similarity.",
-      parameter_effects: "Dividing by √d_k prevents softmax saturation when dimensionality is large.",
+      mathematical_intuition:
+        "Matches queries against keys like an associative database and averages values by similarity.",
+      parameter_effects:
+        "Dividing by √d_k prevents softmax saturation when dimensionality is large.",
       methodology_connection: "Core layer behind both encoder and decoder self-attention.",
     },
   ];
@@ -85,62 +110,81 @@ export default function IntuitionPage() {
     cross: { street: 0.52, animal: 0.30, The: 0.18 },
   };
 
+  const getHeatmapStyle = (val: number) => {
+    if (val >= 0.5) {
+      return { backgroundColor: "#BF1E4B", color: "#FFFFFF", fontWeight: 700 };
+    }
+    if (val >= 0.4) {
+      return { backgroundColor: "#D89617", color: "#FFFFFF", fontWeight: 700 };
+    }
+    if (val >= 0.25) {
+      return { backgroundColor: "#1EB36E", color: "#FFFFFF", fontWeight: 600 };
+    }
+    if (val >= 0.12) {
+      return { backgroundColor: "#ECF8FC", color: "#14667D", fontWeight: 600 };
+    }
+    return { backgroundColor: "#FAF9F6", color: "#4A5468", fontWeight: 500 };
+  };
+
   return (
-    <div className="max-w-6xl mx-auto px-6 md:px-10 py-8 md:py-10 font-sans">
-      <header className="mb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-2 text-xs font-mono text-[#646873]">
-            <span>{selectedPaper.venue || "Research Paper"}</span>
-            <span>·</span>
-            <span>{selectedPaper.publication_year || "Paper"}</span>
+    <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-8">
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
+            <span className="w-2 h-2 rounded-full bg-[#1EB36E]" />
+            <span>
+              Emerald Facet · {selectedPaper.venue || "Research Paper"} ·{" "}
+              {selectedPaper.publication_year || "Paper"}
+            </span>
           </div>
 
           <Link
             href="/summary"
-            className="text-xs font-semibold text-[#646873] hover:text-[#171717] bg-white border border-[#E5E7EB] px-3.5 py-1.5 rounded-full transition-colors inline-flex items-center gap-1"
+            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
           >
-            <span className="material-symbols-outlined text-[15px]">arrow_back</span>
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
             <span>Back to Comprehension Doc</span>
           </Link>
         </div>
 
-        <h1 className="font-display text-2xl md:text-3xl font-bold text-[#171717] tracking-tight mb-2">
+        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
           Mathematical Intuition
         </h1>
-        <p className="text-sm text-[#646873] max-w-3xl leading-relaxed">
-          Equation walkthroughs and symbol breakdowns for <strong className="text-[#171717] font-semibold">{selectedPaper.title}</strong>.
+        <p className="text-[15px] text-[#4A5468] max-w-3xl leading-relaxed">
+          Equation walkthroughs and symbol breakdowns for{" "}
+          <strong className="text-[#161B26] font-semibold">{selectedPaper.title}</strong>.
         </p>
       </header>
 
       {mathData?.overall_mathematical_intuition && (
-        <div className="bg-white border border-[#E5E7EB] border-l-2 border-l-[#F05A28] rounded-2xl p-5 mb-8">
-          <h3 className="text-[11px] font-bold text-[#F05A28] uppercase tracking-wider mb-1">
+        <div className="bg-gradient-to-br from-[#EDFBF3] to-[#FFFFFF] border border-[#B6EBD0] rounded-[28px] p-6 md:p-7">
+          <h3 className="text-[13px] font-semibold text-[#0A5C36] mb-2">
             Core Mathematical Overview
           </h3>
-          <p className="text-sm text-[#171717] leading-relaxed">
+          <p className="text-[15px] text-[#161B26] leading-[1.7]">
             {mathData.overall_mathematical_intuition}
           </p>
         </div>
       )}
 
       {loading ? (
-        <div className="h-64 bg-white border border-[#E5E7EB] rounded-2xl animate-pulse" />
+        <div className="h-64 bg-white border border-[#E8E6DF] rounded-[28px] animate-pulse" />
       ) : (
         <div className="space-y-8">
           {/* Equation Deep Dive */}
-          <section className="bg-white border border-[#E5E7EB] rounded-2xl p-6 md:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-[#E5E7EB]">
+          <section className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-9">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 pb-5 border-b border-[#E8E6DF]">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#171717]">
+                <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
                   Equation Deep Dive
                 </h2>
-                <p className="text-xs text-[#646873]">
+                <p className="text-[14px] text-[#4A5468] mt-0.5">
                   Inspect symbol roles, derivations, and parameter effects.
                 </p>
               </div>
 
               {equations.length > 1 && (
-                <div className="flex items-center gap-1 bg-[#F7F8FA] border border-[#E5E7EB] p-1 rounded-full">
+                <div className="flex flex-wrap items-center gap-1.5 bg-[#FAF9F6] border border-[#E8E6DF] p-1.5 rounded-full">
                   {equations.map((eq, idx) => (
                     <button
                       key={idx}
@@ -149,10 +193,10 @@ export default function IntuitionPage() {
                         setActiveEqIndex(idx);
                         setHoveredVar(null);
                       }}
-                      className={`text-xs font-medium px-3.5 py-1 rounded-full transition-colors cursor-pointer ${
+                      className={`min-h-[38px] text-[13px] font-semibold px-4 py-1.5 rounded-full transition-colors cursor-pointer ${
                         activeEqIndex === idx
-                          ? "bg-[#F05A28] text-white font-semibold"
-                          : "text-[#646873] hover:text-[#171717]"
+                          ? "bg-[#0F7E4A] text-white"
+                          : "text-[#4A5468] hover:text-[#161B26]"
                       }`}
                     >
                       {eq.equation_number || `Eq. ${idx + 1}`}
@@ -162,49 +206,55 @@ export default function IntuitionPage() {
               )}
             </div>
 
-            <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-6 text-center mb-6 overflow-x-auto">
-              <div className="text-xl md:text-2xl text-[#171717] inline-block py-2 px-4">
+            <div className="bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl p-7 text-center mb-7 overflow-x-auto">
+              <div className="text-xl md:text-2xl text-[#161B26] inline-block py-2 px-4">
                 <MathFormula math={currentEquation.latex} block={true} />
               </div>
-              <p className="text-xs text-[#646873] font-mono mt-3">
+              <p className="text-[14px] text-[#4A5468] mt-3 max-w-2xl mx-auto">
                 {currentEquation.meaning}
               </p>
             </div>
 
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-[#9CA3AF] uppercase tracking-wider">
-                  Key Variables
-                </h3>
-                <span className="text-[11px] text-[#9CA3AF] font-mono">
+            <div className="mb-7">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[14px] font-semibold text-[#161B26]">Key Variables</h3>
+                <span className="text-[13px] text-[#6E788C] font-mono">
                   {currentEquation.variables?.length || 0} symbols
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {currentEquation.variables?.map((v, idx) => {
                   const isHovered = hoveredVar === v.symbol;
+                  const facet = prismSpectrum.getFacetByIndex(idx);
                   return (
                     <div
                       key={idx}
                       onMouseEnter={() => setHoveredVar(v.symbol)}
                       onMouseLeave={() => setHoveredVar(null)}
                       onClick={() => setHoveredVar(v.symbol)}
-                      className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                        isHovered
-                          ? "bg-[#FFF1EB]/60 border-[#F05A28]/40"
-                          : "bg-white border-[#E5E7EB] hover:border-[#9CA3AF]"
-                      }`}
+                      className="p-5 rounded-2xl border transition-all cursor-pointer"
+                      style={{
+                        backgroundColor: isHovered ? facet.softWash : "#FFFFFF",
+                        borderColor: isHovered ? facet.borderTint : "#E8E6DF",
+                      }}
                     >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-mono text-sm font-bold text-[#171717] bg-[#F7F8FA] px-2 py-0.5 rounded border border-[#E5E7EB]">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <span
+                          className="font-mono text-[15px] font-bold px-2.5 py-1 rounded-xl border"
+                          style={{
+                            backgroundColor: facet.softWash,
+                            borderColor: facet.borderTint,
+                            color: facet.textOnSoft,
+                          }}
+                        >
                           {v.symbol}
                         </span>
                       </div>
-                      <h5 className="text-xs font-semibold text-[#171717] mb-1 line-clamp-1">
+                      <h5 className="text-[14px] font-semibold text-[#161B26] mb-1">
                         {v.meaning}
                       </h5>
-                      <p className="text-[11px] text-[#646873] leading-snug">
+                      <p className="text-[13px] text-[#4A5468] leading-relaxed">
                         {v.role_or_impact}
                       </p>
                     </div>
@@ -213,78 +263,79 @@ export default function IntuitionPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[#E5E7EB]">
-              <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB]">
-                <h4 className="text-xs font-bold text-[#171717] uppercase tracking-wider mb-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5 border-t border-[#E8E6DF]">
+              <div className="p-5 rounded-2xl bg-[#EDFBF3]/70 border border-[#B6EBD0]">
+                <h4 className="text-[13px] font-semibold text-[#0A5C36] mb-2">
                   Plain-English Intuition
                 </h4>
-                <p className="text-sm text-[#646873] leading-relaxed">
+                <p className="text-[15px] text-[#161B26] leading-[1.68]">
                   {currentEquation.mathematical_intuition}
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB]">
-                <h4 className="text-xs font-bold text-[#171717] uppercase tracking-wider mb-1.5">
+              <div className="p-5 rounded-2xl bg-[#ECF8FC]/70 border border-[#B6E2EF]">
+                <h4 className="text-[13px] font-semibold text-[#14667D] mb-2">
                   What It Computes
                 </h4>
-                <p className="text-sm text-[#646873] leading-relaxed mb-2">
+                <p className="text-[15px] text-[#161B26] leading-[1.68] mb-2.5">
                   {currentEquation.what_it_calculates}
                 </p>
-                <p className="text-xs text-[#9CA3AF] leading-relaxed">
-                  <strong className="text-[#646873]">Parameters:</strong> {currentEquation.parameter_effects}
+                <p className="text-[13px] text-[#4A5468] leading-relaxed">
+                  <strong className="text-[#161B26]">Parameters:</strong>{" "}
+                  {currentEquation.parameter_effects}
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Interactive Models */}
+          {/* Interactive Spectral Models */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between">
+            <div className="lg:col-span-7 bg-white border border-[#E8E6DF] rounded-[28px] p-7 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E5E7EB]">
-                  <h3 className="font-display text-base font-bold text-[#171717]">
-                    Attention Weight Matrix
+                <div className="flex items-center justify-between mb-4 pb-4 border-b border-[#E8E6DF]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+                    Spectral Attention Weight Matrix
                   </h3>
-                  <span className="text-[11px] text-[#9CA3AF] font-mono">Hover cell to inspect</span>
+                  <span className="text-[13px] text-[#6E788C]">Hover cell to inspect</span>
                 </div>
 
-                <p className="text-xs text-[#646873] leading-relaxed mb-4">
-                  Query-Key affinities after softmax: <strong className="text-[#171717] font-mono">&quot;it&quot;</strong> routes 64% of its attention weight to <strong className="text-[#F05A28] font-mono">&quot;animal&quot;</strong>.
+                <p className="text-[14px] text-[#4A5468] leading-relaxed mb-5">
+                  Query-Key affinities after softmax:{" "}
+                  <strong className="text-[#161B26] font-mono">&quot;it&quot;</strong> routes 64%
+                  of its attention weight to{" "}
+                  <strong className="text-[#BF1E4B] font-mono">&quot;animal&quot;</strong>.
                 </p>
 
                 <div className="overflow-x-auto pb-2">
-                  <div className="min-w-[400px]">
-                    <div className="grid grid-cols-6 gap-1 text-center text-xs font-mono mb-2 text-[#646873]">
-                      <div className="text-left font-bold text-[#171717]">Q \ K</div>
+                  <div className="min-w-[420px]">
+                    <div className="grid grid-cols-6 gap-1.5 text-center text-[13px] font-mono mb-2.5 text-[#4A5468]">
+                      <div className="text-left font-bold text-[#161B26]">Q \ K</div>
                       <div>The</div>
-                      <div className="font-bold text-[#F05A28]">animal</div>
+                      <div className="font-bold text-[#BF1E4B]">animal</div>
                       <div>street</div>
                       <div>tired</div>
                       <div>cross</div>
                     </div>
 
                     {["it", "animal", "tired", "cross"].map((qToken) => (
-                      <div key={qToken} className="grid grid-cols-6 gap-1 mb-1 items-center font-mono text-xs">
-                        <div className="font-bold text-left text-[#171717] truncate pr-1">
+                      <div
+                        key={qToken}
+                        className="grid grid-cols-6 gap-1.5 mb-1.5 items-center font-mono text-[13px]"
+                      >
+                        <div className="font-bold text-left text-[#161B26] truncate pr-1">
                           {qToken}
                         </div>
                         {["The", "animal", "street", "tired", "cross"].map((kToken) => {
                           const val = attentionMatrix[qToken]?.[kToken] || 0.05;
-                          const isHigh = val > 0.4;
-                          const isMed = val > 0.15 && !isHigh;
-
                           return (
                             <div
                               key={kToken}
-                              onMouseEnter={() => setHoveredCell({ query: qToken, key: kToken, weight: val })}
+                              onMouseEnter={() =>
+                                setHoveredCell({ query: qToken, key: kToken, weight: val })
+                              }
                               onMouseLeave={() => setHoveredCell(null)}
-                              className={`h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
-                                isHigh
-                                  ? "bg-[#F05A28] text-white font-bold"
-                                  : isMed
-                                  ? "bg-[#FFF1EB] text-[#F05A28] font-semibold"
-                                  : "bg-[#F7F8FA] text-[#646873] hover:bg-[#E5E7EB]/60"
-                              }`}
+                              style={getHeatmapStyle(val)}
+                              className="h-10 rounded-xl flex items-center justify-center cursor-pointer transition-transform hover:scale-[1.03]"
                             >
                               {(val * 100).toFixed(0)}%
                             </div>
@@ -296,61 +347,85 @@ export default function IntuitionPage() {
                 </div>
               </div>
 
-              <div className="mt-4 p-3 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs text-[#646873]">
+              <div className="mt-5 p-4 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#4A5468]">
                 {hoveredCell ? (
                   <span>
-                    <strong className="text-[#171717]">&quot;{hoveredCell.query}&quot;</strong> →{" "}
-                    <strong className="text-[#171717]">&quot;{hoveredCell.key}&quot;</strong>:{" "}
-                    <span className="font-mono font-bold text-[#F05A28]">
+                    <strong className="text-[#161B26]">&quot;{hoveredCell.query}&quot;</strong> →{" "}
+                    <strong className="text-[#161B26]">&quot;{hoveredCell.key}&quot;</strong>:{" "}
+                    <span className="font-mono font-bold text-[#BF1E4B]">
                       {(hoveredCell.weight * 100).toFixed(1)}%
                     </span>
                   </span>
                 ) : (
-                  <span>Hover over any cell to view attention weight.</span>
+                  <span>Hover over any cell to inspect its attention weight.</span>
                 )}
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between">
+            <div className="lg:col-span-5 bg-white border border-[#E8E6DF] rounded-[28px] p-7 flex flex-col justify-between">
               <div>
-                <div className="mb-4 pb-3 border-b border-[#E5E7EB]">
-                  <h3 className="font-display text-base font-bold text-[#171717]">
+                <div className="mb-4 pb-4 border-b border-[#E8E6DF]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
                     Softmax Scaling Factor
                   </h3>
                 </div>
 
-                <p className="text-xs text-[#646873] leading-relaxed mb-4">
-                  Scaling dot products by <strong className="font-mono text-[#171717]">√d_k</strong> keeps inputs inside the active gradient zone.
+                <p className="text-[14px] text-[#4A5468] leading-relaxed mb-5">
+                  Scaling dot products by{" "}
+                  <strong className="font-mono text-[#161B26]">√d_k</strong> keeps inputs inside
+                  the bright active gradient zone.
                 </p>
 
-                <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-4 mb-4 flex flex-col items-center">
-                  <svg viewBox="0 0 280 140" className="w-full h-32">
-                    <line x1="20" y1="120" x2="260" y2="120" stroke="#E5E7EB" strokeWidth="1.5" />
-                    <line x1="140" y1="10" x2="140" y2="120" stroke="#E5E7EB" strokeWidth="1" strokeDasharray="3,3" />
+                <div className="bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl p-5 mb-5 flex flex-col items-center">
+                  <svg viewBox="0 0 280 150" className="w-full h-36">
+                    <defs>
+                      <linearGradient id="emeraldCurve" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#248FAD" />
+                        <stop offset="50%" stopColor="#1EB36E" />
+                        <stop offset="100%" stopColor="#F6BE32" />
+                      </linearGradient>
+                    </defs>
+                    <line x1="20" y1="120" x2="260" y2="120" stroke="#E8E6DF" strokeWidth="1.5" />
+                    <line
+                      x1="140"
+                      y1="10"
+                      x2="140"
+                      y2="120"
+                      stroke="#CFCBC0"
+                      strokeWidth="1"
+                      strokeDasharray="4,4"
+                    />
                     <path
                       d="M 20,118 Q 80,115 110,80 T 140,25 T 170,80 T 260,118"
                       fill="none"
-                      stroke="#171717"
-                      strokeWidth="2.5"
+                      stroke="url(#emeraldCurve)"
+                      strokeWidth="3"
                     />
                     <circle
                       cx={140 + (12 - scaleFactor) * 8}
                       cy={scaleFactor >= 8 ? 28 : 110}
-                      r="6"
-                      fill={scaleFactor >= 8 ? "#F05A28" : "#646873"}
+                      r="7"
+                      fill={scaleFactor >= 8 ? "#1EB36E" : "#BF1E4B"}
                       stroke="#FFFFFF"
-                      strokeWidth="2"
+                      strokeWidth="2.5"
                     />
-                    <text x="140" y="135" textAnchor="middle" fontSize="9" fill="#9CA3AF" fontFamily="monospace">
+                    <text
+                      x="140"
+                      y="140"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="#4A5468"
+                      fontFamily="monospace"
+                    >
                       x = 0 (Mean Dot Product)
                     </text>
                   </svg>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold text-[#171717]">Scaling (√d_k):</span>
-                    <span className="font-mono font-bold text-[#171717] bg-[#F7F8FA] border border-[#E5E7EB] px-2 py-0.5 rounded">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center text-[14px]">
+                    <span className="font-semibold text-[#161B26]">Scaling (√d_k):</span>
+                    <span className="font-mono font-bold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-3 py-1 rounded-full">
                       {scaleFactor}
                     </span>
                   </div>
@@ -360,12 +435,12 @@ export default function IntuitionPage() {
                     max="16"
                     value={scaleFactor}
                     onChange={(e) => setScaleFactor(Number(e.target.value))}
-                    className="w-full h-1.5 bg-[#E5E7EB] rounded-lg appearance-none cursor-pointer accent-[#F05A28]"
+                    className="w-full h-2 bg-[#E8E6DF] rounded-lg appearance-none cursor-pointer accent-[#1EB36E]"
                   />
                 </div>
               </div>
 
-              <div className="mt-4 text-xs text-[#646873] border-t border-[#E5E7EB] pt-3">
+              <div className="mt-5 text-[14px] text-[#4A5468] border-t border-[#E8E6DF] pt-4 leading-relaxed">
                 {scaleFactor === 8
                   ? "Optimal scaling: keeps variance near 1.0 and prevents gradient saturation."
                   : scaleFactor < 8

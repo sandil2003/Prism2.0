@@ -286,6 +286,14 @@ export interface AnalysisJob {
   completed_at?: string | null;
 }
 
+export interface RegenerationResponse {
+  status: "CACHED" | "QUEUED";
+  paper_id: string;
+  profile_hash: string;
+  job_id?: string | null;
+  job?: AnalysisJob | null;
+  result?: FullAnalysisResult | null;
+}
 export interface DuplicatePaperDetail {
   message: string;
   existing_paper_id: string;

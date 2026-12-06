@@ -29,7 +29,11 @@ export default function PaperBankPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; impact: FolderDeleteImpact } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+    impact: FolderDeleteImpact;
+  } | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const loadTree = useCallback(async () => {
@@ -80,7 +84,9 @@ export default function PaperBankPage() {
     return () => clearTimeout(timer);
   }, [loadPapers]);
 
-  const activeTopic: TopicFolderTreeItem | undefined = tree.topics.find((t) => t.id === selectedTopicId);
+  const activeTopic: TopicFolderTreeItem | undefined = tree.topics.find(
+    (t) => t.id === selectedTopicId
+  );
   const activeYear = activeTopic?.years.find((y) => y.id === selectedYearId);
 
   const allYearOptions = tree.topics.flatMap((t) =>
@@ -92,7 +98,10 @@ export default function PaperBankPage() {
     if (!newTopicName.trim()) return;
     setErrorMsg(null);
     try {
-      const created = await bankApi.createFolder({ name: newTopicName.trim(), folder_type: "TOPIC" });
+      const created = await bankApi.createFolder({
+        name: newTopicName.trim(),
+        folder_type: "TOPIC",
+      });
       setNewTopicName("");
       await loadTree();
       setSelectedTopicId(created.id);
@@ -118,7 +127,9 @@ export default function PaperBankPage() {
       setSelectedYearId(created.id);
       setViewingUnfiled(false);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Year must be a 4-digit year (1900–2100).");
+      setErrorMsg(
+        err instanceof Error ? err.message : "Year must be a 4-digit year (1900–2100)."
+      );
     }
   };
 
@@ -157,63 +168,79 @@ export default function PaperBankPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-10 py-8 font-sans">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
+      {/* Ruby Facet Header */}
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#171717]">Paper Bank</h1>
-          <p className="text-xs text-[#646873] mt-1">Organize papers in your own Topic → Year folders.</p>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] font-semibold text-[#931338] mb-3">
+            <span className="w-2 h-2 rounded-full bg-[#BF1E4B]" />
+            <span>Ruby Facet · Curated Library</span>
+          </div>
+          <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
+            Paper Bank
+          </h1>
+          <p className="text-[15px] text-[#4A5468] mt-1.5">
+            Arrange every paper cleanly inside your own Topic and Year folders.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setUploadOpen(true)}
-          className="btn-primary px-5 py-2.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          className="btn-prism min-h-[46px] px-6 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[17px]">upload_file</span>
+          <span className="material-symbols-outlined text-[19px]">upload_file</span>
           <span>Upload to Folder</span>
-          <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
+          <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
         </button>
       </div>
 
       {errorMsg && (
-        <div className="mb-5 p-3 rounded-xl bg-[#FFF1EB] border border-[#F05A28]/30 text-xs text-[#171717] flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between">
           <span>{errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg(null)} className="text-[#F05A28] font-bold">✕</button>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="text-[#BF1E4B] font-bold px-2 py-1 cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
         {/* Column 1: Topic Folders + Unfiled */}
-        <div className="lg:col-span-4 bg-white border border-[#E5E7EB] rounded-2xl p-5 flex flex-col">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#9CA3AF] mb-3">
-            1. Topics (Created by You)
+        <div className="lg:col-span-4 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col">
+          <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">
+            Your Topics
           </h2>
 
-          <form onSubmit={handleCreateTopic} className="flex gap-2 mb-4">
+          <form onSubmit={handleCreateTopic} className="flex gap-2.5 mb-5">
             <input
               type="text"
               value={newTopicName}
               onChange={(e) => setNewTopicName(e.target.value)}
               placeholder="e.g. Computer Vision"
-              className="flex-1 px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs focus:bg-white focus:outline-none focus:border-[#F05A28]"
+              className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
             />
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-xl bg-[#171717] text-white text-xs font-semibold hover:bg-[#333333] cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[13px] font-semibold hover:bg-[#BF1E4B] transition-colors cursor-pointer shrink-0"
             >
               + Topic
             </button>
           </form>
 
-          <div className="space-y-1.5 flex-1">
+          <div className="space-y-2 flex-1">
             {tree.topics.map((topic) => {
               const active = !viewingUnfiled && selectedTopicId === topic.id;
               return (
                 <div
                   key={topic.id}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-colors ${
-                    active ? "bg-[#FFF1EB] border-[#F05A28]/30" : "border-transparent hover:bg-[#F7F8FA]"
+                  className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all ${
+                    active
+                      ? "bg-[#FDF1F5] border-[#F3C4D3]"
+                      : "border-transparent hover:bg-[#FAF9F6]"
                   }`}
                 >
                   <button
@@ -223,24 +250,30 @@ export default function PaperBankPage() {
                       setSelectedTopicId(topic.id);
                       setSelectedYearId(topic.years[0]?.id || null);
                     }}
-                    className="flex items-center gap-2 text-left flex-1 cursor-pointer"
+                    className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                   >
-                    <span className={`material-symbols-outlined text-[18px] ${active ? "text-[#F05A28]" : "text-[#646873]"}`}>
+                    <span
+                      className={`material-symbols-outlined text-[20px] shrink-0 ${
+                        active ? "text-[#BF1E4B]" : "text-[#6E788C]"
+                      }`}
+                    >
                       folder
                     </span>
-                    <span className="text-xs font-semibold text-[#171717] truncate">{topic.name}</span>
+                    <span className="text-[14px] font-semibold text-[#161B26] truncate">
+                      {topic.name}
+                    </span>
                   </button>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-mono text-[#646873] bg-[#F7F8FA] px-2 py-0.5 rounded-full">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[13px] font-mono text-[#4A5468] bg-white border border-[#E8E6DF] px-2.5 py-0.5 rounded-full">
                       {topic.paper_count}
                     </span>
                     <button
                       type="button"
                       title="Delete Topic"
                       onClick={() => handleRequestDeleteFolder(topic.id, topic.name)}
-                      className="text-[#9CA3AF] hover:text-[#F05A28] p-0.5 cursor-pointer"
+                      className="text-[#6E788C] hover:text-[#BF1E4B] p-1 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span className="material-symbols-outlined text-[18px]">delete</span>
                     </button>
                   </div>
                 </div>
@@ -250,43 +283,46 @@ export default function PaperBankPage() {
             <button
               type="button"
               onClick={() => setViewingUnfiled(true)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border mt-3 cursor-pointer ${
-                viewingUnfiled ? "bg-[#FFF1EB] border-[#F05A28]/30" : "border-transparent hover:bg-[#F7F8FA]"
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl border mt-4 cursor-pointer transition-colors ${
+                viewingUnfiled
+                  ? "bg-[#FDF1F5] border-[#F3C4D3]"
+                  : "border-[#E8E6DF]/70 bg-[#FAF9F6]/60 hover:bg-[#FAF9F6]"
               }`}
             >
-              <span className="flex items-center gap-2 text-xs font-semibold text-[#171717]">
-                <span className="material-symbols-outlined text-[18px] text-[#F05A28]">inbox</span>
+              <span className="flex items-center gap-3 text-[14px] font-semibold text-[#161B26]">
+                <span className="material-symbols-outlined text-[20px] text-[#BF1E4B]">
+                  inbox
+                </span>
                 <span>Unfiled Papers</span>
               </span>
-              <span className="text-[11px] font-mono text-[#F05A28] bg-white px-2 py-0.5 rounded-full border border-[#E5E7EB]">
+              <span className="text-[13px] font-mono font-semibold text-[#931338] bg-white px-2.5 py-0.5 rounded-full border border-[#F3C4D3]">
                 {tree.unfiled_count}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Column 2 & 3: Year Subfolders + Papers List */}
-        <div className="lg:col-span-8 space-y-5">
+        {/* Column 2: Year Subfolders + Papers List */}
+        <div className="lg:col-span-8 space-y-6">
           {!viewingUnfiled && activeTopic && (
-            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#9CA3AF]">
-                    2. Year Subfolders in {activeTopic.name}
-                  </h2>
-                </div>
-                <form onSubmit={handleCreateYear} className="flex gap-2">
+            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+                <h2 className="font-editorial text-xl font-semibold text-[#161B26]">
+                  Years in {activeTopic.name}
+                </h2>
+
+                <form onSubmit={handleCreateYear} className="flex gap-2.5">
                   <input
                     type="text"
                     value={newYearName}
                     onChange={(e) => setNewYearName(e.target.value)}
                     placeholder="2026"
                     maxLength={4}
-                    className="w-24 px-3 py-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:border-[#F05A28]"
+                    className="w-28 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] font-mono focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-xl bg-[#171717] text-white text-xs font-semibold hover:bg-[#333] cursor-pointer"
+                    className="min-h-[42px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[13px] font-semibold hover:bg-[#BF1E4B] transition-colors cursor-pointer"
                   >
                     + Year
                   </button>
@@ -294,51 +330,61 @@ export default function PaperBankPage() {
               </div>
 
               {activeTopic.years.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   {activeTopic.years.map((yr) => {
                     const active = selectedYearId === yr.id;
                     return (
                       <div
                         key={yr.id}
-                        className={`inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full border text-xs font-semibold transition-all ${
+                        className={`inline-flex items-center gap-2.5 min-h-[40px] pl-4 pr-2.5 py-1.5 rounded-full border text-[14px] font-semibold transition-all ${
                           active
-                            ? "bg-[#F05A28] text-white border-[#F05A28]"
-                            : "bg-[#F7F8FA] text-[#171717] border-[#E5E7EB] hover:border-[#F05A28]/40"
+                            ? "bg-[#BF1E4B] text-white border-[#BF1E4B]"
+                            : "bg-[#FAF9F6] text-[#161B26] border-[#E8E6DF] hover:border-[#F3C4D3]"
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => setSelectedYearId(yr.id)}
-                          className="flex items-center gap-1.5 cursor-pointer"
+                          className="flex items-center gap-2 cursor-pointer"
                         >
                           <span className="font-mono">{yr.name}</span>
-                          <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${active ? "bg-white/20" : "bg-white text-[#646873]"}`}>
+                          <span
+                            className={`text-[13px] px-2 py-0.5 rounded-full ${
+                              active ? "bg-white/20 text-white" : "bg-white text-[#4A5468]"
+                            }`}
+                          >
                             {yr.paper_count}
                           </span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleRequestDeleteFolder(yr.id, `${activeTopic.name} / ${yr.name}`)}
-                          className={`p-0.5 rounded-full cursor-pointer ${active ? "hover:bg-white/20" : "text-[#9CA3AF] hover:text-[#F05A28]"}`}
+                          onClick={() =>
+                            handleRequestDeleteFolder(yr.id, `${activeTopic.name} / ${yr.name}`)
+                          }
+                          className={`p-1 rounded-full cursor-pointer ${
+                            active
+                              ? "hover:bg-white/20 text-white"
+                              : "text-[#6E788C] hover:text-[#BF1E4B]"
+                          }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">close</span>
+                          <span className="material-symbols-outlined text-[16px]">close</span>
                         </button>
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-[#646873]">
-                  No year subfolders yet. Create one (e.g., <code className="font-mono">2026</code>) to organize papers under {activeTopic.name}.
+                <p className="text-[14px] text-[#4A5468]">
+                  No year subfolders yet. Add one (e.g., <code className="font-mono">2026</code>) to file papers under {activeTopic.name}.
                 </p>
               )}
             </div>
           )}
 
-          {/* Papers List Card */}
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-sm font-bold text-[#171717]">
+          {/* Papers List */}
+          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+              <h2 className="font-editorial text-xl font-semibold text-[#161B26]">
                 {viewingUnfiled
                   ? "Unfiled Papers"
                   : activeTopic && activeYear
@@ -350,28 +396,33 @@ export default function PaperBankPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter papers..."
-                className="px-3 py-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs focus:bg-white focus:outline-none focus:border-[#F05A28]"
+                className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
               />
             </div>
 
             {papers.length === 0 ? (
-              <div className="py-12 text-center border border-dashed border-[#E5E7EB] rounded-xl bg-[#F7F8FA]/60">
-                <p className="text-sm font-semibold text-[#171717] mb-1">No papers in this folder yet</p>
-                <p className="text-xs text-[#646873] mb-4">
+              <div className="py-14 px-6 text-center border border-dashed border-[#E8E6DF] rounded-3xl bg-[#FAF9F6]/70">
+                <p className="font-editorial text-xl font-semibold text-[#161B26] mb-1.5">
+                  No papers in this folder yet
+                </p>
+                <p className="text-[14px] text-[#4A5468] mb-6">
                   Upload a PDF directly here or move an existing paper manually.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUploadOpen(true)}
-                  className="btn-primary px-5 py-2 text-xs cursor-pointer"
+                  className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] cursor-pointer"
                 >
                   Upload Paper Here
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-[#E5E7EB]">
+              <div className="divide-y divide-[#E8E6DF]">
                 {papers.map((paper) => (
-                  <div key={paper.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div
+                    key={paper.id}
+                    className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
                     <div className="min-w-0">
                       <button
                         type="button"
@@ -379,16 +430,16 @@ export default function PaperBankPage() {
                           selectPaper(paper.id);
                           router.push("/summary");
                         }}
-                        className="text-sm font-bold text-[#171717] hover:text-[#F05A28] text-left truncate block cursor-pointer"
+                        className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left truncate block cursor-pointer transition-colors"
                       >
                         {paper.title}
                       </button>
-                      <p className="text-xs text-[#646873] mt-0.5 truncate">
+                      <p className="text-[14px] text-[#4A5468] mt-1 truncate">
                         {paper.authors?.join(", ") || "Unknown Authors"} • {paper.page_count} pages
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <select
                         aria-label="Move to folder"
                         value={paper.folder_id || ""}
@@ -397,7 +448,7 @@ export default function PaperBankPage() {
                           await loadTree();
                           await loadPapers();
                         }}
-                        className="px-2.5 py-1.5 bg-[#F7F8FA] border border-[#E5E7EB] rounded-lg text-[11px] text-[#171717]"
+                        className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
                       >
                         <option value="">Unfiled</option>
                         {allYearOptions.map((opt) => (
@@ -413,7 +464,7 @@ export default function PaperBankPage() {
                           selectPaper(paper.id);
                           router.push("/summary");
                         }}
-                        className="px-3 py-1.5 rounded-full bg-[#FFF1EB] text-[#F05A28] text-xs font-semibold hover:bg-[#ffe3d6] cursor-pointer"
+                        className="min-h-[40px] px-4 py-2 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[13px] font-semibold hover:bg-[#FCE2EB] transition-colors cursor-pointer"
                       >
                         Read 4–5 Doc
                       </button>
@@ -426,9 +477,9 @@ export default function PaperBankPage() {
                           await loadTree();
                           await loadPapers();
                         }}
-                        className="p-1.5 text-[#9CA3AF] hover:text-[#F05A28] cursor-pointer"
+                        className="p-2 text-[#6E788C] hover:text-[#BF1E4B] cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                        <span className="material-symbols-outlined text-[20px]">delete</span>
                       </button>
                     </div>
                   </div>

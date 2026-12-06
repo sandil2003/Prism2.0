@@ -4,85 +4,88 @@ import React, { useRef } from "react";
 import InteractiveResearchLogo from "./InteractiveResearchLogo";
 import CharacteristicCard from "./CharacteristicCard";
 import { useScrollProgress } from "./useScrollProgress";
+import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 
 export default function InteractiveLogoStory() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { state, characteristics, activeCharacteristic, jumpToStage } =
     useScrollProgress(containerRef);
 
+  const activeFacet = prismSpectrum.getFacetByIndex(state.activeStageIndex);
+
   return (
     <section
       id="story"
       ref={containerRef}
-      className="relative w-full h-[340vh] bg-[#F7F8FA] border-y border-[#E5E7EB] text-[#171717] select-none"
+      className="relative w-full h-[330vh] bg-[#FAF9F6] text-[#161B26] select-none"
     >
-      {/* Sticky Stage below 64px Navbar */}
-      <div className="sticky top-16 h-[calc(100vh-4rem)] w-full flex flex-col justify-between items-center py-6 px-4 md:px-12 overflow-hidden">
-        {/* Stage Header & Section Scrubber */}
-        <div className="w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 z-20">
-          <span className="font-sans text-xs font-semibold tracking-wider text-[#646873] uppercase">
-            How Prism Works
-          </span>
+      {/* Sticky Prism Refraction Gallery */}
+      <div className="sticky top-[76px] h-[calc(100vh-76px)] w-full flex flex-col justify-center items-center py-8 px-6 sm:px-10 lg:px-16 overflow-hidden">
+        {/* Soft cross-fading ambient facet wash */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none transition-all duration-700"
+          style={{
+            background: `radial-gradient(65% 60% at 28% 50%, ${activeFacet.bright}1E 0%, ${activeFacet.softWash}99 42%, transparent 78%)`,
+          }}
+        />
 
-          {/* Quick Stage Jump Pills */}
-          <div className="flex items-center gap-1 p-1 bg-white rounded-full border border-[#E5E7EB]">
-            {characteristics.map((c, idx) => {
-              const isActive = idx === state.activeStageIndex;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => jumpToStage(idx)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-mono font-semibold transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? "bg-[#F05A28] text-white"
-                      : "text-[#646873] hover:text-[#171717]"
-                  }`}
-                  title={c.title}
-                >
-                  0{idx + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Delicate top spectrum divider */}
+        <div className="absolute top-0 inset-x-0 h-[1px] bg-[#E8E6DF]" />
 
-        {/* Central Stage: Sticky Logo as Visual Anchor + Characteristic Card */}
-        <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 relative z-10 my-auto">
-          <div className="relative flex items-center justify-center shrink-0 w-[200px] sm:w-[270px] md:w-[330px] lg:w-[400px]">
+        <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-16">
+          {/* Left: Sculptural Animated Prism Emblem */}
+          <div className="relative flex flex-col items-center justify-center shrink-0 w-[220px] sm:w-[300px] md:w-[350px] lg:w-[420px]">
             <InteractiveResearchLogo
               transforms={state.transforms}
               activeAnchorPoint={activeCharacteristic.anchorPoint}
               activeAccentHex={activeCharacteristic.accentHex}
               className="w-full aspect-[600/560]"
             />
+
+            {/* Organic Facet Light Dots (no numbers, no percentage HUD) */}
+            <div
+              className="flex items-center gap-3 mt-4 px-4 py-2 rounded-full glass-surface"
+              role="tablist"
+              aria-label="Prism refraction chapters"
+            >
+              {characteristics.map((c, idx) => {
+                const isActive = idx === state.activeStageIndex;
+                const dotFacet = prismSpectrum.getFacetByIndex(idx);
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={c.title}
+                    title={c.title}
+                    onClick={() => jumpToStage(idx)}
+                    className="group p-1.5 cursor-pointer flex items-center gap-2 transition-all"
+                  >
+                    <span
+                      className="block rounded-full transition-all duration-300"
+                      style={{
+                        width: isActive ? "28px" : "10px",
+                        height: "10px",
+                        background: isActive ? dotFacet.gradient : dotFacet.bright,
+                        opacity: isActive ? 1 : 0.45,
+                        boxShadow: isActive ? `0 0 12px ${dotFacet.bright}88` : "none",
+                      }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-start">
+          {/* Right: Open Editorial Narrative */}
+          <div className="w-full lg:w-[54%] flex items-center justify-center lg:justify-start">
             <CharacteristicCard
               characteristic={activeCharacteristic}
               totalStages={characteristics.length}
               isReducedMotion={state.isReducedMotion}
             />
-          </div>
-        </div>
-
-        {/* Bottom Progress Track */}
-        <div className="w-full max-w-6xl mx-auto flex items-center justify-between gap-6 pb-1 z-20">
-          <span className="font-mono text-[11px] text-[#9CA3AF] hidden sm:inline-block">
-            STAGE {state.activeStageIndex + 1} OF {characteristics.length} · {activeCharacteristic.badge}
-          </span>
-
-          <div className="flex-1 max-w-md mx-auto sm:mx-0 h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#F05A28] rounded-full transition-all duration-100 ease-out"
-              style={{ width: `${Math.round(state.progress * 100)}%` }}
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#9CA3AF]">
-            <span>{Math.round(state.progress * 100)}%</span>
-            <span className="material-symbols-outlined text-[14px]">expand_more</span>
           </div>
         </div>
       </div>

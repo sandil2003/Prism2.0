@@ -17,6 +17,7 @@ import type {
   ProjectCollection,
   ProjectPaper,
   ReadingStatus,
+  RegenerationResponse,
   ResearchProject,
   Tag,
   TemplateField,
@@ -226,10 +227,43 @@ export const resultsApi = {
     return apiClient.request<FullAnalysisResult>(`/results/${paperId}`);
   },
 
-  regenerate(paperId: string): Promise<FullAnalysisResult> {
-    return apiClient.request<FullAnalysisResult>(`/results/${paperId}/regenerate`, {
+  async regenerate(
+    paperId: string,
+    onProgress?: (ev: { status: string; current_step: string; progress_percentage: number; error_message?: string }) => void
+  ): Promise<FullAnalysisResult> {
+    const res = await apiClient.request<RegenerationResponse>(`/results/${paperId}/regenerate`, {
       method: "POST",
     });
+    if (res.status === "CACHED" && res.result) {
+      return res.result;
+    }
+    if (res.job_id) {
+      try {
+        await jobApi.streamEvents(res.job_id, (ev) => {
+          onProgress?.(ev);
+          if (ev.status === "FAILED") {
+            throw new Error(ev.error_message || "Profile regeneration failed.");
+          }
+        });
+      } catch {
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          const latest = await jobApi.getStatus(res.job_id).catch(() => null);
+          if (!latest) break;
+          onProgress?.({
+            status: latest.status,
+            current_step: latest.current_step,
+            progress_percentage: latest.progress_percentage,
+            error_message: latest.error_message || undefined,
+          });
+          if (latest.status === "COMPLETED") break;
+          if (latest.status === "FAILED") {
+            throw new Error(latest.error_message || "Profile regeneration failed.");
+          }
+        }
+      }
+    }
+    return this.get(paperId);
   },
 
   exportDocument(paperId: string, format: "md" | "pdf"): Promise<{ blob: Blob; filename: string }> {

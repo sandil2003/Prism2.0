@@ -155,10 +155,23 @@ def test_sha256_dedup_regenerate_cache_and_export(api_ctx):
     assert dup.status_code == 409
     assert dup.json()["detail"]["existing_paper_id"] == paper_id
 
-    # Regenerate comprehension for active user profile & export MD/PDF
+    # Regenerate comprehension asynchronously (202 Accepted on miss -> job completes -> 200 CACHED on repeat)
     regen = client.post(f"/api/v1/results/{paper_id}/regenerate", headers=headers)
-    assert regen.status_code == 200
-    body = regen.json()
+    assert regen.status_code == 202
+    regen_body = regen.json()
+    assert regen_body["status"] == "QUEUED"
+    assert regen_body["job_id"] is not None
+
+    job_res = client.get(f"/api/v1/jobs/{regen_body['job_id']}", headers=headers)
+    assert job_res.status_code == 200
+    assert job_res.json()["status"] == "COMPLETED"
+
+    # Second regenerate call hits (paper_id, profile_hash) cache instantly (200 OK)
+    regen_cached = client.post(f"/api/v1/results/{paper_id}/regenerate", headers=headers)
+    assert regen_cached.status_code == 200
+    cached_body = regen_cached.json()
+    assert cached_body["status"] == "CACHED"
+    body = cached_body["result"]
     assert 4 <= body["section_count"] <= 5
     assert body["comprehension_document"] is not None
     assert body["profile_mismatch"] is False

@@ -1,13 +1,28 @@
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.dependencies import get_current_user, get_profile_service, get_results_service
+from app.api.dependencies import (
+    get_cache,
+    get_current_user,
+    get_db_session,
+    get_file_storage_service,
+    get_profile_service,
+    get_results_service,
+)
+from app.core.cache import ICacheService
 from app.database.models.models import User
-from app.schemas.schemas import FullAnalysisResultResponse
+from app.database.session import build_session_maker_from_session
+from app.schemas.schemas import FullAnalysisResultResponse, RegenerationResponse
 from app.services.profile_service import IProfileService
-from app.services.results_service import IAnalysisResultsService
+from app.services.results_service import AnalysisResultsService, IAnalysisResultsService
+from app.services.storage.file_storage_service import IFileStorageService
 
 router = APIRouter(prefix="/results", tags=["Results"])
+
+
+def _session_maker_from_db(db: AsyncSession) -> async_sessionmaker[AsyncSession]:
+    return build_session_maker_from_session(db)
 
 
 @router.get("/{paper_id}", response_model=FullAnalysisResultResponse)
@@ -30,21 +45,47 @@ async def get_analysis_results(
     return result
 
 
-@router.post("/{paper_id}/regenerate", response_model=FullAnalysisResultResponse)
+@router.post("/{paper_id}/regenerate", response_model=RegenerationResponse)
 async def regenerate_for_active_profile(
     paper_id: str,
+    response: Response,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
+    cache: ICacheService = Depends(get_cache),
+    storage: IFileStorageService = Depends(get_file_storage_service),
     profile_service: IProfileService = Depends(get_profile_service),
     results_service: IAnalysisResultsService = Depends(get_results_service),
 ):
-    """Regenerate (or return cached) 4-5 Section Comprehension Document for the user's active profile."""
+    """
+    Return cached comprehension immediately (200 OK) or enqueue an async multimodal
+    regeneration job (202 Accepted) that streams progress over /api/v1/jobs/{job_id}/events.
+    """
     profile_vo = await profile_service.get_profile_vo(current_user.id)
-    result = await results_service.regenerate_for_profile(
+    regen = await results_service.enqueue_regeneration_for_profile(
         paper_id, user_id=current_user.id, profile=profile_vo
     )
-    if not result:
+    if not regen:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paper not found.")
-    return result
+
+    if regen.status == "CACHED":
+        response.status_code = status.HTTP_200_OK
+        return regen
+
+    # Commit the AnalysisJob row before dispatching the async background worker
+    await db.commit()
+    session_maker = _session_maker_from_db(db)
+    background_tasks.add_task(
+        AnalysisResultsService.execute_regeneration_job,
+        job_id=regen.job_id,
+        paper_id=paper_id,
+        profile=profile_vo,
+        session_maker=session_maker,
+        cache=cache,
+        storage_service=storage,
+    )
+    response.status_code = status.HTTP_202_ACCEPTED
+    return regen
 
 
 @router.get("/{paper_id}/export")

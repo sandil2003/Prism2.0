@@ -22,6 +22,7 @@ class PipelineContext:
     thinking_mode: str = settings.LLM_THINKING_MODE
     chunks: List[Chunk] = field(default_factory=list)
     analysis_results: Dict[str, Any] = field(default_factory=dict)
+    analysis_result_id: Optional[str] = None
     update_progress: Optional[Callable[[str, str, float], Awaitable[None]]] = None
 
     async def report_progress(self, status: str, step: str, progress: float) -> None:

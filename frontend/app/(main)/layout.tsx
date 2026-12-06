@@ -19,10 +19,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   if (isAuthLoading || !isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-[#646873]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#F05A28] animate-ping" />
-          <span>Loading your research workspace...</span>
+      <div className="min-h-screen prism-caustic-bg flex items-center justify-center px-6">
+        <div className="flex flex-col items-center gap-4 text-[15px] text-[#4A5468]">
+          <div className="flex items-center gap-2.5">
+            <span className="w-3 h-3 rounded-full bg-[#E03B68] animate-pulse" />
+            <span className="w-3 h-3 rounded-full bg-[#F6BE32] animate-pulse [animation-delay:150ms]" />
+            <span className="w-3 h-3 rounded-full bg-[#2CC47D] animate-pulse [animation-delay:300ms]" />
+            <span className="w-3 h-3 rounded-full bg-[#38B6D8] animate-pulse [animation-delay:450ms]" />
+          </div>
+          <span className="font-medium">Opening your Prism workspace...</span>
         </div>
       </div>
     );
@@ -30,10 +35,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <PaperProvider>
-      <div className="flex h-screen bg-[#F7F8FA] text-[#171717] font-sans antialiased">
+      <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
         <Navbar />
         <Sidebar />
-        <main className="w-full md:ml-64 pt-16 min-h-screen overflow-y-auto">{children}</main>
+        <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
+          {children}
+        </main>
       </div>
     </PaperProvider>
   );

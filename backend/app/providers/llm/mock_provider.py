@@ -1,8 +1,8 @@
 from typing import List, Optional, Type, TypeVar
 from pydantic import BaseModel
 
-from app.domain.value_objects import ImagePayload
-from app.providers.llm.base import BaseLLMProvider
+from app.domain.value_objects import ImagePayload, TokenUsage
+from app.providers.llm.base import BaseLLMProvider, StructuredResponse
 from app.schemas.schemas import (
     ComprehensionDocument,
     ComprehensionSection,
@@ -298,3 +298,31 @@ class MockLLMProvider(BaseLLMProvider):
             return ValidationResult(passed=True, confidence=0.96, issues=[], suggested_corrections=[])  # type: ignore
 
         return response_model()
+
+    async def generate_structured_with_usage(
+        self,
+        prompt: str,
+        response_model: Type[T],
+        system_prompt: Optional[str] = None,
+        temperature: float = 0.1,
+        images: Optional[List[ImagePayload]] = None,
+        thinking_mode: str = "off",
+    ) -> StructuredResponse[T]:
+        data = await self.generate_structured(
+            prompt=prompt,
+            response_model=response_model,
+            system_prompt=system_prompt,
+            temperature=temperature,
+            images=images,
+            thinking_mode=thinking_mode,
+        )
+        think_tokens = {"off": 0, "low": 128, "medium": 384, "high": 768}.get(thinking_mode.lower(), 0)
+        input_tokens = max(1, len((system_prompt or "").split()) + len(prompt.split())) + len(images or []) * 258
+        output_tokens = max(1, len(data.model_dump_json().split()))
+        usage = TokenUsage(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            thinking_tokens=think_tokens,
+            is_estimated=False,
+        )
+        return StructuredResponse(data=data, usage=usage, model_name=self.model_name)

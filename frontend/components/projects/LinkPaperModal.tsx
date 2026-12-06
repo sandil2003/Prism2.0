@@ -33,32 +33,38 @@ export default function LinkPaperModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 font-sans">
-      <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xl max-w-lg w-full p-6">
-        <div className="flex items-center justify-between mb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
+      <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full p-7">
+        <div className="flex items-start justify-between mb-5">
           <div>
-            <h3 className="text-base font-bold text-[#171717]">Link Paper from Bank</h3>
-            <p className="text-xs text-[#646873]">
-              Reference-based (Zotero model): links papers without duplicating PDFs or analyses.
+            <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+              Link Paper from Bank
+            </h3>
+            <p className="text-[14px] text-[#4A5468] mt-1">
+              Links papers without duplicating PDFs or analyses.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="text-[#9CA3AF] hover:text-[#171717] cursor-pointer">
-            <span className="material-symbols-outlined text-[20px]">close</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[#6E788C] hover:text-[#161B26] p-1 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[22px]">close</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search your Paper Bank..."
-            className="px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs"
+            className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px]"
           />
           <select
             value={collectionId}
             onChange={(e) => setCollectionId(e.target.value)}
-            className="px-3 py-2 bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl text-xs"
+            className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px]"
           >
             <option value="">Project Root (No Sub-collection)</option>
             {collections.map((c) => (
@@ -69,15 +75,17 @@ export default function LinkPaperModal({
           </select>
         </div>
 
-        <div className="max-h-72 overflow-y-auto divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-xl">
+        <div className="max-h-72 overflow-y-auto divide-y divide-[#E8E6DF] border border-[#E8E6DF] rounded-2xl">
           {available.length === 0 ? (
-            <p className="p-6 text-center text-xs text-[#646873]">No unlinked matching papers in your Bank.</p>
+            <p className="p-7 text-center text-[14px] text-[#4A5468]">
+              No unlinked matching papers in your Bank.
+            </p>
           ) : (
             available.map((p) => (
-              <div key={p.id} className="p-3 flex items-center justify-between gap-3">
+              <div key={p.id} className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#171717] truncate">{p.title}</p>
-                  <p className="text-[11px] text-[#9CA3AF] truncate">
+                  <p className="text-[14px] font-semibold text-[#161B26] truncate">{p.title}</p>
+                  <p className="text-[13px] text-[#4A5468] truncate">
                     {p.authors?.join(", ") || "Unknown Authors"}
                   </p>
                 </div>
@@ -92,7 +100,7 @@ export default function LinkPaperModal({
                       setBusyId(null);
                     }
                   }}
-                  className="px-3 py-1 rounded-full bg-[#F05A28] text-white text-xs font-semibold hover:bg-[#D94B1C] shrink-0 cursor-pointer"
+                  className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#248FAD] text-white text-[13px] font-semibold hover:bg-[#14667D] transition-colors shrink-0 cursor-pointer"
                 >
                   {busyId === p.id ? "Linking..." : "+ Link"}
                 </button>

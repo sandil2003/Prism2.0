@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.logging import logger, setup_logging
 from app.database.seed_data import seed_initial_data, seed_note_templates
 from app.database.session import AsyncSessionLocal, Base, engine
+from app.providers.llm.factory import LLMProviderFactory
 
 
 @asynccontextmanager
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI):
         await seed_note_templates(session)
 
     yield
+    await LLMProviderFactory.aclose_all()
     logger.info("Shutting down Prism Backend...")
 
 

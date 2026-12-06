@@ -5,6 +5,7 @@ import Link from "next/link";
 import { resultsApi, triggerBlobDownload, type FullAnalysisResult } from "@/lib/api";
 import { useAuth } from "@/lib/context/AuthContext";
 import { usePaperContext } from "@/lib/context/PaperContext";
+import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 import EmptyPaperState from "@/components/ui/EmptyPaperState";
 import MathMarkdown from "@/components/ui/MathMarkdown";
 import NotesDrawer from "@/components/notes/NotesDrawer";
@@ -71,32 +72,43 @@ export default function ComprehensionReaderPage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-6 md:px-10 py-8 font-sans">
-      {/* Header Card */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 md:p-8 mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#646873] font-mono">
-            <span className="font-semibold text-[#F05A28]">
-              {compDoc ? `${compDoc.sections.length}-Section Comprehension` : "Flagship Comprehension"}
+    <div className="max-w-5xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
+      {/* Editorial Paper Header Folio */}
+      <div className="relative overflow-hidden bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full blur-3xl opacity-30"
+          style={{ background: "radial-gradient(circle, #F6BE32 0%, transparent 70%)" }}
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#4A5468]">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9E7] border border-[#F6DF98] font-semibold text-[#925305]">
+              <span className="w-2 h-2 rounded-full bg-[#D89617]" />
+              <span>
+                {compDoc ? `${compDoc.sections.length}-Section Comprehension` : "Comprehension Reader"}
+              </span>
             </span>
             {profile && (
-              <span>· {profile.academic_level} · {profile.math_comfort_level}</span>
+              <span>
+                {profile.academic_level} · {profile.math_comfort_level}
+              </span>
             )}
             {result?.thinking_mode && result.thinking_mode !== "off" && (
-              <span>· thinking:{result.thinking_mode}</span>
+              <span className="font-mono text-[#6E788C]">thinking:{result.thinking_mode}</span>
             )}
-            <Link href="/settings" className="text-[#646873] hover:text-[#171717] underline ml-1">
+            <Link href="/settings" className="text-[#161B26] font-semibold hover:underline ml-1">
               Calibrate
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setNotesOpen(true)}
-              className="btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+              className="btn-prism min-h-[42px] px-5 py-2 text-[14px] flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px]">edit_note</span>
+              <span className="material-symbols-outlined text-[18px]">edit_note</span>
               <span>Structured Notes</span>
             </button>
 
@@ -108,7 +120,7 @@ export default function ComprehensionReaderPage() {
                     const { blob, filename } = await resultsApi.exportDocument(selectedPaper.id, "md");
                     triggerBlobDownload(blob, filename);
                   }}
-                  className="px-3.5 py-1.5 rounded-full border border-[#E5E7EB] bg-white text-xs font-semibold text-[#171717] hover:bg-[#F7F8FA] cursor-pointer"
+                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
                 >
                   Export .md
                 </button>
@@ -118,7 +130,7 @@ export default function ComprehensionReaderPage() {
                     const { blob, filename } = await resultsApi.exportDocument(selectedPaper.id, "pdf");
                     triggerBlobDownload(blob, filename);
                   }}
-                  className="px-3.5 py-1.5 rounded-full border border-[#E5E7EB] bg-white text-xs font-semibold text-[#171717] hover:bg-[#F7F8FA] cursor-pointer"
+                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
                 >
                   Export .pdf
                 </button>
@@ -127,48 +139,48 @@ export default function ComprehensionReaderPage() {
           </div>
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-bold text-[#171717] leading-tight mb-2">
+        <h1 className="relative z-10 font-editorial text-3xl md:text-[40px] font-semibold text-[#161B26] leading-[1.14] mb-3">
           {selectedPaper.title}
         </h1>
-        <p className="text-xs text-[#646873]">
+        <p className="relative z-10 text-[15px] text-[#4A5468]">
           {selectedPaper.authors?.join(", ") || "Unknown Authors"}
           {selectedPaper.venue ? ` • ${selectedPaper.venue}` : ""}
           {selectedPaper.publication_year ? ` (${selectedPaper.publication_year})` : ""}
         </p>
 
-        {/* Secondary Deep Views Strip */}
-        <div className="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-[#E5E7EB] text-xs">
-          <span className="text-[#9CA3AF] font-medium">Deep Dive:</span>
-          <Link href="/intuition" className="font-medium text-[#646873] hover:text-[#F05A28]">
-            Math Intuition
+        {/* Spectrum Deep Dive Strip */}
+        <div className="relative z-10 flex flex-wrap items-center gap-5 mt-6 pt-5 border-t border-[#E8E6DF] text-[14px]">
+          <span className="text-[#6E788C] font-medium">Continue exploring:</span>
+          <Link href="/intuition" className="font-semibold text-[#0F7E4A] hover:underline">
+            Math Intuition →
           </Link>
-          <Link href="/citation-map" className="font-medium text-[#646873] hover:text-[#F05A28]">
-            Citation Map
+          <Link href="/citation-map" className="font-semibold text-[#14667D] hover:underline">
+            Citation Map →
           </Link>
-          <Link href="/future-work" className="font-medium text-[#646873] hover:text-[#F05A28]">
-            Research Gaps &amp; Future Work
+          <Link href="/future-work" className="font-semibold text-[#BF1E4B] hover:underline">
+            Research Gaps &amp; Future Work →
           </Link>
         </div>
       </div>
 
       {/* Profile Mismatch or Missing Comprehension Banner */}
       {result && (result.profile_mismatch || !compDoc) && (
-        <div className="mb-6 p-4 rounded-2xl bg-[#FFF1EB] border border-[#F05A28]/30 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-[#171717]">
+        <div className="p-5 md:p-6 rounded-3xl bg-[#FEF9E7] border border-[#F6DF98] flex flex-wrap items-center justify-between gap-4">
+          <div className="text-[14px] text-[#161B26]">
             <strong>
               {!compDoc
                 ? "Generate the 4–5 Section Comprehension Document for this paper."
-                : "Your background profile changed since this summary was generated."}
+                : "Your background profile changed since this guide was generated."}
             </strong>
-            <p className="text-[#646873] mt-0.5">
-              Cached by profile hash so switching back never wastes LLM tokens.
+            <p className="text-[#4A5468] mt-1">
+              Cached by profile hash so switching profiles never wastes tokens.
             </p>
           </div>
           <button
             type="button"
             disabled={regenerating}
             onClick={handleRegenerate}
-            className="btn-primary px-5 py-2 text-xs cursor-pointer"
+            className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] cursor-pointer"
           >
             {regenerating ? "Synthesizing..." : "Generate for Active Profile"}
           </button>
@@ -176,137 +188,179 @@ export default function ComprehensionReaderPage() {
       )}
 
       {loading ? (
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-10 text-center text-sm text-[#646873]">
+        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center text-[15px] text-[#4A5468]">
           Loading comprehension document...
         </div>
       ) : !result ? (
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-10 text-center">
-          <p className="text-base font-bold text-[#171717] mb-1">Analysis is still processing or not started</p>
-          <p className="text-xs text-[#646873] mb-5">
+        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center">
+          <p className="font-editorial text-2xl font-semibold text-[#161B26] mb-2">
+            Analysis is still processing or not started
+          </p>
+          <p className="text-[15px] text-[#4A5468] mb-6">
             Click below to synthesize the 4–5 Section Comprehension Document immediately.
           </p>
           <button
             type="button"
             disabled={regenerating}
             onClick={handleRegenerate}
-            className="btn-primary px-6 py-2.5 text-xs cursor-pointer"
+            className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer"
           >
             {regenerating ? "Synthesizing..." : "Synthesize 4–5 Section Document"}
           </button>
         </div>
       ) : compDoc ? (
         <>
-          {/* Executive Takeaway */}
-          <div className="bg-white border border-[#E5E7EB] border-l-2 border-l-[#F05A28] rounded-2xl p-5 mb-6">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#F05A28] mb-1">
+          {/* Luminous Gold Executive Takeaway */}
+          <div className="bg-gradient-to-br from-[#FEF9E7] to-[#FFFFFF] border border-[#F6DF98] rounded-[28px] p-7 md:p-8">
+            <p className="text-[13px] font-semibold text-[#925305] mb-2">
               Executive Takeaway
             </p>
-            <MathMarkdown content={compDoc.executive_takeaway} className="text-[#171717]" />
+            <MathMarkdown content={compDoc.executive_takeaway} className="text-[#161B26]" />
           </div>
 
-          {/* Sticky 4–5 Section Jump Outline */}
-          <div className="sticky top-20 z-20 bg-white/95 backdrop-blur-xs border border-[#E5E7EB] rounded-2xl p-2 mb-6 flex flex-wrap gap-1.5 shadow-2xs">
-            {compDoc.sections.map((sec) => {
+          {/* Sticky Spectral Section Jump Outline */}
+          <div className="sticky top-[88px] z-20 glass-surface rounded-3xl p-2.5 flex flex-wrap gap-2">
+            {compDoc.sections.map((sec, idx) => {
               const active = activeOrder === sec.order;
+              const facet = prismSpectrum.getFacetByIndex(idx);
               return (
                 <a
                   key={sec.order}
                   href={`#comp-section-${sec.order}`}
                   onClick={() => setActiveOrder(sec.order)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                  className="min-h-[38px] px-4 py-2 rounded-full text-[13px] font-semibold transition-all inline-flex items-center gap-2"
+                  style={
                     active
-                      ? "bg-[#F05A28] text-white"
-                      : "bg-[#F7F8FA] text-[#646873] hover:text-[#171717]"
-                  }`}
+                      ? {
+                          background: facet.gradient,
+                          color: "#FFFFFF",
+                        }
+                      : {
+                          backgroundColor: "#FAF9F6",
+                          color: "#4A5468",
+                        }
+                  }
                 >
-                  {sec.order}. {sec.title}
+                  <span>
+                    {sec.order}. {sec.title}
+                  </span>
                 </a>
               );
             })}
           </div>
 
-          {/* The 4–5 Comprehension Sections */}
-          <div className="space-y-5">
-            {compDoc.sections.map((sec) => (
-              <section
-                key={sec.order}
-                id={`comp-section-${sec.order}`}
-                className="bg-white border border-[#E5E7EB] rounded-2xl p-6 md:p-7 scroll-mt-36"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-7 h-7 rounded-full bg-[#FFF1EB] text-[#F05A28] text-xs font-bold flex items-center justify-center">
-                      {sec.order}
-                    </span>
-                    <h2 className="text-lg font-bold text-[#171717]">{sec.title}</h2>
-                  </div>
-
-                  {sec.source_pages?.length > 0 && (
-                    <span className="text-[11px] font-mono text-[#9CA3AF] bg-[#F7F8FA] px-2.5 py-0.5 rounded-full border border-[#E5E7EB]">
-                      pp. {sec.source_pages.join(", ")}
-                    </span>
-                  )}
-                </div>
-
-                <MathMarkdown content={sec.summary} className="mb-4" />
-
-                {sec.key_points?.length > 0 && (
-                  <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-4 mb-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF] mb-2">
-                      Key Takeaways
-                    </p>
-                    <ul className="space-y-1.5">
-                      {sec.key_points.map((pt, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs text-[#171717]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#F05A28] mt-1.5 shrink-0" />
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Referenced Extracted Figures */}
-                {sec.figure_ids?.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                    {sec.figure_ids.map((fid) => {
-                      const fig = figuresById.get(fid);
-                      return (
-                        <div key={fid} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA]">
-                          <p className="text-xs font-bold text-[#2585F4] mb-0.5">{fid}</p>
-                          <p className="text-[11px] text-[#646873]">
-                            {fig?.caption || "Referenced figure extracted from paper"}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {sec.terminology?.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {sec.terminology.map((term, tIdx) => (
-                      <div
-                        key={tIdx}
-                        className="px-3 py-2 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] text-xs max-w-md"
+          {/* The 4–5 Comprehension Sections — Each Illuminated by a Prism Facet */}
+          <div className="space-y-6">
+            {compDoc.sections.map((sec, idx) => {
+              const facet = prismSpectrum.getFacetByIndex(idx);
+              return (
+                <section
+                  key={sec.order}
+                  id={`comp-section-${sec.order}`}
+                  className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 scroll-mt-40"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className="w-9 h-9 rounded-2xl text-[14px] font-bold flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: facet.softWash,
+                          color: facet.textOnSoft,
+                          border: `1px solid ${facet.borderTint}`,
+                        }}
                       >
-                        <span className="font-bold text-[#171717]">{term.term}: </span>
-                        <span className="text-[#646873]">{term.simple_explanation}</span>
-                      </div>
-                    ))}
+                        {sec.order}
+                      </span>
+                      <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
+                        {sec.title}
+                      </h2>
+                    </div>
+
+                    {sec.source_pages?.length > 0 && (
+                      <span className="text-[13px] font-mono text-[#4A5468] bg-[#FAF9F6] px-3.5 py-1 rounded-full border border-[#E8E6DF]">
+                        pp. {sec.source_pages.join(", ")}
+                      </span>
+                    )}
                   </div>
-                )}
-              </section>
-            ))}
+
+                  <MathMarkdown content={sec.summary} className="mb-6" />
+
+                  {sec.key_points?.length > 0 && (
+                    <div
+                      className="rounded-2xl p-5 md:p-6 mb-5 border"
+                      style={{
+                        backgroundColor: facet.softWash,
+                        borderColor: facet.borderTint,
+                      }}
+                    >
+                      <p
+                        className="text-[13px] font-semibold mb-3"
+                        style={{ color: facet.textOnSoft }}
+                      >
+                        Key Takeaways
+                      </p>
+                      <ul className="space-y-2.5">
+                        {sec.key_points.map((pt, pIdx) => (
+                          <li
+                            key={pIdx}
+                            className="flex items-start gap-3 text-[14px] text-[#161B26] leading-relaxed"
+                          >
+                            <span
+                              className="w-2 h-2 rotate-45 mt-2 shrink-0 rounded-[2px]"
+                              style={{ backgroundColor: facet.base }}
+                            />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {sec.figure_ids?.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                      {sec.figure_ids.map((fid) => {
+                        const fig = figuresById.get(fid);
+                        return (
+                          <div
+                            key={fid}
+                            className="p-4 rounded-2xl border border-[#B6E2EF] bg-[#ECF8FC]/60"
+                          >
+                            <p className="text-[13px] font-bold text-[#14667D] mb-1">{fid}</p>
+                            <p className="text-[13px] text-[#4A5468] leading-relaxed">
+                              {fig?.caption || "Referenced figure extracted from paper"}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {sec.terminology?.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-2">
+                      {sec.terminology.map((term, tIdx) => (
+                        <div
+                          key={tIdx}
+                          className="px-4 py-2.5 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] max-w-md leading-relaxed"
+                        >
+                          <span className="font-semibold text-[#161B26]">{term.term}: </span>
+                          <span className="text-[#4A5468]">{term.simple_explanation}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
         </>
       ) : (
-        /* Graceful fallback if a seeded legacy paper only has section_overview */
-        <div className="space-y-4">
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
-            <h2 className="text-base font-bold text-[#171717] mb-2">High-Level Overview</h2>
-            <p className="text-sm text-[#646873]">{result.section_overview.high_level_summary}</p>
-          </div>
+        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-7">
+          <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-2">
+            High-Level Overview
+          </h2>
+          <p className="text-[15px] text-[#4A5468] leading-relaxed">
+            {result.section_overview.high_level_summary}
+          </p>
         </div>
       )}
 

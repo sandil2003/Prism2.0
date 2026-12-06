@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ResearchCharacteristic } from "./types";
+import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 
 interface CharacteristicCardProps {
   readonly characteristic: ResearchCharacteristic;
@@ -12,56 +13,74 @@ interface CharacteristicCardProps {
 
 export default function CharacteristicCard({
   characteristic,
-  totalStages,
 }: CharacteristicCardProps) {
-  const stageFormatted = String(characteristic.stageIndex + 1).padStart(2, "0");
-  const totalFormatted = String(totalStages).padStart(2, "0");
+  const facetPalette = prismSpectrum.getFacetByIndex(characteristic.stageIndex);
 
   return (
-    <div className="relative w-full max-w-lg transition-all duration-300 ease-out">
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-7 md:p-8 shadow-2xs">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <span className="font-mono text-[11px] font-semibold tracking-wider uppercase text-[#9CA3AF]">
-            {stageFormatted} / {totalFormatted} · {characteristic.badge}
-          </span>
+    <div className="relative w-full max-w-xl transition-all duration-500 ease-out">
+      {/* Open, borderless editorial typography — no boxed card chrome */}
+      <div className="py-4 md:py-6">
+        <div
+          className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[13px] font-semibold mb-5 border"
+          style={{
+            backgroundColor: facetPalette.softWash,
+            borderColor: facetPalette.borderTint,
+            color: facetPalette.textOnSoft,
+          }}
+        >
+          <span
+            className="w-2 h-2 rounded-full"
+            style={{ backgroundColor: facetPalette.bright }}
+          />
+          <span>{characteristic.badge}</span>
         </div>
 
-        <h3 className="font-display text-2xl md:text-3xl font-bold text-[#171717] tracking-tight leading-snug mb-1">
+        <h3 className="font-editorial text-3xl sm:text-4xl lg:text-[46px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-2">
           {characteristic.title}
         </h3>
-        <p className="text-[12px] font-mono text-[#9CA3AF] uppercase tracking-wider mb-4">
+
+        <p
+          className="font-editorial italic text-lg md:text-xl mb-5"
+          style={{ color: facetPalette.base }}
+        >
           {characteristic.subtitle}
         </p>
 
-        <p className="text-[15px] text-[#646873] leading-relaxed mb-6">
+        <p className="text-base md:text-[17px] text-[#4A5468] leading-[1.72] mb-8">
           {characteristic.description}
         </p>
 
-        <div className="space-y-2.5 mb-6 border-t border-[#E5E7EB] pt-5">
+        <div className="space-y-3.5 mb-9">
           {characteristic.keyFeatures.map((feat, idx) => (
-            <div key={idx} className="flex items-start gap-2.5 text-[13px] text-[#171717]">
-              <span className="material-symbols-outlined text-[18px] shrink-0 text-[#F05A28]">
-                check_circle
-              </span>
-              <span className="leading-snug">{feat}</span>
+            <div key={idx} className="flex items-start gap-3.5 text-[15px] text-[#161B26]">
+              <span
+                aria-hidden="true"
+                className="w-2.5 h-2.5 rotate-45 mt-2 shrink-0 rounded-[2px]"
+                style={{
+                  background: facetPalette.gradient,
+                  boxShadow: `0 0 10px ${facetPalette.bright}66`,
+                }}
+              />
+              <span className="leading-relaxed">{feat}</span>
             </div>
           ))}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB]">
+        <div className="flex items-center">
           <Link
             href={characteristic.targetRoute}
-            className="group inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#F05A28] hover:text-[#D94B1C] transition-colors"
+            className="group inline-flex items-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full text-[14px] font-semibold transition-all duration-200 hover:-translate-y-0.5"
+            style={{
+              backgroundColor: facetPalette.softWash,
+              color: facetPalette.textOnSoft,
+              border: `1px solid ${facetPalette.borderTint}`,
+            }}
           >
             <span>{characteristic.routeLabel}</span>
-            <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
+            <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
               arrow_forward
             </span>
           </Link>
-
-          <span className="text-[11px] font-mono text-[#9CA3AF]">
-            Scroll to continue
-          </span>
         </div>
       </div>
     </div>
