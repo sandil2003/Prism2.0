@@ -1,0 +1,18 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "unit: Fast isolated unit tests",
+    "security: Tenant isolation, upload hardening, auth & injection tests",
+    "integration: Tests requiring live PostgreSQL and Redis containers",
+    "benchmark: Performance micro-benchmarks via pytest-benchmark",
+]
+
+[tool.coverage.run]
+source = ["app/services", "app/repositories"]
+omit = ["tests/*", "*/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

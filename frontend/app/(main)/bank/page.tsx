@@ -10,8 +10,15 @@ import {
   type TopicFolderTreeItem,
 } from "@/lib/api";
 import { usePaperContext } from "@/lib/context/PaperContext";
-import SafeDeleteFolderModal from "@/components/bank/SafeDeleteFolderModal";
-import UploadPaperModal from "@/components/ui/UploadPaperModal";
+import dynamic from "next/dynamic";
+import PrismIcon from "@/components/ui/PrismIcon";
+
+const SafeDeleteFolderModal = dynamic(() => import("@/components/bank/SafeDeleteFolderModal"), {
+  ssr: false,
+});
+const UploadPaperModal = dynamic(() => import("@/components/ui/UploadPaperModal"), {
+  ssr: false,
+});
 
 export default function PaperBankPage() {
   const router = useRouter();
@@ -189,9 +196,9 @@ export default function PaperBankPage() {
           onClick={() => setUploadOpen(true)}
           className="btn-prism min-h-[46px] px-6 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[19px]">upload_file</span>
+          <PrismIcon name="upload_file" size={19} />
           <span>Upload to Folder</span>
-          <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
+          <PrismIcon name="arrow_outward" size={16} />
         </button>
       </div>
 
@@ -252,13 +259,7 @@ export default function PaperBankPage() {
                     }}
                     className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                   >
-                    <span
-                      className={`material-symbols-outlined text-[20px] shrink-0 ${
-                        active ? "text-[#BF1E4B]" : "text-[#6E788C]"
-                      }`}
-                    >
-                      folder
-                    </span>
+                    <PrismIcon name="folder" size={20} className={`shrink-0 ${ active ? "text-[#BF1E4B]" : "text-[#6E788C]" }`} />
                     <span className="text-[14px] font-semibold text-[#161B26] truncate">
                       {topic.name}
                     </span>
@@ -273,7 +274,7 @@ export default function PaperBankPage() {
                       onClick={() => handleRequestDeleteFolder(topic.id, topic.name)}
                       className="text-[#6E788C] hover:text-[#BF1E4B] p-1 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[18px]">delete</span>
+                      <PrismIcon name="delete" size={18} />
                     </button>
                   </div>
                 </div>
@@ -290,9 +291,7 @@ export default function PaperBankPage() {
               }`}
             >
               <span className="flex items-center gap-3 text-[14px] font-semibold text-[#161B26]">
-                <span className="material-symbols-outlined text-[20px] text-[#BF1E4B]">
-                  inbox
-                </span>
+                <PrismIcon name="inbox" size={20} className="text-[#BF1E4B]" />
                 <span>Unfiled Papers</span>
               </span>
               <span className="text-[13px] font-mono font-semibold text-[#931338] bg-white px-2.5 py-0.5 rounded-full border border-[#F3C4D3]">
@@ -367,7 +366,7 @@ export default function PaperBankPage() {
                               : "text-[#6E788C] hover:text-[#BF1E4B]"
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[16px]">close</span>
+                          <PrismIcon name="close" size={16} />
                         </button>
                       </div>
                     );
@@ -428,7 +427,7 @@ export default function PaperBankPage() {
                         type="button"
                         onClick={() => {
                           selectPaper(paper.id);
-                          router.push("/summary");
+                          router.push(`/papers/${paper.id}/summary`);
                         }}
                         className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left truncate block cursor-pointer transition-colors"
                       >
@@ -462,7 +461,7 @@ export default function PaperBankPage() {
                         type="button"
                         onClick={() => {
                           selectPaper(paper.id);
-                          router.push("/summary");
+                          router.push(`/papers/${paper.id}/summary`);
                         }}
                         className="min-h-[40px] px-4 py-2 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[13px] font-semibold hover:bg-[#FCE2EB] transition-colors cursor-pointer"
                       >
@@ -479,7 +478,7 @@ export default function PaperBankPage() {
                         }}
                         className="p-2 text-[#6E788C] hover:text-[#BF1E4B] cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
+                        <PrismIcon name="delete" size={20} />
                       </button>
                     </div>
                   </div>
@@ -490,6 +489,7 @@ export default function PaperBankPage() {
         </div>
       </div>
 
+      {uploadOpen && (
       <UploadPaperModal
         isOpen={uploadOpen}
         onClose={() => {
@@ -499,14 +499,17 @@ export default function PaperBankPage() {
         }}
         defaultFolderId={!viewingUnfiled ? selectedYearId : null}
       />
+      )}
 
+      {deleteTarget && (
       <SafeDeleteFolderModal
-        folderName={deleteTarget?.name || ""}
+        folderName={deleteTarget.name}
         impact={deleteTarget?.impact || null}
         busy={deleteBusy}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
       />
+      )}
     </div>
   );
 }

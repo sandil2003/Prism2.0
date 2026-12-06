@@ -113,3 +113,21 @@ async def export_comprehension_document(
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+@router.get("/{paper_id}/figures/{figure_id}/image")
+async def get_figure_image(
+    paper_id: str,
+    figure_id: str,
+    current_user: User = Depends(get_current_user),
+    results_service: IAnalysisResultsService = Depends(get_results_service),
+):
+    """Stream an authenticated, tenant-scoped extracted paper figure image."""
+    payload = await results_service.get_figure_image(paper_id, figure_id, user_id=current_user.id)
+    if not payload:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Figure image not found.")
+    data, media_type = payload
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=86400"},
+    )

@@ -24,6 +24,10 @@ export interface UserOut {
   created_at: string;
 }
 
+export interface AuthMeResponse extends UserOut {
+  profile?: BackgroundProfile | null;
+}
+
 export interface AuthResponse {
   user: UserOut;
   access_token: string;

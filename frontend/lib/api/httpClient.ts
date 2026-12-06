@@ -3,6 +3,7 @@ export const API_BASE_URL =
 
 const TOKEN_STORAGE_KEY = "prism_auth_token";
 const USER_STORAGE_KEY = "prism_user";
+const SESSION_HINT_COOKIE = "prism_has_session";
 
 export class ApiError extends Error {
   status: number;
@@ -18,10 +19,19 @@ export class ApiError extends Error {
 
 /**
  * Encapsulated HTTP client handling JWT injection, HttpOnly cookie credentials,
- * single-flight 401 token refresh, and typed error extraction.
+ * single-flight 401 token refresh, authenticated SSE streams, and binary blobs.
  */
 class ApiClient {
   private refreshPromise: Promise<string | null> | null = null;
+
+  private setSessionHintCookie(active: boolean): void {
+    if (typeof document === "undefined") return;
+    if (active) {
+      document.cookie = `${SESSION_HINT_COOKIE}=1; Path=/; Max-Age=1209600; SameSite=Lax`;
+    } else {
+      document.cookie = `${SESSION_HINT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  }
 
   getToken(): string | null {
     if (typeof window === "undefined") return null;
@@ -34,12 +44,14 @@ class ApiClient {
     if (user !== undefined) {
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
     }
+    this.setSessionHintCookie(true);
   }
 
   clearSession(): void {
     if (typeof window === "undefined") return;
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
+    this.setSessionHintCookie(false);
   }
 
   getStoredUser<T>(): T | null {
@@ -90,7 +102,11 @@ class ApiClient {
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    if (
+      init.body !== undefined &&
+      !(init.body instanceof FormData) &&
+      !headers.has("Content-Type")
+    ) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -134,6 +150,26 @@ class ApiClient {
       return undefined as T;
     }
     return (await res.json()) as T;
+  }
+
+  async openStream(path: string, signal?: AbortSignal): Promise<Response> {
+    const res = await this.executeFetch(path, {
+      method: "GET",
+      headers: { Accept: "text/event-stream" },
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      throw await this.parseError(res);
+    }
+    return res;
+  }
+
+  async fetchBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+    const res = await this.executeFetch(path, { method: "GET", signal });
+    if (!res.ok) {
+      throw await this.parseError(res);
+    }
+    return res.blob();
   }
 
   async downloadBlob(path: string): Promise<{ blob: Blob; filename: string }> {

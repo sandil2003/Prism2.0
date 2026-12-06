@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Paper, ProjectCollection } from "@/lib/api";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface LinkPaperModalProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export default function LinkPaperModal({
             onClick={onClose}
             className="text-[#6E788C] hover:text-[#161B26] p-1 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[22px]">close</span>
+            <PrismIcon name="close" size={22} />
           </button>
         </div>
 

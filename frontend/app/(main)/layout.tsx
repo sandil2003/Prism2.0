@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Navbar from "@/components/layout/Navbar";
+import { JobProgressProvider } from "@/lib/context/JobProgressContext";
 import { PaperProvider } from "@/lib/context/PaperContext";
 import { useAuth } from "@/lib/context/AuthContext";
 
@@ -17,7 +18,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     }
   }, [isAuthLoading, isAuthenticated, router]);
 
-  if (isAuthLoading || !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen prism-caustic-bg flex items-center justify-center px-6">
         <div className="flex flex-col items-center gap-4 text-[15px] text-[#4A5468]">
@@ -34,14 +35,16 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <PaperProvider>
-      <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
-        <Navbar />
-        <Sidebar />
-        <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
-          {children}
-        </main>
-      </div>
-    </PaperProvider>
+    <JobProgressProvider>
+      <PaperProvider>
+        <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
+          <Navbar />
+          <Sidebar />
+          <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
+            {children}
+          </main>
+        </div>
+      </PaperProvider>
+    </JobProgressProvider>
   );
 }

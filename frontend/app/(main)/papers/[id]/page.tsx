@@ -1,46 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useParams } from "next/navigation";
 import Link from "next/link";
-import { fetchPaperById, type Paper } from "@/lib/api";
+import { usePaper } from "@/lib/api/hooks";
 import { usePaperContext } from "@/lib/context/PaperContext";
-import NotesDrawer from "@/components/notes/NotesDrawer";
+import PrismIcon from "@/components/ui/PrismIcon";
+
+const NotesDrawer = dynamic(() => import("@/components/notes/NotesDrawer"), {
+  ssr: false,
+});
 
 export default function PaperDetails() {
   const params = useParams();
-  const router = useRouter();
-  const id = params?.id as string;
+  const id = String(params?.id || "");
   const { selectPaper, selectedPaperId, papers } = usePaperContext();
-  const [paper, setPaper] = useState<Paper | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedPaper = useMemo(() => papers.find((p) => p.id === id) ?? null, [papers, id]);
+  const { data: paper, isLoading } = usePaper(id, cachedPaper);
   const [notesOpen, setNotesOpen] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      if (!active) return;
-      if (id !== selectedPaperId) selectPaper(id);
-      const found = papers.find((p) => p.id === id);
-      if (found) {
-        setPaper(found);
-        setLoading(false);
-      } else {
-        fetchPaperById(id).then((p) => {
-          if (!active) return;
-          setPaper(p);
-          setLoading(false);
-        });
-      }
-    }, 0);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [id, selectedPaperId, selectPaper, papers]);
+    if (id && id !== selectedPaperId) {
+      selectPaper(id);
+    }
+  }, [id, selectedPaperId, selectPaper]);
 
-  if (loading) {
+  if (isLoading && !paper) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-14 text-[15px] text-[#4A5468]">
         Loading paper...
@@ -97,41 +83,35 @@ export default function PaperDetails() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              selectPaper(paper.id);
-              router.push("/summary");
-            }}
-            className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
+          <Link
+            href={`/papers/${paper.id}/summary`}
+            className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
           >
-            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+            <PrismIcon name="auto_awesome" size={18} />
             <span>Open 4–5 Section Comprehension Doc</span>
-          </button>
+          </Link>
 
           <button
             type="button"
             onClick={() => setNotesOpen(true)}
             className="btn-prism-ghost min-h-[44px] px-5 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px] text-[#D89617]">edit_note</span>
+            <PrismIcon name="edit_note" size={18} className="text-[#D89617]" />
             <span>Structured Notes</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              selectPaper(paper.id);
-              router.push("/intuition");
-            }}
-            className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[14px] font-semibold text-[#0A5C36] hover:bg-[#DCF7E8] transition-colors cursor-pointer"
+          <Link
+            href={`/papers/${paper.id}/intuition`}
+            className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[14px] font-semibold text-[#0A5C36] hover:bg-[#DCF7E8] transition-colors inline-flex items-center"
           >
             Math Intuition
-          </button>
+          </Link>
         </div>
       </div>
 
-      <NotesDrawer paperId={paper.id} isOpen={notesOpen} onClose={() => setNotesOpen(false)} />
+      {notesOpen && (
+        <NotesDrawer paperId={paper.id} isOpen={notesOpen} onClose={() => setNotesOpen(false)} />
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { PLATFORM_CAPABILITIES } from "./constants";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function PlatformCapabilities() {
   const readerCap = PLATFORM_CAPABILITIES.find((c) => c.id === "summary") || PLATFORM_CAPABILITIES[0];
@@ -47,9 +48,7 @@ export default function PlatformCapabilities() {
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F6DF98] text-[13px] font-semibold text-[#925305]">
-                  <span className="material-symbols-outlined text-[18px] text-[#D89617]">
-                    {readerCap.icon}
-                  </span>
+                  <PrismIcon name={readerCap.icon} size={18} className="text-[#D89617]" />
                   <span>{readerCap.badge}</span>
                 </span>
                 <span className="text-[13px] font-medium text-[#925305]">
@@ -94,7 +93,7 @@ export default function PlatformCapabilities() {
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#D89617] hover:bg-[#B26707] text-white text-[14px] font-semibold transition-colors"
               >
                 <span>Open Comprehension Reader</span>
-                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+                <PrismIcon name="arrow_outward" size={17} />
               </Link>
             </div>
           </div>
@@ -110,9 +109,7 @@ export default function PlatformCapabilities() {
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F3C4D3] text-[13px] font-semibold text-[#931338]">
-                  <span className="material-symbols-outlined text-[18px] text-[#BF1E4B]">
-                    {bankCap.icon}
-                  </span>
+                  <PrismIcon name={bankCap.icon} size={18} className="text-[#BF1E4B]" />
                   <span>{bankCap.badge}</span>
                 </span>
                 <span className="text-[13px] font-medium text-[#931338]">
@@ -154,7 +151,7 @@ export default function PlatformCapabilities() {
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#BF1E4B] hover:bg-[#931338] text-white text-[14px] font-semibold transition-colors"
               >
                 <span>Open Paper Bank</span>
-                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+                <PrismIcon name="arrow_outward" size={17} />
               </Link>
             </div>
           </div>
@@ -170,9 +167,7 @@ export default function PlatformCapabilities() {
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
-                  <span className="material-symbols-outlined text-[18px] text-[#1EB36E]">
-                    {mathCap.icon}
-                  </span>
+                  <PrismIcon name={mathCap.icon} size={18} className="text-[#1EB36E]" />
                   <span>{mathCap.badge}</span>
                 </span>
                 <span className="text-[13px] font-medium text-[#0A5C36]">
@@ -203,7 +198,7 @@ export default function PlatformCapabilities() {
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#0F7E4A] hover:bg-[#0A5C36] text-white text-[14px] font-semibold transition-colors"
               >
                 <span>Explore Math Intuition</span>
-                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+                <PrismIcon name="arrow_outward" size={17} />
               </Link>
             </div>
           </div>
@@ -219,9 +214,7 @@ export default function PlatformCapabilities() {
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-7 items-start">
               <div>
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-4">
-                  <span className="material-symbols-outlined text-[18px] text-[#248FAD]">
-                    {citationCap.icon}
-                  </span>
+                  <PrismIcon name={citationCap.icon} size={18} className="text-[#248FAD]" />
                   <span>{citationCap.badge}</span>
                 </div>
                 <h3 className="font-editorial text-2xl font-semibold text-[#161B26] mb-2.5">
@@ -259,9 +252,7 @@ export default function PlatformCapabilities() {
 
               <div className="md:border-l md:border-[#B6E2EF]/70 md:pl-7">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] mb-4">
-                  <span className="material-symbols-outlined text-[18px] text-[#161B26]">
-                    {projectsCap.icon}
-                  </span>
+                  <PrismIcon name={projectsCap.icon} size={18} className="text-[#161B26]" />
                   <span>{projectsCap.badge}</span>
                 </div>
                 <h3 className="font-editorial text-2xl font-semibold text-[#161B26] mb-2.5">
@@ -291,14 +282,14 @@ export default function PlatformCapabilities() {
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#248FAD] hover:bg-[#14667D] text-white text-[14px] font-semibold transition-colors"
               >
                 <span>Open Citation Map</span>
-                <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+                <PrismIcon name="arrow_outward" size={17} />
               </Link>
               <Link
                 href={projectsCap.route}
                 className="btn-prism-ghost inline-flex items-center gap-2 min-h-[42px] px-5 py-2 text-[14px]"
               >
                 <span>Open Projects</span>
-                <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
+                <PrismIcon name="arrow_forward" size={17} />
               </Link>
             </div>
           </div>

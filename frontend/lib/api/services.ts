@@ -1,6 +1,7 @@
-import { apiClient, API_BASE_URL } from "./httpClient";
+import { apiClient } from "./httpClient";
 import type {
   AnalysisJob,
+  AuthMeResponse,
   AuthResponse,
   BackgroundProfile,
   CitationItem,
@@ -22,7 +23,6 @@ import type {
   Tag,
   TemplateField,
   UserLoginData,
-  UserOut,
   UserRegistrationData,
 } from "./types";
 
@@ -53,8 +53,8 @@ export const authApi = {
     }
   },
 
-  async me(): Promise<UserOut> {
-    return apiClient.request<UserOut>("/auth/me");
+  async me(): Promise<AuthMeResponse> {
+    return apiClient.request<AuthMeResponse>("/auth/me");
   },
 };
 
@@ -186,38 +186,37 @@ export const jobApi = {
 
   async streamEvents(
     jobId: string,
-    onProgress: (ev: { status: string; current_step: string; progress_percentage: number; error_message?: string }) => void
+    onProgress: (ev: { status: string; current_step: string; progress_percentage: number; error_message?: string }) => void,
+    signal?: AbortSignal
   ): Promise<void> {
-    const token = apiClient.getToken();
-    const res = await fetch(`${API_BASE_URL}/jobs/${jobId}/events`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      credentials: "include",
-    });
-    if (!res.ok || !res.body) {
-      throw new Error("SSE stream unavailable");
-    }
-    const reader = res.body.getReader();
+    const res = await apiClient.openStream(`/jobs/${jobId}/events`, signal);
+    const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const blocks = buffer.split("\n\n");
-      buffer = blocks.pop() || "";
-      for (const blk of blocks) {
-        const line = blk.split("\n").find((l) => l.startsWith("data: "));
-        if (!line) continue;
-        try {
-          const parsed = JSON.parse(line.slice(6));
-          onProgress(parsed);
-          if (parsed.status === "COMPLETED" || parsed.status === "FAILED") {
-            return;
+    try {
+      while (true) {
+        if (signal?.aborted) break;
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() || "";
+        for (const blk of blocks) {
+          const line = blk.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          try {
+            const parsed = JSON.parse(line.slice(6));
+            onProgress(parsed);
+            if (parsed.status === "COMPLETED" || parsed.status === "FAILED") {
+              return;
+            }
+          } catch {
+            // ignore malformed SSE chunk
           }
-        } catch {
-          // ignore malformed SSE chunk
         }
       }
+    } finally {
+      await reader.cancel().catch(() => undefined);
     }
   },
 };
@@ -264,6 +263,10 @@ export const resultsApi = {
       }
     }
     return this.get(paperId);
+  },
+
+  fetchFigureBlob(paperId: string, figureId: string, signal?: AbortSignal): Promise<Blob> {
+    return apiClient.fetchBlob(`/results/${paperId}/figures/${encodeURIComponent(figureId)}/image`, signal);
   },
 
   exportDocument(paperId: string, format: "md" | "pdf"): Promise<{ blob: Blob; filename: string }> {

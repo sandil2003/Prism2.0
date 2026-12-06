@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { WORKFLOW_STEPS } from "./constants";
 import { prismSpectrum } from "@/lib/theme/prismSpectrum";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function ResearchWorkflow() {
   const [activeStep, setActiveStep] = useState<number>(3);
@@ -73,9 +74,7 @@ export default function ResearchWorkflow() {
                           color: isSelected ? "#FFFFFF" : facet.base,
                         }}
                       >
-                        <span className="material-symbols-outlined text-[22px]">
-                          {step.icon}
-                        </span>
+                        <PrismIcon name={step.icon} size={22} />
                       </span>
 
                       <span
@@ -119,9 +118,7 @@ export default function ResearchWorkflow() {
               className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-md"
               style={{ background: currentFacet.gradient }}
             >
-              <span className="material-symbols-outlined text-[26px]">
-                {currentStep.icon}
-              </span>
+              <PrismIcon name={currentStep.icon} size={26} />
             </div>
             <div>
               <p

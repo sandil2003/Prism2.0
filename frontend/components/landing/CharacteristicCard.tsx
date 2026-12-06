@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ResearchCharacteristic } from "./types";
 import { prismSpectrum } from "@/lib/theme/prismSpectrum";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface CharacteristicCardProps {
   readonly characteristic: ResearchCharacteristic;
@@ -77,9 +78,7 @@ export default function CharacteristicCard({
             }}
           >
             <span>{characteristic.routeLabel}</span>
-            <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
+            <PrismIcon name="arrow_forward" size={18} className="group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
       </div>

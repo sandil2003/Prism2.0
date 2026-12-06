@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface EmptyPaperStateProps {
   pageName?: string;
@@ -24,7 +25,7 @@ export default function EmptyPaperState({
         />
 
         <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] flex items-center justify-center text-[#BF1E4B] mb-6">
-          <span className="material-symbols-outlined text-[32px]">library_books</span>
+          <PrismIcon name="library_books" size={32} />
         </div>
 
         <h2 className="relative z-10 font-editorial text-3xl font-semibold text-[#161B26] mb-3">
@@ -40,7 +41,7 @@ export default function EmptyPaperState({
             className="btn-prism min-h-[46px] text-[14px] px-7 py-2.5 inline-flex items-center gap-2"
           >
             <span>Open Paper Bank</span>
-            <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+            <PrismIcon name="arrow_outward" size={18} />
           </Link>
           <Link
             href="/dashboard"

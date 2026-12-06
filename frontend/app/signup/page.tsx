@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import InteractiveResearchLogo from "@/components/landing/InteractiveResearchLogo";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -138,9 +139,7 @@ export default function SignUpPage() {
 
             {errorMessage && (
               <div className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-[20px] text-[#BF1E4B] shrink-0">
-                  error
-                </span>
+                <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -220,9 +219,7 @@ export default function SignUpPage() {
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6E788C] hover:text-[#161B26] p-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">
-                      {showPassword ? "visibility_off" : "visibility"}
-                    </span>
+                    <PrismIcon name={showPassword ? "visibility_off" : "visibility"} size={20} />
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-5 mt-2.5 text-[13px]">
@@ -249,7 +246,7 @@ export default function SignUpPage() {
                 ) : (
                   <>
                     <span>Continue to Calibration</span>
-                    <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+                    <PrismIcon name="arrow_outward" size={18} />
                   </>
                 )}
               </button>

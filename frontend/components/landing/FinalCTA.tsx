@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function FinalCTA() {
   return (
@@ -50,7 +51,7 @@ export default function FinalCTA() {
               className="min-h-[52px] px-8 py-3.5 rounded-full bg-white text-[#161B26] hover:bg-[#FAF9F6] text-[15px] font-semibold inline-flex items-center gap-2.5 shadow-xl transition-transform hover:-translate-y-0.5"
             >
               <span>Create Free Account</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+              <PrismIcon name="arrow_outward" size={18} />
             </Link>
 
             <Link

@@ -67,6 +67,10 @@ class IAnalysisResultsService(ABC):
         pass
 
     @abstractmethod
+    async def get_figure_image(self, paper_id: str, figure_id: str, user_id: str) -> Optional[Tuple[bytes, str]]:
+        pass
+
+    @abstractmethod
     async def export_comprehension(
         self,
         paper_id: str,
@@ -507,6 +511,28 @@ class AnalysisResultsService(IAnalysisResultsService):
         )
         await self._results_repo.add(new_result)
         return await self._assemble_response(paper, paper_id, new_result, profile_mismatch=False)
+
+    async def get_figure_image(
+        self,
+        paper_id: str,
+        figure_id: str,
+        user_id: str,
+    ) -> Optional[Tuple[bytes, str]]:
+        """Load tenant-authorized extracted figure bytes and MIME type from storage."""
+        paper = await self._paper_repo.get_user_paper(paper_id, user_id)
+        if not paper:
+            return None
+        figures = list(await self._results_repo.get_figures_by_paper_id(paper_id))
+        target = next((f for f in figures if f.id == figure_id or f.figure_number == figure_id), None)
+        if not target or not target.image_path:
+            return None
+        try:
+            data = await self._storage.read_file(target.image_path)
+        except Exception:
+            return None
+        ext = os.path.splitext(target.image_path)[1].lower()
+        mime = self._MIME_BY_EXT.get(ext, "image/webp")
+        return data, mime
 
     @staticmethod
     def _render_comprehension_markdown(res: FullAnalysisResultResponse) -> str:

@@ -1,20 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useParams } from "next/navigation";
-import { usePaperContext } from "@/lib/context/PaperContext";
-import IntuitionPage from "@/app/(main)/intuition/page";
+import MathIntuitionView from "@/components/papers/MathIntuitionView";
 
 export default function PaperIntuitionRoute() {
   const params = useParams();
-  const { selectPaper, selectedPaperId } = usePaperContext();
-  const id = params?.id as string;
-
-  useEffect(() => {
-    if (id && id !== selectedPaperId) {
-      selectPaper(id);
-    }
-  }, [id, selectedPaperId, selectPaper]);
-
-  return <IntuitionPage />;
+  const id = String(params?.id || "");
+  return <MathIntuitionView paperId={id} />;
 }

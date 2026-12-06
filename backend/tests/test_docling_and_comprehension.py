@@ -183,3 +183,55 @@ def test_sha256_dedup_regenerate_cache_and_export(api_ctx):
     pdf_exp = client.get(f"/api/v1/results/{paper_id}/export?format=pdf", headers=headers)
     assert pdf_exp.status_code == 200
     assert pdf_exp.content.startswith(b"%PDF")
+
+
+def test_auth_me_includes_profile_and_figure_image_endpoint(api_ctx, tmp_path):
+    import asyncio
+    from app.database.models.models import Figure
+    from app.services.storage.file_storage_service import LocalDiskFileStorageService
+    from app.api.dependencies import get_file_storage_service
+
+    client, headers, user_id, session_maker = api_ctx
+
+    # 1. GET /auth/me embeds background profile to eliminate sequential client waterfall
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 200
+    me_body = me.json()
+    assert me_body["profile"] is not None
+    assert "profile_hash" in me_body["profile"]
+    assert "onboarding_completed" in me_body
+
+    # 2. Upload paper, seed an extracted WebP figure, and verify authenticated figure image streaming
+    storage = LocalDiskFileStorageService(base_storage_dir=str(tmp_path))
+    app.dependency_overrides[get_file_storage_service] = lambda: storage
+
+    up = client.post(
+        "/api/v1/papers/upload",
+        headers=headers,
+        files={"file": ("fig_test.pdf", b"%PDF-1.4 fig test paper", "application/pdf")},
+    )
+    assert up.status_code == 201
+    paper_id = up.json()["paper_id"]
+
+    async def _seed_fig() -> str:
+        fig_path = await storage.save_figure(paper_id, "fig_1.webp", b"RIFF0000WEBPfake")
+        async with session_maker() as s:
+            fig = Figure(
+                paper_id=paper_id,
+                figure_number="Fig. 1",
+                caption="Architecture diagram",
+                image_path=fig_path,
+                width_px=512,
+                height_px=384,
+                sent_to_llm=True,
+                page_number=2,
+            )
+            s.add(fig)
+            await s.commit()
+            return fig.id
+
+    fig_id = asyncio.run(_seed_fig())
+    img_res = client.get(f"/api/v1/results/{paper_id}/figures/{fig_id}/image", headers=headers)
+    assert img_res.status_code == 200
+    assert img_res.headers["content-type"] == "image/webp"
+    assert img_res.content == b"RIFF0000WEBPfake"

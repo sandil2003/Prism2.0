@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, bankApi, type DuplicatePaperDetail, type FolderTreeResponse } from "@/lib/api";
 import { usePaperContext } from "@/lib/context/PaperContext";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface UploadPaperModalProps {
   isOpen: boolean;
@@ -72,17 +73,20 @@ export default function UploadPaperModal({
     setSubmitting(true);
     try {
       const folderArg = selectedFolderId || null;
+      let createdPaperId: string;
       if (mode === "upload") {
         if (!file) return;
-        await uploadPaper(file, folderArg);
+        const job = await uploadPaper(file, folderArg);
+        createdPaperId = job.paper_id;
       } else {
         if (!sourceInput.trim()) return;
-        await importPaper(sourceInput.trim(), folderArg);
+        const job = await importPaper(sourceInput.trim(), folderArg);
+        createdPaperId = job.paper_id;
       }
       setFile(null);
       setSourceInput("");
       onClose();
-      router.push("/summary");
+      router.push(`/papers/${createdPaperId}/summary`);
     } catch (err: unknown) {
       if (
         err instanceof ApiError &&
@@ -118,7 +122,7 @@ export default function UploadPaperModal({
             onClick={onClose}
             className="text-[#6E788C] hover:text-[#161B26] p-1.5 rounded-xl hover:bg-[#FAF9F6] cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[22px]">close</span>
+            <PrismIcon name="close" size={22} />
           </button>
         </div>
 
@@ -154,7 +158,7 @@ export default function UploadPaperModal({
 
         {error && (
           <div className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-[18px] text-[#BF1E4B]">error</span>
+            <PrismIcon name="error" size={18} className="text-[#BF1E4B]" />
             <span>{error}</span>
           </div>
         )}
@@ -170,7 +174,7 @@ export default function UploadPaperModal({
               onClick={() => {
                 selectPaper(duplicate.existing_paper_id);
                 onClose();
-                router.push("/summary");
+                router.push(`/papers/${duplicate.existing_paper_id}/summary`);
               }}
               className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#D89617] text-white font-semibold cursor-pointer"
             >
@@ -210,9 +214,7 @@ export default function UploadPaperModal({
               />
               {file ? (
                 <div>
-                  <span className="material-symbols-outlined text-[#0F7E4A] text-[32px] mb-1.5">
-                    check_circle
-                  </span>
+                  <PrismIcon name="check_circle" size={32} className="text-[#0F7E4A] mb-1.5" />
                   <p className="text-[15px] font-semibold text-[#161B26]">{file.name}</p>
                   <p className="text-[13px] text-[#4A5468] font-mono mt-1">
                     {(file.size / (1024 * 1024)).toFixed(2)} MB
@@ -220,9 +222,7 @@ export default function UploadPaperModal({
                 </div>
               ) : (
                 <div>
-                  <span className="material-symbols-outlined text-[#BF1E4B] text-[34px] mb-2">
-                    cloud_upload
-                  </span>
+                  <PrismIcon name="cloud_upload" size={34} className="text-[#BF1E4B] mb-2" />
                   <p className="text-[15px] font-semibold text-[#161B26]">
                     Drop PDF here or click to browse
                   </p>
@@ -284,7 +284,7 @@ export default function UploadPaperModal({
               className="btn-prism min-h-[44px] px-6 py-2 text-[14px] flex items-center gap-2 cursor-pointer"
             >
               <span>{submitting ? "Uploading..." : "Analyze Paper"}</span>
-              <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+              <PrismIcon name="arrow_outward" size={17} />
             </button>
           </div>
         </form>

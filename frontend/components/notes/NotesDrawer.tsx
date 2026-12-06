@@ -13,6 +13,7 @@ import {
   type ResearchProject,
 } from "@/lib/api";
 import MathMarkdown from "@/components/ui/MathMarkdown";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface NotesDrawerProps {
   paperId: string;
@@ -159,7 +160,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
           onClick={onClose}
           className="p-2 rounded-xl text-[#4A5468] hover:text-[#161B26] hover:bg-[#FAF9F6] cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[20px]">close</span>
+          <PrismIcon name="close" size={20} />
         </button>
       </div>
 
@@ -230,9 +231,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
 
         {!activeNote ? (
           <div className="py-16 text-center">
-            <span className="material-symbols-outlined text-[36px] text-[#D89617] mb-2">
-              edit_note
-            </span>
+            <PrismIcon name="edit_note" size={36} className="text-[#D89617] mb-2" />
             <p className="font-editorial text-xl font-semibold text-[#161B26] mb-1.5">
               No structured notes yet
             </p>

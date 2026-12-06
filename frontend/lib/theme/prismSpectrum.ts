@@ -129,6 +129,12 @@ export class PrismSpectrumRegistry implements IPrismSpectrumRegistry {
   }
 
   public getFacetForRoute(pathname: string): PrismFacetPalette {
+    if (pathname.startsWith("/papers/")) {
+      if (pathname.endsWith("/summary")) return this.getFacet("gold");
+      if (pathname.endsWith("/intuition")) return this.getFacet("emerald");
+      if (pathname.endsWith("/citations")) return this.getFacet("cerulean");
+      if (pathname.endsWith("/future")) return this.getFacet("ruby");
+    }
     for (const [prefix, facetId] of this.routeMappings) {
       if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
         return this.getFacet(facetId);

@@ -1,6 +1,7 @@
 "use client";
 
 import type { FolderDeleteImpact } from "@/lib/api";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 interface SafeDeleteFolderModalProps {
   folderName: string;
@@ -24,7 +25,7 @@ export default function SafeDeleteFolderModal({
       <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-md w-full p-7">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-11 h-11 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#BF1E4B] flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[22px]">warning</span>
+            <PrismIcon name="warning" size={22} />
           </div>
           <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
             Delete &ldquo;{folderName}&rdquo;?

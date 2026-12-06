@@ -14,7 +14,12 @@ import {
   type Tag,
 } from "@/lib/api";
 import { usePaperContext } from "@/lib/context/PaperContext";
-import LinkPaperModal from "@/components/projects/LinkPaperModal";
+import dynamic from "next/dynamic";
+import PrismIcon from "@/components/ui/PrismIcon";
+
+const LinkPaperModal = dynamic(() => import("@/components/projects/LinkPaperModal"), {
+  ssr: false,
+});
 
 const STATUS_BADGE: Record<ReadingStatus, string> = {
   TO_READ: "bg-[#FAF9F6] text-[#4A5468] border-[#E8E6DF]",
@@ -161,13 +166,7 @@ export default function ResearchProjectsPage() {
                       }}
                       className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                     >
-                      <span
-                        className={`material-symbols-outlined text-[20px] shrink-0 ${
-                          active ? "text-[#248FAD]" : "text-[#6E788C]"
-                        }`}
-                      >
-                        workspaces
-                      </span>
+                      <PrismIcon name="workspaces" size={20} className={`shrink-0 ${ active ? "text-[#248FAD]" : "text-[#6E788C]" }`} />
                       <span className="text-[14px] font-semibold text-[#161B26] truncate">
                         {proj.title}
                       </span>
@@ -381,7 +380,7 @@ export default function ResearchProjectsPage() {
                     className="p-2 text-[#6E788C] hover:text-[#BF1E4B] cursor-pointer"
                     title="Delete Project"
                   >
-                    <span className="material-symbols-outlined text-[20px]">delete</span>
+                    <PrismIcon name="delete" size={20} />
                   </button>
                 </div>
               </div>
@@ -438,7 +437,7 @@ export default function ResearchProjectsPage() {
                           type="button"
                           onClick={() => {
                             selectPaper(pp.paper_id);
-                            router.push("/summary");
+                            router.push(`/papers/${pp.paper_id}/summary`);
                           }}
                           className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#248FAD] text-left truncate block cursor-pointer transition-colors"
                         >
@@ -519,7 +518,7 @@ export default function ResearchProjectsPage() {
         </div>
       </div>
 
-      {activeProject && (
+      {activeProject && linkModalOpen && (
         <LinkPaperModal
           isOpen={linkModalOpen}
           onClose={() => setLinkModalOpen(false)}

@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.api.dependencies import get_auth_service, get_current_user, get_oauth_provider
+from app.api.dependencies import get_auth_service, get_current_user, get_oauth_provider, get_profile_service
 from app.core.config import settings
 from app.core.security import TokenManager
 from app.database.models.models import User
@@ -17,6 +17,7 @@ from app.schemas.auth_schemas import (
     VerifyEmailRequest,
 )
 from app.services.auth_service import AuthError, IAuthService, IOAuthProvider
+from app.services.profile_service import IProfileService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 _bearer_optional = HTTPBearer(auto_error=False)
@@ -176,11 +177,19 @@ async def oauth_callback(
 
 
 @router.get("/me")
-async def get_me(current_user: User = Depends(get_current_user)):
-    """Return authenticated user summary."""
+async def get_me(
+    current_user: User = Depends(get_current_user),
+    profile_service: IProfileService = Depends(get_profile_service),
+):
+    """Return authenticated user summary paired with background profile in one round-trip."""
+    profile = await profile_service.get_profile(current_user.id)
     return {
         "id": current_user.id,
         "email": current_user.email,
         "name": current_user.name,
+        "affiliation": current_user.affiliation,
+        "primary_field": current_user.primary_field,
         "email_verified": bool(current_user.email_verified),
+        "onboarding_completed": bool(profile.onboarding_completed),
+        "profile": profile.model_dump(),
     }

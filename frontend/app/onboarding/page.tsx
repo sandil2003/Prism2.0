@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import { prismSpectrum } from "@/lib/theme/prismSpectrum";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 const STEPS = [
   {
@@ -158,12 +159,7 @@ export default function OnboardingPage() {
                   <p className="text-[16px] font-semibold text-[#161B26] mb-1">{opt.label}</p>
                   <p className="text-[14px] text-[#4A5468] leading-relaxed">{opt.desc}</p>
                 </div>
-                <span
-                  className="material-symbols-outlined text-[24px] shrink-0 mt-0.5"
-                  style={{ color: selected ? activeFacet.base : "#CFCBC0" }}
-                >
-                  {selected ? "check_circle" : "radio_button_unchecked"}
-                </span>
+                <PrismIcon name={selected ? "check_circle" : "radio_button_unchecked"} size={24} className="shrink-0 mt-0.5" style={{ color: selected ? activeFacet.base : "#CFCBC0" }} />
               </button>
             );
           })}
@@ -186,7 +182,7 @@ export default function OnboardingPage() {
               className="btn-prism min-h-[46px] px-7 py-2.5 text-[15px] flex items-center gap-2 cursor-pointer"
             >
               <span>Continue</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              <PrismIcon name="arrow_forward" size={18} />
             </button>
           ) : (
             <button
@@ -196,7 +192,7 @@ export default function OnboardingPage() {
               className="btn-prism min-h-[46px] px-7 py-2.5 text-[15px] flex items-center gap-2 cursor-pointer"
             >
               <span>{saving ? "Saving Profile..." : "Enter Prism Studio"}</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+              <PrismIcon name="arrow_outward" size={18} />
             </button>
           )}
         </div>

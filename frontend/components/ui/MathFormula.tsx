@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useMemo } from "react";
 import katex from "katex";
 
 interface MathFormulaProps {
@@ -9,21 +9,31 @@ interface MathFormulaProps {
   className?: string;
 }
 
+/**
+ * Synchronous KaTeX formula renderer using renderToString + useMemo so equations
+ * appear on first paint without blank-flash layout shift.
+ */
 export default function MathFormula({ math, block = false, className = "" }: MathFormulaProps) {
-  const containerRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (containerRef.current) {
-      try {
-        katex.render(math, containerRef.current, {
-          displayMode: block,
-          throwOnError: false,
-        });
-      } catch {
-        containerRef.current.innerText = math;
-      }
+  const renderedHtml = useMemo(() => {
+    try {
+      return katex.renderToString(math, {
+        displayMode: block,
+        throwOnError: false,
+        strict: "ignore",
+      });
+    } catch {
+      return null;
     }
   }, [math, block]);
 
-  return <span ref={containerRef} className={className} />;
+  if (renderedHtml === null) {
+    return <span className={className}>{math}</span>;
+  }
+
+  return (
+    <span
+      className={className}
+      dangerouslySetInnerHTML={{ __html: renderedHtml }}
+    />
+  );
 }

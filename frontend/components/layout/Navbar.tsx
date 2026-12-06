@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useOptionalPaperContext } from "@/lib/context/PaperContext";
 import { useAuth } from "@/lib/context/AuthContext";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 const LANDING_NAV_ITEMS = [
   { label: "Showcase", href: "#showcase", dotColor: "#E03B68" },
@@ -109,7 +110,7 @@ export default function Navbar() {
               className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
             >
               <span>Get Started</span>
-              <span className="material-symbols-outlined text-[17px]">arrow_outward</span>
+              <PrismIcon name="arrow_outward" size={17} />
             </Link>
           </div>
         </div>
@@ -148,9 +149,7 @@ export default function Navbar() {
         {/* Global Paper Search (⌘K) */}
         <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-2">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#6E788C] text-[19px]">
-              search
-            </span>
+            <PrismIcon name="search" size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6E788C]" />
             <input
               value={searchQuery}
               onChange={(e) => {
@@ -183,13 +182,11 @@ export default function Navbar() {
                         selectPaper?.(p.id);
                         setIsSearchOpen(false);
                         setSearchQuery("");
-                        router.push("/summary");
+                        router.push(`/papers/${p.id}/summary`);
                       }}
                       className="w-full text-left px-4 py-3.5 hover:bg-[#FEF9E7]/70 transition-colors flex items-start gap-3 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[#BF1E4B] text-[20px] mt-0.5">
-                        description
-                      </span>
+                      <PrismIcon name="description" size={20} className="text-[#BF1E4B] mt-0.5" />
                       <div className="overflow-hidden">
                         <p className="text-[14px] font-semibold text-[#161B26] truncate">{p.title}</p>
                         <p className="text-[13px] text-[#4A5468] truncate">
@@ -221,7 +218,7 @@ export default function Navbar() {
             <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
               {user?.name || "Researcher"}
             </span>
-            <span className="material-symbols-outlined text-[18px] text-[#6E788C]">expand_more</span>
+            <PrismIcon name="expand_more" size={18} className="text-[#6E788C]" />
           </button>
 
           {menuOpen && (
@@ -237,7 +234,7 @@ export default function Navbar() {
                 onClick={() => setMenuOpen(false)}
                 className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-[#1EB36E]">tune</span>
+                <PrismIcon name="tune" size={18} className="text-[#1EB36E]" />
                 <span>Profile &amp; Note Templates</span>
               </Link>
               <button
@@ -249,7 +246,7 @@ export default function Navbar() {
                 }}
                 className="w-full flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#BF1E4B] font-semibold hover:bg-[#FDF1F5] transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <PrismIcon name="logout" size={18} />
                 <span>Sign Out</span>
               </button>
             </div>

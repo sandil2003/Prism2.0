@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useSWRConfig } from "swr";
 import {
   apiClient,
   authApi,
@@ -29,8 +30,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { mutate: globalMutate } = useSWRConfig();
   const [user, setUser] = useState<UserOut | null>(null);
   const [profile, setProfile] = useState<BackgroundProfile | null>(null);
+  const [hasToken, setHasToken] = useState<boolean>(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   const refreshProfile = useCallback(async (): Promise<BackgroundProfile | null> => {
@@ -49,27 +52,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const token = apiClient.getToken();
       const storedUser = apiClient.getStoredUser<UserOut>();
       if (!token) {
-        if (active) setIsAuthLoading(false);
+        if (active) {
+          setHasToken(false);
+          setIsAuthLoading(false);
+        }
         return;
       }
-      if (storedUser && active) {
-        setUser(storedUser);
+
+      if (active) {
+        setHasToken(true);
+        if (storedUser) setUser(storedUser);
       }
+
       try {
+        // Single round-trip: /auth/me returns user + embedded background profile
         const me = await authApi.me();
         if (!active) return;
-        const merged = { ...(storedUser || {}), ...me } as UserOut;
+
+        const { profile: embeddedProfile, ...userFields } = me;
+        const resolvedProfile =
+          embeddedProfile ?? (await profileApi.getBackground().catch(() => null));
+        if (!active) return;
+
+        const merged = {
+          ...(storedUser || {}),
+          ...userFields,
+          onboarding_completed:
+            resolvedProfile?.onboarding_completed ?? userFields.onboarding_completed,
+        } as UserOut;
+
+        apiClient.setSession(apiClient.getToken() || token, merged);
         setUser(merged);
-        const prof = await profileApi.getBackground().catch(() => null);
-        if (active && prof) {
-          setProfile(prof);
-          setUser((prev) =>
-            prev ? { ...prev, onboarding_completed: prof.onboarding_completed } : prev
-          );
+        if (resolvedProfile) {
+          setProfile(resolvedProfile);
         }
       } catch {
         apiClient.clearSession();
         if (active) {
+          setHasToken(false);
           setUser(null);
           setProfile(null);
         }
@@ -77,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (active) setIsAuthLoading(false);
       }
     }
-    restoreSession();
+    void restoreSession();
     return () => {
       active = false;
     };
@@ -86,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (data: UserLoginData) => {
       const res = await authApi.login(data);
+      setHasToken(true);
       setUser(res.user);
       await refreshProfile();
       return res;
@@ -96,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signup = useCallback(
     async (data: UserRegistrationData) => {
       const res = await authApi.signup(data);
+      setHasToken(true);
       setUser(res.user);
       await refreshProfile();
       return res;
@@ -105,9 +127,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await authApi.logout();
+    setHasToken(false);
     setUser(null);
     setProfile(null);
-  }, []);
+    // Clear cached user-scoped SWR entries on logout
+    await globalMutate(() => true, undefined, { revalidate: false });
+  }, [globalMutate]);
 
   const completeOnboarding = useCallback(async (payload: OnboardingPayload) => {
     const prof = await profileApi.submitOnboarding(payload);
@@ -122,24 +147,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return prof;
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        profile,
-        isAuthenticated: Boolean(user && apiClient.getToken()),
-        isAuthLoading,
-        login,
-        signup,
-        logout,
-        refreshProfile,
-        completeOnboarding,
-        updateBackground,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      profile,
+      isAuthenticated: Boolean(user && hasToken),
+      isAuthLoading,
+      login,
+      signup,
+      logout,
+      refreshProfile,
+      completeOnboarding,
+      updateBackground,
+    }),
+    [
+      user,
+      profile,
+      hasToken,
+      isAuthLoading,
+      login,
+      signup,
+      logout,
+      refreshProfile,
+      completeOnboarding,
+      updateBackground,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

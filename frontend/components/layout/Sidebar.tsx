@@ -1,16 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePaperContext } from "@/lib/context/PaperContext";
+import { useJobProgress } from "@/lib/context/JobProgressContext";
 import { prismSpectrum, type PrismFacetId } from "@/lib/theme/prismSpectrum";
-import UploadPaperModal from "@/components/ui/UploadPaperModal";
+import PrismIcon, { type PrismIconName } from "@/components/ui/PrismIcon";
+
+const UploadPaperModal = dynamic(() => import("@/components/ui/UploadPaperModal"), {
+  ssr: false,
+});
 
 interface NavItem {
   label: string;
   href: string;
-  icon: string;
+  matchSuffix?: string;
+  icon: PrismIconName;
   facet: PrismFacetId;
 }
 
@@ -20,25 +27,78 @@ const WORKSPACE_LINKS: readonly NavItem[] = [
   { label: "Research Projects", href: "/projects", icon: "workspaces", facet: "cerulean" },
 ];
 
-const READER_LINKS: readonly NavItem[] = [
-  { label: "4–5 Section Doc", href: "/summary", icon: "auto_awesome", facet: "gold" },
-  { label: "Math Intuition", href: "/intuition", icon: "calculate", facet: "emerald" },
-  { label: "Citation Map", href: "/citation-map", icon: "account_tree", facet: "cerulean" },
-  { label: "Future Work", href: "/future-work", icon: "explore", facet: "ruby" },
-];
+/**
+ * Isolated subscriber to JobProgressContext so SSE progress ticks only re-render
+ * this small card instead of the entire Sidebar or workspace.
+ */
+function ActiveJobPill() {
+  const { activeJob } = useJobProgress();
+  if (!activeJob || activeJob.status === "COMPLETED") return null;
+
+  return (
+    <div className="mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]">
+      <div className="flex items-center justify-between text-[13px] font-semibold text-[#14667D] mb-1.5">
+        <span>{activeJob.status}</span>
+        <span className="font-mono">{Math.round(activeJob.progress)}%</span>
+      </div>
+      <p className="text-[13px] text-[#4A5468] truncate mb-2">{activeJob.currentStep}</p>
+      <div className="w-full h-2 bg-white rounded-full overflow-hidden">
+        <div
+          className="h-full prism-hairline transition-all"
+          style={{ width: `${activeJob.progress}%` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { selectedPaper, activeJob } = usePaperContext();
+  const { selectedPaper } = usePaperContext();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
+  const paperPrefix = selectedPaper ? `/papers/${selectedPaper.id}` : null;
+  const readerLinks: readonly NavItem[] = [
+    {
+      label: "4–5 Section Doc",
+      href: paperPrefix ? `${paperPrefix}/summary` : "/summary",
+      matchSuffix: "/summary",
+      icon: "auto_awesome",
+      facet: "gold",
+    },
+    {
+      label: "Math Intuition",
+      href: paperPrefix ? `${paperPrefix}/intuition` : "/intuition",
+      matchSuffix: "/intuition",
+      icon: "calculate",
+      facet: "emerald",
+    },
+    {
+      label: "Citation Map",
+      href: paperPrefix ? `${paperPrefix}/citations` : "/citation-map",
+      matchSuffix: "/citations",
+      icon: "account_tree",
+      facet: "cerulean",
+    },
+    {
+      label: "Future Work",
+      href: paperPrefix ? `${paperPrefix}/future` : "/future-work",
+      matchSuffix: "/future",
+      icon: "explore",
+      facet: "ruby",
+    },
+  ];
+
   const renderNavLink = (item: NavItem) => {
-    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const isActive =
+      pathname === item.href ||
+      pathname.startsWith(`${item.href}/`) ||
+      Boolean(item.matchSuffix && pathname.startsWith("/papers/") && pathname.endsWith(item.matchSuffix));
     const palette = prismSpectrum.getFacet(item.facet);
 
     return (
       <Link
-        key={item.href}
+        key={item.label}
         href={item.href}
         className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-[14px] transition-all ${
           isActive
@@ -56,12 +116,12 @@ export default function Sidebar() {
         }
       >
         <span className="flex items-center gap-3">
-          <span
-            className="material-symbols-outlined text-[20px] transition-colors"
+          <PrismIcon
+            name={item.icon}
+            size={20}
+            className="transition-colors"
             style={{ color: isActive ? palette.base : "#6E788C" }}
-          >
-            {item.icon}
-          </span>
+          />
           <span>{item.label}</span>
         </span>
         <span
@@ -90,7 +150,7 @@ export default function Sidebar() {
           <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#6E788C]">
             Paper Reader
           </p>
-          <div className="flex flex-col gap-1.5">{READER_LINKS.map(renderNavLink)}</div>
+          <div className="flex flex-col gap-1.5">{readerLinks.map(renderNavLink)}</div>
         </div>
 
         <div className="mb-6">
@@ -105,24 +165,8 @@ export default function Sidebar() {
           })}
         </div>
 
-        {/* Live Active Job Pill */}
-        {activeJob && activeJob.status !== "COMPLETED" && (
-          <div className="mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]">
-            <div className="flex items-center justify-between text-[13px] font-semibold text-[#14667D] mb-1.5">
-              <span>{activeJob.status}</span>
-              <span className="font-mono">{Math.round(activeJob.progress)}%</span>
-            </div>
-            <p className="text-[13px] text-[#4A5468] truncate mb-2">{activeJob.currentStep}</p>
-            <div className="w-full h-2 bg-white rounded-full overflow-hidden">
-              <div
-                className="h-full prism-hairline transition-all"
-                style={{ width: `${activeJob.progress}%` }}
-              />
-            </div>
-          </div>
-        )}
+        <ActiveJobPill />
 
-        {/* Selected Paper Folio */}
         <div className="mt-auto mb-4 relative overflow-hidden p-4 bg-[#FAF9F6] rounded-2xl border border-[#E8E6DF]">
           <div className="absolute left-0 top-0 bottom-0 w-[4px] prism-hairline" />
           <div className="pl-2">
@@ -135,9 +179,12 @@ export default function Sidebar() {
             </div>
             {selectedPaper ? (
               <div>
-                <p className="text-[14px] font-semibold text-[#161B26] line-clamp-2 leading-snug">
+                <Link
+                  href={`/papers/${selectedPaper.id}/summary`}
+                  className="text-[14px] font-semibold text-[#161B26] hover:text-[#BF1E4B] line-clamp-2 leading-snug transition-colors"
+                >
                   {selectedPaper.title}
-                </p>
+                </Link>
                 <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[#E8E6DF]">
                   <span className="text-[13px] text-[#4A5468] font-mono">
                     {selectedPaper.publication_year || "Paper"}
@@ -163,13 +210,15 @@ export default function Sidebar() {
           onClick={() => setIsUploadOpen(true)}
           className="w-full btn-prism min-h-[46px] text-[14px] py-2.5 px-5 flex items-center justify-center gap-2 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[19px]">upload_file</span>
+          <PrismIcon name="upload_file" size={19} />
           <span>Upload Paper</span>
-          <span className="material-symbols-outlined text-[16px]">arrow_outward</span>
+          <PrismIcon name="arrow_outward" size={16} />
         </button>
       </nav>
 
-      <UploadPaperModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
+      {isUploadOpen && (
+        <UploadPaperModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
+      )}
     </>
   );
 }

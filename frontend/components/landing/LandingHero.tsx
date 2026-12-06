@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import InteractiveResearchLogo from "./InteractiveResearchLogo";
+import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function LandingHero() {
   const [mounted, setMounted] = useState(false);
@@ -110,7 +111,7 @@ export default function LandingHero() {
             className="btn-prism min-h-[52px] text-[15px] px-8 py-3.5 inline-flex items-center gap-2.5"
           >
             <span>Start Reading Free</span>
-            <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+            <PrismIcon name="arrow_outward" size={18} />
           </Link>
 
           <Link
@@ -118,9 +119,7 @@ export default function LandingHero() {
             className="btn-prism-ghost min-h-[52px] inline-flex items-center gap-2.5 text-[15px] px-7 py-3.5"
           >
             <span>Experience the Prism</span>
-            <span className="material-symbols-outlined text-[18px] text-[#248FAD]">
-              south
-            </span>
+            <PrismIcon name="south" size={18} className="text-[#248FAD]" />
           </Link>
         </div>
 
@@ -161,9 +160,7 @@ export default function LandingHero() {
                   aria-label={isPlaying ? "Pause showcase video" : "Play showcase video"}
                   className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[19px]">
-                    {isPlaying ? "pause" : "play_arrow"}
-                  </span>
+                  <PrismIcon name={isPlaying ? "pause" : "play_arrow"} size={19} />
                 </button>
                 <button
                   type="button"
@@ -171,9 +168,7 @@ export default function LandingHero() {
                   aria-label={isMuted ? "Unmute showcase video" : "Mute showcase video"}
                   className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[19px]">
-                    {isMuted ? "volume_off" : "volume_up"}
-                  </span>
+                  <PrismIcon name={isMuted ? "volume_off" : "volume_up"} size={19} />
                 </button>
               </div>
             </div>
