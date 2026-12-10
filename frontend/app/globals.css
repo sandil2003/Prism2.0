@@ -1,136 +1,175 @@
 @import "tailwindcss";
 
 @theme {
-  --color-inverse-surface: #2d3133;
-  --color-error-container: #ffdad6;
-  --color-primary-container: #1e293b;
-  --color-secondary-fixed-dim: #b7c8e1;
-  --color-on-primary-fixed: #111c2d;
-  --color-primary: #091426;
-  --color-on-error-container: #93000a;
-  --color-secondary: #505f76;
-  --color-on-primary-container: #8590a6;
-  --color-secondary-fixed: #d3e4fe;
-  --color-on-error: #ffffff;
-  --color-background: #f7f9fb;
-  --color-on-secondary: #ffffff;
-  --color-error: #ba1a1a;
-  --color-surface-dim: #d8dadc;
-  --color-on-secondary-fixed: #0b1c30;
-  --color-tertiary-fixed-dim: #c1c7cf;
-  --color-surface-container-high: #e6e8ea;
-  --color-primary-fixed-dim: #bcc7de;
-  --color-surface-container-highest: #e0e3e5;
-  --color-outline-variant: #c5c6cd;
-  --color-primary-fixed: #d8e3fb;
-  --color-on-tertiary: #ffffff;
-  --color-surface: #f7f9fb;
-  --color-on-tertiary-fixed: #161c22;
-  --color-outline: #75777d;
-  --color-on-tertiary-fixed-variant: #41474e;
-  --color-on-primary: #ffffff;
-  --color-on-surface: #191c1e;
-  --color-on-background: #191c1e;
-  --color-surface-tint: #545f73;
-  --color-on-secondary-container: #54647a;
-  --color-tertiary: #0e151a;
-  --color-tertiary-container: #23292f;
-  --color-tertiary-fixed: #dde3eb;
-  --color-inverse-on-surface: #eff1f3;
-  --color-surface-container: #eceef0;
-  --color-on-secondary-fixed-variant: #38485d;
-  --color-inverse-primary: #bcc7de;
-  --color-surface-bright: #f7f9fb;
-  --color-surface-container-low: #f2f4f6;
-  --color-on-primary-fixed-variant: #3c475a;
-  --color-surface-container-lowest: #ffffff;
-  --color-secondary-container: #d0e1fb;
-  --color-on-surface-variant: #45474c;
-  --color-on-tertiary-container: #8a9097;
-  --color-surface-variant: #e0e3e5;
+  /* Authentic Prism Refractive Facet Tokens */
+  --color-ruby: #BF1E4B;
+  --color-ruby-bright: #E03B68;
+  --color-ruby-deep: #931338;
+  --color-ruby-soft: #FDF1F5;
 
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 40px;
-  --spacing-xxl: 64px;
-  --spacing-unit: 4px;
-  --spacing-gutter: 24px;
-  --spacing-container-max: 1200px;
+  --color-gold: #D89617;
+  --color-gold-bright: #F6BE32;
+  --color-gold-deep: #B26707;
+  --color-gold-soft: #FEF9E7;
 
-  --font-code: var(--font-courier-prime), monospace;
-  --font-label-md: var(--font-hanken-grotesk), sans-serif;
-  --font-headline-md: var(--font-source-serif-4), serif;
-  --font-display: var(--font-source-serif-4), serif;
-  --font-headline-lg-mobile: var(--font-source-serif-4), serif;
-  --font-label-sm: var(--font-hanken-grotesk), sans-serif;
-  --font-headline-lg: var(--font-source-serif-4), serif;
-  --font-body-lg: var(--font-source-serif-4), serif;
-  --font-body-md: var(--font-hanken-grotesk), sans-serif;
-}
+  --color-emerald: #1EB36E;
+  --color-emerald-bright: #3DD68C;
+  --color-emerald-deep: #0F7E4A;
+  --color-emerald-soft: #EDFBF3;
 
-@utility text-code {
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 400;
-}
+  --color-cerulean: #248FAD;
+  --color-cerulean-bright: #38B6D8;
+  --color-cerulean-deep: #14667D;
+  --color-cerulean-soft: #ECF8FC;
 
-@utility text-label-md {
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0.01em;
-  font-weight: 500;
-}
+  --color-obsidian: #161B26;
+  --color-alabaster: #FAF9F6;
+  --color-surface: #FFFFFF;
+  --color-stone: #E8E6DF;
+  --color-ink: #161B26;
+  --color-slate: #4A5468;
+  --color-silver: #6E788C;
 
-@utility text-headline-md {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 500;
-}
+  /* Compatibility semantic aliases */
+  --color-primary: #161B26;
+  --color-on-primary: #FFFFFF;
+  --color-background: #FAF9F6;
+  --color-on-surface: #161B26;
+  --color-on-background: #161B26;
+  --color-on-surface-variant: #4A5468;
+  --color-outline: #E8E6DF;
+  --color-outline-variant: #E8E6DF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #FAF9F6;
+  --color-surface-container: #F4F3EF;
+  --color-error: #BF1E4B;
 
-@utility text-display {
-  font-size: 48px;
-  line-height: 56px;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-
-@utility text-headline-lg-mobile {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-}
-
-@utility text-label-sm {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.05em;
-  font-weight: 600;
-}
-
-@utility text-headline-lg {
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 600;
-}
-
-@utility text-body-lg {
-  font-size: 18px;
-  line-height: 30px;
-  font-weight: 400;
-}
-
-@utility text-body-md {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
+  /* Editorial & UI Font Stacks */
+  --font-editorial: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-fraunces), var(--font-jakarta), Georgia, serif;
+  --font-sans: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains), monospace;
+  --font-body-md: var(--font-jakarta), system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    background-color: var(--color-surface);
-    color: var(--color-on-surface);
-    font-family: var(--font-body-md);
+    background-color: var(--color-alabaster);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-editorial);
+    color: var(--color-ink);
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Signature 4-Facet Spectrum Hairline */
+.prism-hairline {
+  background: linear-gradient(90deg, #E03B68 0%, #F6BE32 34%, #2CC47D 67%, #38B6D8 100%);
+}
+
+.prism-hairline-vertical {
+  background: linear-gradient(180deg, #E03B68 0%, #F6BE32 34%, #2CC47D 67%, #38B6D8 100%);
+}
+
+/* Subtle Spectral Text Gradient for Expressive Headlines */
+.prism-text-gradient {
+  background: linear-gradient(105deg, #BF1E4B 0%, #D89617 36%, #1EB36E 70%, #248FAD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Luminous Daylight Refraction Wash */
+.prism-caustic-bg {
+  background-color: #FAF9F6;
+  background-image:
+    radial-gradient(62% 52% at 14% 12%, rgba(224, 59, 104, 0.09) 0%, transparent 72%),
+    radial-gradient(54% 48% at 86% 18%, rgba(246, 190, 50, 0.11) 0%, transparent 70%),
+    radial-gradient(58% 52% at 76% 84%, rgba(56, 182, 216, 0.10) 0%, transparent 72%),
+    radial-gradient(52% 48% at 22% 82%, rgba(61, 214, 140, 0.09) 0%, transparent 72%);
+}
+
+/* Frosted Alabaster Surface */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(232, 230, 223, 0.92);
+  box-shadow: 0 20px 50px -26px rgba(22, 27, 38, 0.12);
+}
+
+/* Primary Obsidian Pill with Spectral Aura */
+.btn-prism,
+.btn-primary {
+  position: relative;
+  background-color: #161B26;
+  color: #FFFFFF;
+  border-radius: 9999px;
+  font-weight: 600;
+  box-shadow:
+    0 12px 28px -10px rgba(22, 27, 38, 0.42),
+    0 8px 22px -8px rgba(191, 30, 75, 0.25),
+    0 8px 22px -8px rgba(36, 143, 173, 0.22);
+  transition:
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease;
+}
+
+.btn-prism:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
+  background-color: #242C3D;
+  transform: translateY(-1px);
+  box-shadow:
+    0 16px 34px -10px rgba(22, 27, 38, 0.48),
+    0 10px 26px -8px rgba(224, 59, 104, 0.32),
+    0 10px 26px -8px rgba(56, 182, 216, 0.30);
+}
+
+.btn-prism:disabled,
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Ghost Pill */
+.btn-prism-ghost {
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #161B26;
+  border: 1px solid #E8E6DF;
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.btn-prism-ghost:hover:not(:disabled) {
+  background-color: #FFFFFF;
+  border-color: #CFCBC0;
+  transform: translateY(-1px);
+}
+
+@keyframes prismDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.03);
+  }
+}
+
+.animate-prism-drift {
+  animation: prismDrift 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-prism-drift {
+    animation: none;
   }
 }

@@ -1,120 +1,74 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+export * from "./api/types";
+export { ApiError, apiClient, API_BASE_URL } from "./api/httpClient";
+export {
+  authApi,
+  profileApi,
+  bankApi,
+  paperApi,
+  jobApi,
+  resultsApi,
+  projectApi,
+  tagApi,
+  noteApi,
+  triggerBlobDownload,
+} from "./api/services";
 
-export interface UserRegistrationData {
-  name: string;
-  email: string;
-  password: string;
-  affiliation?: string;
-  primary_field?: string;
-  newsletter_subscribed?: boolean;
-}
+import { authApi, paperApi, resultsApi } from "./api/services";
+import type {
+  AuthResponse,
+  CitationItem,
+  FullAnalysisResult,
+  Paper,
+  UserLoginData,
+  UserRegistrationData,
+} from "./api/types";
 
-export interface UserLoginData {
-  email: string;
-  password: string;
-}
+// Backward-compatible helpers used by existing secondary routes
+export const registerUser = (data: UserRegistrationData): Promise<AuthResponse> =>
+  authApi.signup(data);
 
-export interface AuthResponse {
-  user: {
-    id: string;
-    name?: string;
-    email: string;
-    affiliation?: string;
-    primary_field?: string;
-    newsletter_subscribed: boolean;
-    created_at: string;
-  };
-  access_token: string;
-  token_type: string;
-}
+export const loginUser = (data: UserLoginData): Promise<AuthResponse> =>
+  authApi.login(data);
 
-export async function registerUser(data: UserRegistrationData): Promise<AuthResponse> {
-  const res = await fetch(`${API_BASE_URL}/auth/signup`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'Failed to create account. Please try again.');
-  }
-
-  const authData: AuthResponse = await res.json();
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('prism_auth_token', authData.access_token);
-    localStorage.setItem('prism_user', JSON.stringify(authData.user));
-  }
-  return authData;
-}
-
-export async function loginUser(data: UserLoginData): Promise<AuthResponse> {
-  const res = await fetch(`${API_BASE_URL}/auth/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'Invalid email or password.');
-  }
-
-  const authData: AuthResponse = await res.json();
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('prism_auth_token', authData.access_token);
-    localStorage.setItem('prism_user', JSON.stringify(authData.user));
-  }
-  return authData;
-}
-
-export async function fetchPapers() {
+export async function fetchPapers(): Promise<Paper[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/papers`);
-    if (!res.ok) throw new Error('Failed to fetch papers');
-    return await res.json();
-  } catch (error) {
-    console.error(error);
-    // Fallback mock data
-    return [
-      { id: '1', title: 'Attention Is All You Need', abstract: 'The dominant sequence transduction models...', tags: ['NLP', 'Transformers'] },
-    ];
+    return await paperApi.list();
+  } catch (err) {
+    console.error("fetchPapers failed:", err);
+    return [];
   }
 }
 
-export async function fetchPaperById(id: string) {
+export async function fetchPaperById(id: string): Promise<Paper | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/papers/${id}`);
-    if (!res.ok) throw new Error('Failed to fetch paper');
-    return await res.json();
-  } catch (error) {
-    console.error(error);
-    // Fallback mock data
-    return {
-      id,
-      title: 'Attention Is All You Need',
-      authors: ['Ashish Vaswani', 'Noam Shazeer'],
-      abstract: 'The dominant sequence transduction models...',
-      sections: []
-    };
+    return await paperApi.getById(id);
+  } catch (err) {
+    console.error(`fetchPaperById failed for ${id}:`, err);
+    return null;
   }
 }
 
-export async function fetchStats() {
-    try {
-        const res = await fetch(`${API_BASE_URL}/stats`);
-        if (!res.ok) throw new Error('Failed to fetch stats');
-        return await res.json();
-    } catch (error) {
-        console.error(error);
-        return {
-            papersAnalyzed: 1204,
-            insightsGen: 8432,
-            hoursSaved: 340.5
-        }
-    }
+export async function fetchPaperCitations(paperId: string): Promise<CitationItem[]> {
+  try {
+    return await paperApi.getCitations(paperId);
+  } catch (err) {
+    console.error(`fetchPaperCitations failed for ${paperId}:`, err);
+    return [];
+  }
+}
+
+export async function fetchAnalysisResults(paperId: string): Promise<FullAnalysisResult | null> {
+  try {
+    return await resultsApi.get(paperId);
+  } catch (err) {
+    console.error(`fetchAnalysisResults failed for ${paperId}:`, err);
+    return null;
+  }
+}
+
+export async function uploadPaperFile(
+  file: File,
+  folderId?: string | null
+): Promise<{ id: string; paper_id: string; status: string }> {
+  return paperApi.upload(file, folderId);
 }

@@ -1,0 +1,38 @@
+<testsuites id="" name="" tests="12" failures="0" skipped="0" errors="0" time="87.076207">
+<testsuite name="accessibility-responsive.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="2" failures="0" skipped="0" time="22.505" errors="0">
+<testcase name="Cross-Cutting: Accessibility (WCAG 2.1 AA) &amp; Responsive Layout › TC-E2E-A11Y-01: Core pages pass axe-core WCAG 2.1 AA without critical/serious violations" classname="accessibility-responsive.spec.ts" time="13.891">
+</testcase>
+<testcase name="Cross-Cutting: Accessibility (WCAG 2.1 AA) &amp; Responsive Layout › TC-E2E-RESP-01: Zero horizontal overflow across 1440px, 1024px, and 768px viewports" classname="accessibility-responsive.spec.ts" time="8.614">
+</testcase>
+</testsuite>
+<testsuite name="auth-onboarding.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="4" failures="0" skipped="0" time="26.069" errors="0">
+<testcase name="Module 1: Auth &amp; Background Onboarding (US-3) › TC-E2E-AUTH-01 &amp; TC-E2E-PROF-01: Signup redirects to 4-step Onboarding and persists profile" classname="auth-onboarding.spec.ts" time="6.211">
+</testcase>
+<testcase name="Module 1: Auth &amp; Background Onboarding (US-3) › TC-E2E-AUTH-02: Weak password displays client validation error without leaving /signup" classname="auth-onboarding.spec.ts" time="1.759">
+</testcase>
+<testcase name="Module 1: Auth &amp; Background Onboarding (US-3) › TC-E2E-AUTH-03 &amp; TC-E2E-AUTH-04: Login persistence, Logout revocation, and 5-failure lockout" classname="auth-onboarding.spec.ts" time="9.57">
+</testcase>
+<testcase name="Module 1: Auth &amp; Background Onboarding (US-3) › TC-E2E-PROF-02 &amp; TC-E2E-PROF-03: Profile update shows mismatch banner and regenerates comprehension" classname="auth-onboarding.spec.ts" time="8.529">
+</testcase>
+</testsuite>
+<testsuite name="ingestion-comprehension.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="1" failures="0" skipped="0" time="9.515" errors="0">
+<testcase name="Module 2: Paper Ingestion &amp; Flagship 4-5 Section Comprehension (US-1) › TC-E2E-ING-01, TC-E2E-ING-03, TC-E2E-COMP-01 &amp; TC-E2E-COMP-04: Upload, Deduplication, 4-5 Sections, and Exports" classname="ingestion-comprehension.spec.ts" time="9.515">
+</testcase>
+</testsuite>
+<testsuite name="paper-bank.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="3" failures="0" skipped="0" time="11.892" errors="0">
+<testcase name="Module 3: Personal Paper Bank &amp; Zero System Involvement (US-2, US-5) › TC-E2E-BANK-01: Zero System Involvement invariant on fresh account" classname="paper-bank.spec.ts" time="2.297">
+</testcase>
+<testcase name="Module 3: Personal Paper Bank &amp; Zero System Involvement (US-2, US-5) › TC-E2E-BANK-02, TC-E2E-BANK-03 &amp; TC-E2E-BANK-06: Topic-&gt;Year isolation, validation &amp; search" classname="paper-bank.spec.ts" time="5.355">
+</testcase>
+<testcase name="Module 3: Personal Paper Bank &amp; Zero System Involvement (US-2, US-5) › TC-E2E-BANK-05: Safe folder deletion (Cancel and Move to Unfiled)" classname="paper-bank.spec.ts" time="4.24">
+</testcase>
+</testsuite>
+<testsuite name="research-projects.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="1" failures="0" skipped="0" time="4.659" errors="0">
+<testcase name="Module 4: Zotero-Style Research Projects (US-4) › TC-E2E-PROJ-01, TC-E2E-PROJ-02, TC-E2E-PROJ-03 &amp; TC-E2E-PROJ-05: Reference linking without duplication, sub-collections &amp; BibTeX/RIS export" classname="research-projects.spec.ts" time="4.659">
+</testcase>
+</testsuite>
+<testsuite name="structured-notes.spec.ts" timestamp="2026-12-06T03:15:02.339Z" hostname="chromium-desktop" tests="1" failures="0" skipped="0" time="9.116" errors="0">
+<testcase name="Module 5: Structured Paper Notes &amp; Optimistic Concurrency (US-6) › TC-E2E-NOTE-01, TC-E2E-NOTE-03 &amp; TC-E2E-NOTE-04: 7-section template, KaTeX preview, auto-save, and two-tab 409 conflict" classname="structured-notes.spec.ts" time="9.116">
+</testcase>
+</testsuite>
+</testsuites>

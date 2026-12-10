@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["../test/backend"]
+asyncio_mode = "auto"
+markers = [
+    "regression: Core regression suite run on every change",
+    "security: Tenant isolation, upload hardening, auth & injection regressions",
+]
+
+[tool.coverage.run]
+source = ["app/services", "app/repositories"]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

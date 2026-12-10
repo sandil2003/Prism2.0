@@ -1,54 +1,117 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useParams } from "next/navigation";
 import Link from "next/link";
+import { usePaper } from "@/lib/api/hooks";
+import { usePaperContext } from "@/lib/context/PaperContext";
+import PrismIcon from "@/components/ui/PrismIcon";
+
+const NotesDrawer = dynamic(() => import("@/components/notes/NotesDrawer"), {
+  ssr: false,
+});
 
 export default function PaperDetails() {
+  const params = useParams();
+  const id = String(params?.id || "");
+  const { selectPaper, selectedPaperId, papers } = usePaperContext();
+  const cachedPaper = useMemo(() => papers.find((p) => p.id === id) ?? null, [papers, id]);
+  const { data: paper, isLoading } = usePaper(id, cachedPaper);
+  const [notesOpen, setNotesOpen] = useState(false);
+
+  useEffect(() => {
+    if (id && id !== selectedPaperId) {
+      selectPaper(id);
+    }
+  }, [id, selectedPaperId, selectPaper]);
+
+  if (isLoading && !paper) {
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-14 text-[15px] text-[#4A5468]">
+        Loading paper...
+      </div>
+    );
+  }
+
+  if (!paper) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-24 text-center">
+        <h2 className="font-editorial text-3xl font-semibold text-[#161B26] mb-3">
+          Paper Not Found
+        </h2>
+        <Link
+          href="/bank"
+          className="btn-prism min-h-[44px] text-[14px] px-6 py-2.5 inline-flex items-center mt-4"
+        >
+          Return to Paper Bank
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-3xl mx-auto px-gutter py-xl">
-      <header className="mb-xl">
-        <div className="flex gap-sm mb-md text-xs font-label-md text-secondary uppercase tracking-wider">
-          <span className="border border-outline-variant rounded px-2 py-1 bg-surface-container">CS.CL</span>
-          <span className="border border-outline-variant rounded px-2 py-1 bg-surface-container">NeurIPS 2017</span>
-          <span className="border border-outline-variant rounded px-2 py-1 flex items-center gap-xs bg-surface-container">
-            <span className="material-symbols-outlined text-xs">calendar_today</span> Jun 2017
-          </span>
+    <div className="max-w-4xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans">
+      <div className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-2 text-[13px] text-[#4A5468] font-mono">
+            {paper.venue && <span>{paper.venue} ·</span>}
+            {paper.publication_year && <span>{paper.publication_year} ·</span>}
+            <span>{paper.page_count} pages</span>
+          </div>
+
+          <Link
+            href="/bank"
+            className="text-[14px] font-semibold text-[#4A5468] hover:text-[#161B26]"
+          >
+            ← Back to Paper Bank
+          </Link>
         </div>
 
-        <h1 className="text-display text-primary mb-md">Attention Is All You Need</h1>
-        
-        <p className="text-body-md text-secondary mb-lg">
-          Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin
+        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-3">
+          {paper.title}
+        </h1>
+        <p className="text-[15px] text-[#4A5468] mb-7">
+          {paper.authors?.join(", ") || "Unknown Authors"}
         </p>
 
-        <div className="flex gap-md border-b border-outline-variant pb-md">
-          <button className="flex items-center gap-xs text-secondary hover:text-primary transition-colors text-label-md">
-            <span className="material-symbols-outlined text-sm">bookmark</span> Save
+        {paper.abstract && (
+          <div className="p-6 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF] mb-7">
+            <p className="text-[13px] font-semibold text-[#6E788C] mb-2">Abstract</p>
+            <p className="text-[15px] text-[#353D4F] leading-[1.7]">{paper.abstract}</p>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/papers/${paper.id}/summary`}
+            className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+          >
+            <PrismIcon name="auto_awesome" size={18} />
+            <span>Open 4–5 Section Comprehension Doc</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setNotesOpen(true)}
+            className="btn-prism-ghost min-h-[44px] px-5 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
+          >
+            <PrismIcon name="edit_note" size={18} className="text-[#D89617]" />
+            <span>Structured Notes</span>
           </button>
-          <button className="flex items-center gap-xs text-secondary hover:text-primary transition-colors text-label-md">
-            <span className="material-symbols-outlined text-sm">share</span> Share
-          </button>
-          <button className="flex items-center gap-xs text-secondary hover:text-primary transition-colors text-label-md">
-            <span className="material-symbols-outlined text-sm">download</span> PDF
-          </button>
+
+          <Link
+            href={`/papers/${paper.id}/intuition`}
+            className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[14px] font-semibold text-[#0A5C36] hover:bg-[#DCF7E8] transition-colors inline-flex items-center"
+          >
+            Math Intuition
+          </Link>
         </div>
-      </header>
+      </div>
 
-      <article className="prose max-w-none text-body-lg text-on-surface-variant space-y-xl">
-        <section>
-          <h2 className="text-headline-lg text-primary mb-md">Abstract</h2>
-          <p className="mb-md leading-relaxed">
-            The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-headline-lg text-primary mb-md">1. Introduction</h2>
-          <p className="mb-md leading-relaxed">
-            Recurrent neural networks, long short-term memory and gated recurrent neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation. Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures.
-          </p>
-          <p className="mb-md leading-relaxed">
-            Recurrent models typically factor computation along the symbol positions of the input and output sequences. Aligning the positions to steps in computation time, they generate a sequence of hidden states h_t, as a function of the previous hidden state h_(t-1) and the input for position t. This inherently sequential nature precludes parallelization...
-          </p>
-        </section>
-      </article>
+      {notesOpen && (
+        <NotesDrawer paperId={paper.id} isOpen={notesOpen} onClose={() => setNotesOpen(false)} />
+      )}
     </div>
   );
 }

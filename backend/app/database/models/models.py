@@ -22,27 +22,47 @@ class User(Base):
     affiliation = Column(String, nullable=True)
     primary_field = Column(String, nullable=True)
     newsletter_subscribed = Column(Boolean, default=True)
+    email_verified = Column(Boolean, default=False)
+    failed_login_attempts = Column(Integer, default=0)
+    locked_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     papers = relationship("Paper", back_populates="user", cascade="all, delete-orphan")
+    background_profile = relationship(
+        "UserBackgroundProfile", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+    refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
+    oauth_accounts = relationship("OAuthAccount", back_populates="user", cascade="all, delete-orphan")
+    bank_folders = relationship("BankFolder", back_populates="user", cascade="all, delete-orphan")
+    projects = relationship("ResearchProject", back_populates="user", cascade="all, delete-orphan")
+    tags = relationship("Tag", back_populates="user", cascade="all, delete-orphan")
+    note_templates = relationship("NoteTemplate", back_populates="user", cascade="all, delete-orphan")
+    notes = relationship("PaperNote", back_populates="user", cascade="all, delete-orphan")
 
 
 class Paper(Base):
     __tablename__ = "papers"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    user_id = Column(String, ForeignKey("users.id"), nullable=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    folder_id = Column(String, ForeignKey("bank_folders.id", ondelete="SET NULL"), nullable=True, index=True)
     title = Column(String, nullable=False)
     authors = Column(JSON, default=list)  # list of author strings
     abstract = Column(Text, nullable=True)
     file_path = Column(String, nullable=False)
+    content_sha256 = Column(String, nullable=True, index=True)
     file_size_bytes = Column(Integer, nullable=False)
     page_count = Column(Integer, default=0)
     doi = Column(String, nullable=True)
     publication_year = Column(Integer, nullable=True)
+    venue = Column(String, nullable=True)
+    source_type = Column(String, default="UPLOAD")  # UPLOAD, ARXIV, DOI
+    source_url = Column(String, nullable=True)
+    ocr_applied = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="papers")
+    folder = relationship("BankFolder", back_populates="papers")
     sections = relationship("PaperSection", back_populates="paper", cascade="all, delete-orphan")
     chunks = relationship("PaperChunk", back_populates="paper", cascade="all, delete-orphan")
     equations = relationship("Equation", back_populates="paper", cascade="all, delete-orphan")
@@ -50,6 +70,8 @@ class Paper(Base):
     citations = relationship("Citation", back_populates="paper", cascade="all, delete-orphan")
     jobs = relationship("AnalysisJob", back_populates="paper", cascade="all, delete-orphan")
     results = relationship("AnalysisResult", back_populates="paper", cascade="all, delete-orphan")
+    project_links = relationship("ProjectPaper", back_populates="paper", cascade="all, delete-orphan")
+    notes = relationship("PaperNote", back_populates="paper", cascade="all, delete-orphan")
 
 
 class PaperSection(Base):
@@ -111,6 +133,10 @@ class Figure(Base):
     paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
     figure_number = Column(String, nullable=True)
     caption = Column(Text, nullable=True)
+    image_path = Column(String, nullable=True)
+    width_px = Column(Integer, default=0)
+    height_px = Column(Integer, default=0)
+    sent_to_llm = Column(Boolean, default=False)
     page_number = Column(Integer, default=1)
     figure_type = Column(String, default="figure")  # figure or table
 
@@ -128,6 +154,8 @@ class Citation(Base):
     year = Column(Integer, nullable=True)
     venue = Column(String, nullable=True)
     doi = Column(String, nullable=True)
+    url = Column(String, nullable=True)
+    citation_context = Column(Text, nullable=True)
     raw_reference = Column(Text, nullable=False)
 
     paper = relationship("Paper", back_populates="citations")
@@ -137,7 +165,7 @@ class RelatedPaper(Base):
     __tablename__ = "related_papers"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
     title = Column(String, nullable=False)
     authors = Column(JSON, default=list)
     year = Column(Integer, nullable=True)
@@ -167,7 +195,13 @@ class AnalysisResult(Base):
     __tablename__ = "analysis_results"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
+    paper_id = Column(String, ForeignKey("papers.id"), nullable=False, index=True)
+    profile_hash = Column(String, nullable=True, index=True)
+    profile_snapshot = Column(JSON, default=dict)
+    section_count = Column(Integer, default=5)
+    thinking_mode = Column(String, default="off")
+    model_used = Column(String, nullable=True)
+    comprehension_document = Column(JSON, default=dict)
     section_overview = Column(JSON, default=dict)
     math_visuals = Column(JSON, default=dict)
     related_research = Column(JSON, default=dict)
@@ -181,10 +215,11 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    job_id = Column(String, ForeignKey("analysis_jobs.id"), nullable=True)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=True)
+    job_id = Column(String, ForeignKey("analysis_jobs.id", ondelete="CASCADE"), nullable=True)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=True)
     agent_name = Column(String, nullable=False)
     model_name = Column(String, nullable=False)
+    thinking_mode = Column(String, default="off")
     input_tokens = Column(Integer, default=0)
     output_tokens = Column(Integer, default=0)
     latency_seconds = Column(Float, default=0.0)
@@ -198,8 +233,8 @@ class Visualization(Base):
     __tablename__ = "visualizations"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    paper_id = Column(String, ForeignKey("papers.id"), nullable=False)
-    equation_id = Column(String, ForeignKey("equations.id"), nullable=True)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    equation_id = Column(String, ForeignKey("equations.id", ondelete="SET NULL"), nullable=True)
     title = Column(String, nullable=False)
     vis_type = Column(String, nullable=False)  # function, probability_distribution, data_flow, conceptual
     is_conceptual = Column(Boolean, default=False)

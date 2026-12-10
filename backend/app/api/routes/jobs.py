@@ -1,18 +1,23 @@
+import json
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from app.api.dependencies import get_db_session
-from app.database.models.models import AnalysisJob
+from fastapi.responses import StreamingResponse
+
+from app.api.dependencies import get_cache, get_current_user, get_job_repository
+from app.core.cache import ICacheService
+from app.database.models.models import User
+from app.repositories.job_repository import IJobRepository
 from app.schemas.schemas import AnalysisJobResponse
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
 
 @router.get("/{job_id}", response_model=AnalysisJobResponse)
-async def get_job_status(job_id: str, db: AsyncSession = Depends(get_db_session)):
-    stmt = select(AnalysisJob).where(AnalysisJob.id == job_id)
-    res = await db.execute(stmt)
-    job = res.scalar_one_or_none()
+async def get_job_status(
+    job_id: str,
+    current_user: User = Depends(get_current_user),
+    job_repo: IJobRepository = Depends(get_job_repository),
+):
+    job = await job_repo.get_user_job(job_id, current_user.id)
     if not job:
         raise HTTPException(status_code=404, detail="Analysis job not found")
 
@@ -24,5 +29,41 @@ async def get_job_status(job_id: str, db: AsyncSession = Depends(get_db_session)
         progress_percentage=job.progress_percentage,
         error_message=job.error_message,
         started_at=job.started_at,
-        completed_at=job.completed_at
+        completed_at=job.completed_at,
     )
+
+
+@router.get("/{job_id}/events")
+async def stream_job_events(
+    job_id: str,
+    current_user: User = Depends(get_current_user),
+    job_repo: IJobRepository = Depends(get_job_repository),
+    cache: ICacheService = Depends(get_cache),
+):
+    """Server-Sent Events (SSE) stream for live pipeline stage progress updates."""
+    job = await job_repo.get_user_job(job_id, current_user.id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Analysis job not found")
+
+    async def _event_stream():
+        initial = json.dumps({
+            "job_id": job.id,
+            "status": job.status,
+            "current_step": job.current_step,
+            "progress_percentage": job.progress_percentage,
+            "error_message": job.error_message,
+        })
+        yield f"data: {initial}\n\n"
+        if job.status in ("COMPLETED", "FAILED"):
+            return
+
+        async for msg in cache.subscribe(f"job:{job_id}"):
+            yield f"data: {msg}\n\n"
+            try:
+                parsed = json.loads(msg)
+                if parsed.get("status") in ("COMPLETED", "FAILED"):
+                    break
+            except Exception:
+                continue
+
+    return StreamingResponse(_event_stream(), media_type="text/event-stream")

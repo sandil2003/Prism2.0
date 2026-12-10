@@ -1,26 +1,38 @@
 import type { Metadata } from "next";
-import { Courier_Prime, Hanken_Grotesk, Source_Serif_4 } from "next/font/google";
+import { Fraunces, Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import "katex/dist/katex.min.css";
+import { SWRProvider } from "@/lib/api/swrProvider";
+import { AuthProvider } from "@/lib/context/AuthContext";
 import "./globals.css";
 
-const courierPrime = Courier_Prime({
-  variable: "--font-courier-prime",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
-const hankenGrotesk = Hanken_Grotesk({
-  variable: "--font-hanken-grotesk",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const sourceSerif4 = Source_Serif_4({
-  variable: "--font-source-serif-4",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "Prism Research Assistant",
-  description: "Turn Research into Intuition",
+  title: "Prism — Personalized Research Paper Analysis",
+  description:
+    "Refract dense research papers into clear, personalized comprehension guides, mathematical intuition, and connected citation lineage.",
 };
 
 export default function RootLayout({
@@ -31,16 +43,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${courierPrime.variable} ${hankenGrotesk.variable} ${sourceSerif4.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col font-body-md text-on-surface bg-surface">
-        {children}
+      <body className="min-h-full flex flex-col bg-[#FAF9F6] text-[#161B26] font-sans">
+        <SWRProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </SWRProvider>
       </body>
     </html>
   );

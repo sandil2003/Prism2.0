@@ -1,5 +1,5 @@
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, Field
+from typing import List, Dict, Any, Literal, Optional
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 
 
@@ -61,6 +61,8 @@ class VisualizationSpec(BaseModel):
     description: str
     is_conceptual: bool = False
     nodes_and_edges: Optional[Dict[str, Any]] = None  # for flowcharts / conceptual diagrams
+    svg_content: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class MathVisualOutput(BaseModel):
@@ -94,6 +96,13 @@ class FutureDirection(BaseModel):
     description: str
     potential_impact: str
     target_gap: str
+    connection_to_paper: Optional[str] = None
+    proposed_research_question: Optional[str] = None
+    suggested_approach: Optional[str] = None
+    potential_contribution: Optional[str] = None
+    supporting_evidence: Optional[str] = None
+    confidence_level: Optional[str] = "AI-generated research hypothesis"  # "Directly suggested by authors", "Strongly supported by later literature", "AI-generated research hypothesis"
+    source_type: Optional[str] = "inferred"  # "author_stated", "inferred", "external_literature"
 
 
 class RelatedWorksGapsOutput(BaseModel):
@@ -112,14 +121,96 @@ class ValidationResult(BaseModel):
 
 
 # --- API Endpoint Response Schemas ---
+class CitationResponse(BaseModel):
+    id: str
+    paper_id: str
+    citation_key: Optional[str] = None
+    title: str
+    authors: List[str] = Field(default_factory=list)
+    year: Optional[int] = None
+    venue: Optional[str] = None
+    doi: Optional[str] = None
+    url: Optional[str] = None
+    raw_reference: Optional[str] = None
+    citation_context: Optional[str] = None
+
+
 class PaperResponse(BaseModel):
     id: str
     title: str
     authors: List[str]
-    abstract: Optional[str]
+    abstract: Optional[str] = None
     file_size_bytes: int
     page_count: int
+    publication_year: Optional[int] = None
+    doi: Optional[str] = None
+    venue: Optional[str] = None
+    folder_id: Optional[str] = None
+    source_type: str = "UPLOAD"
+    ocr_applied: bool = False
+    status: Optional[str] = "COMPLETED"
+    progress_percentage: Optional[float] = 100.0
     created_at: datetime
+
+
+class PaperMetadataUpdate(BaseModel):
+    title: Optional[str] = None
+    authors: Optional[List[str]] = None
+    abstract: Optional[str] = None
+    publication_year: Optional[int] = None
+    doi: Optional[str] = None
+    venue: Optional[str] = None
+
+
+class PaperImportRequest(BaseModel):
+    source: str = Field(..., min_length=3, max_length=500)  # arXiv ID/URL or DOI
+    folder_id: Optional[str] = None
+
+
+class PaperSectionResponse(BaseModel):
+    id: str
+    section_number: Optional[str] = None
+    title: str
+    level: int
+    order_index: int
+    start_page: int
+    end_page: int
+    raw_content: str
+
+
+class FigureResponse(BaseModel):
+    id: str
+    figure_number: Optional[str] = None
+    caption: Optional[str] = None
+    image_path: Optional[str] = None
+    width_px: int = 0
+    height_px: int = 0
+    sent_to_llm: bool = False
+    page_number: int = 1
+    figure_type: str = "figure"
+
+
+class ComprehensionSection(BaseModel):
+    order: int = Field(..., ge=1, le=5)
+    title: str
+    summary: str
+    key_points: List[str] = Field(default_factory=list)
+    figure_ids: List[str] = Field(default_factory=list)
+    terminology: List[TerminologyItem] = Field(default_factory=list)
+    source_pages: List[int] = Field(default_factory=list)
+
+
+class ComprehensionDocument(BaseModel):
+    paper_title: str
+    executive_takeaway: str
+    sections: List[ComprehensionSection]
+
+    @field_validator("sections")
+    @classmethod
+    def enforce_four_to_five_sections(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
+        if not (4 <= len(value) <= 5):
+            raise ValueError(f"ComprehensionDocument must contain strictly 4 to 5 sections, got {len(value)}")
+        return value
 
 
 class AnalysisJobResponse(BaseModel):
@@ -136,11 +227,29 @@ class AnalysisJobResponse(BaseModel):
 class FullAnalysisResultResponse(BaseModel):
     paper_id: str
     title: str
+    comprehension_document: Optional[ComprehensionDocument] = None
+    section_count: int = 5
+    profile_hash: Optional[str] = None
+    profile_mismatch: bool = False
+    thinking_mode: str = "off"
+    model_used: Optional[str] = None
+    figures: List[FigureResponse] = Field(default_factory=list)
     section_overview: SectionOverviewOutput
     math_visuals: MathVisualOutput
     related_research: RelatedWorksGapsOutput
     validation_status: ValidationResult
     created_at: datetime
+
+
+class RegenerationResponse(BaseModel):
+    """Response for profile-aware comprehension regeneration (instant cache hit or async job)."""
+
+    status: Literal["CACHED", "QUEUED"]
+    paper_id: str
+    profile_hash: str
+    job_id: Optional[str] = None
+    job: Optional[AnalysisJobResponse] = None
+    result: Optional[FullAnalysisResultResponse] = None
 
 
 # --- Auth & User Schemas ---

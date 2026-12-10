@@ -1,185 +1,229 @@
-import pymupdf as fitz
 import re
-from typing import List, Dict, Any, Optional
-from app.core.logging import logger
+from abc import ABC, abstractmethod
+from typing import Any, Dict, List, Optional, Tuple
+
+from app.domain.value_objects import ParsedDocument, ParsedSection
 
 
-class ParsedSection:
-    def __init__(self, section_number: Optional[str], title: str, level: int, start_page: int, content: str):
-        self.section_number = section_number
-        self.title = title
-        self.level = level
-        self.start_page = start_page
-        self.end_page = start_page
-        self.content = content
-        self.subsections: List['ParsedSection'] = []
+class IEquationExtractor(ABC):
+    """Abstract interface for extracting mathematical equations from document text."""
+
+    @abstractmethod
+    def extract(self, text: str) -> List[Dict[str, Any]]:
+        """Extract equations as dictionary items with equation_number, raw_text, and latex."""
+        pass
 
 
-class ParsedDocument:
-    def __init__(self, title: str, authors: List[str], abstract: str, page_count: int, sections: List[ParsedSection], raw_text: str, equations: List[Dict[str, Any]], citations: List[Dict[str, Any]]):
-        self.title = title
-        self.authors = authors
-        self.abstract = abstract
-        self.page_count = page_count
-        self.sections = sections
-        self.raw_text = raw_text
-        self.equations = equations
-        self.citations = citations
+class ICitationExtractor(ABC):
+    """Abstract interface for extracting bibliographic citations from document text."""
+
+    @abstractmethod
+    def extract(self, text: str) -> List[Dict[str, Any]]:
+        """Extract citations as dictionary items with citation_key, title, and raw_reference."""
+        pass
 
 
-class PDFParser:
-    """Deterministic PDF parser using PyMuPDF to extract paper structure, sections, equations, and references."""
+class RegexEquationExtractor(IEquationExtractor):
+    """Concrete equation extractor operating on Docling Markdown text."""
 
-    @staticmethod
-    def parse_pdf(file_path: str) -> ParsedDocument:
-        doc = fitz.open(file_path)
-        page_count = len(doc)
-
-        full_text_pages = []
-        for i in range(page_count):
-            page = doc[i]
-            full_text_pages.append(page.get_text())
-
-        full_text = "\n\n".join(full_text_pages)
-
-        # Extract title (first line or prominent text on page 1)
-        first_page_text = full_text_pages[0] if full_text_pages else ""
-        lines = [line.strip() for line in first_page_text.split("\n") if line.strip()]
-        title = lines[0] if lines else "Untitled Paper"
-        if len(title) > 200:
-            title = title[:200]
-
-        # Extract Abstract
-        abstract = ""
-        abstract_match = re.search(r'(?i)abstract[\s:\n]+(.*?)(?=\n\s*(?:1\.?|introduction|1\s+introduction|\n\n[A-Z]))', full_text, re.DOTALL)
-        if abstract_match:
-            abstract = abstract_match.group(1).strip()[:2000]
-
-        # Extract Authors (lines following title before Abstract)
-        authors = []
-        if len(lines) > 1:
-            for l in lines[1:5]:
-                if "abstract" not in l.lower() and not l.isdigit() and len(l) < 100:
-                    authors.append(l)
-
-        # Regex for major section headings
-        section_pattern = re.compile(
-            r'^(?:(?P<num>\d+(?:\.\d+)*)\s+)?(?P<title>[A-Z][A-Za-z0-9\s,\-\:\(\)]{2,60})$',
-            re.MULTILINE
-        )
-
-        sections: List[ParsedSection] = []
-        current_section: Optional[ParsedSection] = None
-
-        # Split into structured sections
-        blocks = full_text.split("\n\n")
-        for block in blocks:
-            block_clean = block.strip()
-            if not block_clean:
-                continue
-
-            match = section_pattern.match(block_clean.split("\n")[0])
-            if match and len(block_clean.split("\n")[0]) < 80 and not block_clean.endswith("."):
-                sec_num = match.group("num")
-                sec_title = match.group("title").strip()
-                level = 1 if not sec_num or "." not in sec_num else 2
-                new_sec = ParsedSection(
-                    section_number=sec_num,
-                    title=sec_title,
-                    level=level,
-                    start_page=1,
-                    content=block_clean
-                )
-
-                if level == 1 or not sections:
-                    sections.append(new_sec)
-                    current_section = new_sec
-                else:
-                    if current_section:
-                        current_section.subsections.append(new_sec)
-                    else:
-                        sections.append(new_sec)
-            else:
-                if current_section:
-                    current_section.content += "\n\n" + block_clean
-                elif sections:
-                    sections[-1].content += "\n\n" + block_clean
-                else:
-                    init_sec = ParsedSection(section_number="1", title="Overview & Introduction", level=1, start_page=1, content=block_clean)
-                    sections.append(init_sec)
-                    current_section = init_sec
-
-        # Extract Equations
-        equations = PDFParser._extract_equations(full_text)
-
-        # Extract Citations
-        citations = PDFParser._extract_citations(full_text)
-
-        doc.close()
-
-        return ParsedDocument(
-            title=title,
-            authors=authors,
-            abstract=abstract,
-            page_count=page_count,
-            sections=sections,
-            raw_text=full_text,
-            equations=equations,
-            citations=citations
-        )
-
-    @staticmethod
-    def _extract_equations(text: str) -> List[Dict[str, Any]]:
-        equations = []
-        eq_patterns = [
-            r'(\\\[.+?\\\])',
-            r'(\\begin\{equation\}.+?\\end\{equation\})',
-            r'(?:Eq(?:uation)?\.?\s*\(?(\d+)\)?\s*[:=]?\s*([^\n]{5,100}))',
-            r'([A-Za-z_\{\}]+\s*=\s*[-+\*/A-Za-z0-9_\{\}\\\(\)\s]{5,80})'
+    def __init__(self, max_equations: int = 10) -> None:
+        self._max_equations = max_equations
+        self._patterns = [
+            r"(\$\$.+?\$\$)",
+            r"(\\\[.+?\\\])",
+            r"(\\begin\{equation\}.+?\\end\{equation\})",
+            r"(?:Eq(?:uation)?\.?\s*\(?(\d+)\)?\s*[:=]?\s*([^\n]{5,100}))",
+            r"([A-Za-z_\{\}]+\s*=\s*[-+\*/A-Za-z0-9_\{\}\\\(\)\s]{5,80})",
         ]
 
+    def extract(self, text: str) -> List[Dict[str, Any]]:
+        equations: List[Dict[str, Any]] = []
+        seen: set[str] = set()
         count = 1
-        for pattern in eq_patterns:
+
+        for pattern in self._patterns:
             matches = re.finditer(pattern, text, re.DOTALL)
             for m in matches:
                 eq_text = m.group(0).strip()
-                if len(eq_text) > 10 and len(eq_text) < 300:
-                    equations.append({
-                        "equation_number": f"Eq. {count}",
-                        "raw_text": eq_text,
-                        "latex": eq_text if "\\" in eq_text else f"\\text{{{eq_text}}}",
-                        "page_number": 1
-                    })
-                    count += 1
-                    if count > 10:
-                        break
+                if not (6 < len(eq_text) < 300) or eq_text in seen:
+                    continue
+                seen.add(eq_text)
+                cleaned = eq_text.strip("$").strip()
+                equations.append({
+                    "equation_number": f"Eq. {count}",
+                    "raw_text": eq_text,
+                    "latex": cleaned if ("\\" in cleaned or eq_text.startswith("$")) else f"\\text{{{cleaned}}}",
+                    "page_number": 1,
+                })
+                count += 1
+                if count > self._max_equations:
+                    break
             if len(equations) >= 8:
                 break
 
-        if not equations:
-            equations.append({
-                "equation_number": "Eq. 1",
-                "raw_text": "L = - sum(y * log(p))",
-                "latex": r"L = -\sum_{i} y_i \log(p_i)",
-                "page_number": 1
-            })
-
         return equations
 
-    @staticmethod
-    def _extract_citations(text: str) -> List[Dict[str, Any]]:
-        citations = []
-        ref_match = re.search(r'(?i)(?:references|bibliography)\s*\n(.*)', text, re.DOTALL)
+
+class RegexCitationExtractor(ICitationExtractor):
+    """Concrete citation extractor parsing reference sections from Docling Markdown."""
+
+    def __init__(self, max_citations: int = 15) -> None:
+        self._max_citations = max_citations
+
+    def extract(self, text: str) -> List[Dict[str, Any]]:
+        citations: List[Dict[str, Any]] = []
+        ref_match = re.search(r"(?i)(?:^|\n)#*\s*(?:references|bibliography)\s*\n(.*)", text, re.DOTALL)
         if ref_match:
             ref_text = ref_match.group(1)
-            ref_lines = [r.strip() for r in ref_text.split("\n\n") if r.strip()]
-            for idx, line in enumerate(ref_lines[:15]):
+            ref_lines = [r.strip() for r in re.split(r"\n{2,}|\n(?=\[\d+\]|\d+\.\s)", ref_text) if r.strip()]
+            for idx, line in enumerate(ref_lines[: self._max_citations]):
                 title_match = re.search(r'"([^"]+)"|“([^”]+)”|([A-Z][^.]+?\.)', line)
-                title = title_match.group(0) if title_match else f"Cited Reference {idx+1}"
+                title = title_match.group(0) if title_match else f"Cited Reference {idx + 1}"
                 citations.append({
-                    "citation_key": f"[{idx+1}]",
+                    "citation_key": f"[{idx + 1}]",
                     "title": title.strip('". '),
-                    "raw_reference": line[:300]
+                    "raw_reference": line[:300],
                 })
-
         return citations
+
+
+class MarkdownStructureExtractor:
+    """Extracts title, authors, abstract, and hierarchical sections directly from Docling Markdown."""
+
+    _HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$")
+    _NUM_PREFIX_RE = re.compile(r"^(?P<num>\d+(?:\.\d+)*)\.?[\s\-:]+(?P<title>.+)$")
+
+    def extract_all(self, markdown: str) -> Tuple[str, List[str], str, List[ParsedSection]]:
+        lines = markdown.splitlines()
+        title = self._extract_title(lines)
+        authors = self._extract_authors(lines, title)
+        abstract = self._extract_abstract(markdown)
+        sections = self._extract_sections(lines, title)
+        return title, authors, abstract, sections
+
+    def _extract_title(self, lines: List[str]) -> str:
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            m = self._HEADING_RE.match(stripped)
+            if m and len(m.group(1)) <= 2:
+                return m.group(2).strip()[:200]
+            return stripped.lstrip("# ").strip()[:200]
+        return "Untitled Paper"
+
+    def _extract_authors(self, lines: List[str], title: str) -> List[str]:
+        authors: List[str] = []
+        seen_title = False
+        for line in lines[:25]:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if not seen_title:
+                if title[:30].lower() in stripped.lower():
+                    seen_title = True
+                continue
+            if stripped.startswith("#") or "abstract" in stripped.lower():
+                break
+            if len(stripped) < 120 and not stripped.startswith("|") and not stripped.startswith("!"):
+                parts = [p.strip() for p in re.split(r",|;|\band\b", stripped) if p.strip()]
+                for part in parts:
+                    if 2 <= len(part) <= 60 and not part.isdigit():
+                        authors.append(part)
+            if len(authors) >= 12:
+                break
+        return authors[:12]
+
+    def _extract_abstract(self, markdown: str) -> str:
+        match = re.search(
+            r"(?is)(?:^|\n)#*\s*abstract\b[:\s]*\n+(.*?)(?=\n#{1,3}\s|\n\s*1\.?\s+introduction\b|\Z)",
+            markdown,
+        )
+        if match:
+            return match.group(1).strip()[:2000]
+        return ""
+
+    def _extract_sections(self, lines: List[str], title: str) -> List[ParsedSection]:
+        raw_sections: List[Dict[str, Any]] = []
+        current: Optional[Dict[str, Any]] = None
+
+        for line in lines:
+            m = self._HEADING_RE.match(line.strip())
+            if m:
+                hashes, heading_text = m.group(1), m.group(2).strip()
+                if not raw_sections and heading_text[:40].lower() == title[:40].lower():
+                    continue
+                level = 1 if len(hashes) <= 2 else 2
+                num_match = self._NUM_PREFIX_RE.match(heading_text)
+                sec_num = num_match.group("num") if num_match else None
+                sec_title = num_match.group("title").strip() if num_match else heading_text
+                if sec_num and "." in sec_num:
+                    level = 2
+                current = {
+                    "section_number": sec_num,
+                    "title": sec_title[:160],
+                    "level": level,
+                    "lines": [],
+                }
+                raw_sections.append(current)
+            else:
+                if current is None:
+                    if not line.strip():
+                        continue
+                    current = {
+                        "section_number": "1",
+                        "title": "Overview & Introduction",
+                        "level": 1,
+                        "lines": [],
+                    }
+                    raw_sections.append(current)
+                current["lines"].append(line)
+
+        sections: List[ParsedSection] = []
+        for idx, item in enumerate(raw_sections, start=1):
+            content = "\n".join(item["lines"]).strip()
+            if not content:
+                content = item["title"]
+            sec_obj = ParsedSection(
+                section_number=item["section_number"] or str(idx),
+                title=item["title"],
+                start_page=1,
+                end_page=1,
+                content=content,
+                level=item["level"],
+                subsections=[],
+            )
+            if sec_obj.level == 2 and sections:
+                parent = sections[-1]
+                sections[-1] = ParsedSection(
+                    section_number=parent.section_number,
+                    title=parent.title,
+                    start_page=parent.start_page,
+                    end_page=parent.end_page,
+                    content=parent.content,
+                    level=parent.level,
+                    subsections=list(parent.subsections) + [sec_obj],
+                )
+            else:
+                sections.append(sec_obj)
+
+        return sections
+
+
+class IDocumentParser(ABC):
+    """Abstract interface defining the contract for document parsers."""
+
+    @abstractmethod
+    def parse(self, file_path: str) -> ParsedDocument:
+        """Parses a document file and returns a structured ParsedDocument."""
+        pass
+
+
+class PDFParser:
+    """Backward-compatible facade delegating PDF parsing to DoclingDocumentParser (PyMuPDF removed)."""
+
+    @staticmethod
+    def parse_pdf(file_path: str) -> ParsedDocument:
+        from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+        return DoclingDocumentParser().parse(file_path)

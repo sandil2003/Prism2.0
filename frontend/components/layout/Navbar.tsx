@@ -1,0 +1,283 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { useOptionalPaperContext } from "@/lib/context/PaperContext";
+import { useAuth } from "@/lib/context/AuthContext";
+import PrismIcon from "@/components/ui/PrismIcon";
+
+const LANDING_NAV_ITEMS = [
+  { label: "Showcase", href: "#showcase", dotColor: "#E03B68" },
+  { label: "Story", href: "#story", dotColor: "#F6BE32" },
+  { label: "Capabilities", href: "#capabilities", dotColor: "#2CC47D" },
+  { label: "Workflow", href: "#workflow", dotColor: "#38B6D8" },
+];
+
+export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const paperContext = useOptionalPaperContext();
+  const { user, isAuthenticated, logout } = useAuth();
+
+  const papers = paperContext?.papers || [];
+  const selectPaper = paperContext?.selectPaper;
+  const isLandingPage = pathname === "/" || pathname === "/landing";
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  const searchResults = papers.filter((p) => {
+    if (!searchQuery.trim()) return false;
+    const q = searchQuery.toLowerCase();
+    return (
+      p.title.toLowerCase().includes(q) ||
+      (p.authors && p.authors.some((a) => a.toLowerCase().includes(q))) ||
+      (p.venue && p.venue.toLowerCase().includes(q))
+    );
+  });
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        searchContainerRef.current?.querySelector("input")?.focus();
+        setIsSearchOpen(true);
+      }
+      if (e.key === "Escape") setIsSearchOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  if (isLandingPage) {
+    return (
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/88 backdrop-blur-xl border-b border-[#E8E6DF]/90 font-sans">
+        <div className="h-[3px] w-full prism-hairline" />
+        <div className="max-w-7xl mx-auto h-[73px] px-6 sm:px-10 lg:px-14 flex justify-between items-center gap-6">
+          <Link href="/" className="flex items-center gap-3 group">
+            <Image
+              src="/logo.svg"
+              alt="Prism Logo"
+              width={28}
+              height={28}
+              priority
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="font-editorial text-2xl font-semibold tracking-tight text-[#161B26]">
+              Prism
+            </span>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-9 text-[15px] text-[#4A5468] font-medium">
+            {LANDING_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group inline-flex items-center gap-2 py-1.5 hover:text-[#161B26] transition-colors"
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full opacity-65 group-hover:opacity-100 group-hover:scale-125 transition-all"
+                  style={{ backgroundColor: item.dotColor }}
+                />
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-4">
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                data-testid="landing-dashboard-button"
+                className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+              >
+                <span>Go to Dashboard</span>
+                <PrismIcon name="arrow_outward" size={17} />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-[15px] font-medium text-[#4A5468] hover:text-[#161B26] px-3 py-2 transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/signup"
+                  className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+                >
+                  <span>Get Started</span>
+                  <PrismIcon name="arrow_outward" size={17} />
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  const initials = (user?.name || user?.email || "PR")
+    .split(" ")
+    .map((s) => s[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <header className="fixed top-0 left-0 w-full z-30 bg-[#FFFFFF]/90 backdrop-blur-xl border-b border-[#E8E6DF] font-sans">
+      <div className="h-[3px] w-full prism-hairline" />
+      <div className="h-[69px] px-5 md:px-8 flex justify-between items-center gap-4">
+        {/* Brand */}
+        <div className="flex items-center gap-3.5 shrink-0">
+          <Link href="/dashboard" className="flex items-center gap-3 group">
+            <Image
+              src="/logo.svg"
+              alt="Prism Logo"
+              width={28}
+              height={28}
+              priority
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="font-editorial text-[22px] font-semibold tracking-tight text-[#161B26] hidden sm:block">
+              Prism
+            </span>
+          </Link>
+        </div>
+
+        {/* Global Paper Search (⌘K) */}
+        <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-2">
+          <div className="relative">
+            <PrismIcon name="search" size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#596377]" />
+            <input
+              aria-label="Search papers"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsSearchOpen(true);
+              }}
+              onFocus={() => setIsSearchOpen(true)}
+              className="w-full min-h-[44px] pl-11 pr-14 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#248FAD]/25 focus:border-[#248FAD] transition-all"
+              placeholder="Search your papers, authors, venues..."
+              type="text"
+            />
+            <kbd className="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-mono text-[#596377] bg-white border border-[#E8E6DF] px-2 py-0.5 rounded-full">
+              ⌘K
+            </kbd>
+          </div>
+
+          {isSearchOpen && searchQuery.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-2.5 bg-white rounded-3xl border border-[#E8E6DF] shadow-2xl overflow-hidden z-50">
+              <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#E8E6DF] flex justify-between text-[13px] text-[#4A5468] font-medium">
+                <span>Matches ({searchResults.length})</span>
+                <span className="font-mono text-[#596377]">ESC</span>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#E8E6DF]">
+                {searchResults.length > 0 ? (
+                  searchResults.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        selectPaper?.(p.id);
+                        setIsSearchOpen(false);
+                        setSearchQuery("");
+                        router.push(`/papers/${p.id}/summary`);
+                      }}
+                      className="w-full text-left px-4 py-3.5 hover:bg-[#FEF9E7]/70 transition-colors flex items-start gap-3 cursor-pointer"
+                    >
+                      <PrismIcon name="description" size={20} className="text-[#BF1E4B] mt-0.5" />
+                      <div className="overflow-hidden">
+                        <p className="text-[14px] font-semibold text-[#161B26] truncate">{p.title}</p>
+                        <p className="text-[13px] text-[#4A5468] truncate">
+                          {p.authors?.join(", ") || "Unknown Authors"}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-5 text-center text-[14px] text-[#4A5468]">No matching papers found.</div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Home & User Menu */}
+        <div className="relative flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/"
+            data-testid="navbar-home-button"
+            title="Go to Home Page"
+            className="min-h-[42px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white hover:border-[#D5D2C8] text-[14px] font-semibold text-[#161B26] transition-colors"
+          >
+            <PrismIcon name="home" size={17} className="text-[#4A5468]" />
+            <span className="hidden sm:inline">Home</span>
+          </Link>
+          <button
+            data-testid="navbar-user-menu"
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="min-h-[42px] flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
+          >
+            <div className="h-8 w-8 rounded-full p-[2px] prism-hairline flex items-center justify-center">
+              <div className="h-full w-full rounded-full bg-[#161B26] text-white flex items-center justify-center text-[12px] font-bold">
+                {initials}
+              </div>
+            </div>
+            <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
+              {user?.name || "Researcher"}
+            </span>
+            <PrismIcon name="expand_more" size={18} className="text-[#596377]" />
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E8E6DF] bg-[#FAF9F6]/70">
+                <p className="text-[14px] font-semibold text-[#161B26] truncate">
+                  {user?.name || "Researcher"}
+                </p>
+                <p className="text-[13px] text-[#596377] truncate">{user?.email}</p>
+              </div>
+              <Link
+                href="/settings"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
+              >
+                <PrismIcon name="tune" size={18} className="text-[#1EB36E]" />
+                <span>Profile &amp; Note Templates</span>
+              </Link>
+              <button
+                data-testid="logout-button"
+                type="button"
+                onClick={async () => {
+                  setMenuOpen(false);
+                  await logout();
+                  router.push("/login");
+                }}
+                className="w-full flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#BF1E4B] font-semibold hover:bg-[#FDF1F5] transition-colors cursor-pointer"
+              >
+                <PrismIcon name="logout" size={18} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
