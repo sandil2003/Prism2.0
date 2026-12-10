@@ -7,11 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:unit": "vitest run",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "test:a11y": "playwright test tests/e2e/specs/accessibility-responsive.spec.ts",
-    "test:lhci": "npx @lhci/cli autorun --config=../tests/performance/lighthouserc.json"
+    "test:regression": "vitest run",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@types/katex": "^0.16.8",

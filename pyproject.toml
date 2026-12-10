@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+pythonpath = ["backend", "."]
+testpaths = ["test/backend"]
+asyncio_mode = "auto"
+markers = [
+    "regression: Core regression suite run on every change",
+    "security: Tenant isolation, upload hardening, auth & injection regressions",
+]

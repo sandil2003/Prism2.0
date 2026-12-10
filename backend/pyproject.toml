@@ -1,17 +1,15 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["../test/backend"]
 asyncio_mode = "auto"
 markers = [
-    "unit: Fast isolated unit tests",
-    "security: Tenant isolation, upload hardening, auth & injection tests",
-    "integration: Tests requiring live PostgreSQL and Redis containers",
-    "benchmark: Performance micro-benchmarks via pytest-benchmark",
+    "regression: Core regression suite run on every change",
+    "security: Tenant isolation, upload hardening, auth & injection regressions",
 ]
 
 [tool.coverage.run]
 source = ["app/services", "app/repositories"]
-omit = ["tests/*", "*/__init__.py"]
+omit = ["*/__init__.py"]
 
 [tool.coverage.report]
 show_missing = true
