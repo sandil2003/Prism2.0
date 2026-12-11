@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { PLATFORM_CAPABILITIES } from "./constants";
 import PrismIcon from "@/components/ui/PrismIcon";
+import MathFormula from "@/components/ui/MathFormula";
 
 export default function PlatformCapabilities() {
   const readerCap = PLATFORM_CAPABILITIES.find((c) => c.id === "summary") || PLATFORM_CAPABILITIES[0];
@@ -20,12 +21,6 @@ export default function PlatformCapabilities() {
       <div className="max-w-7xl mx-auto">
         {/* Editorial Section Header */}
         <div className="max-w-3xl mb-14 md:mb-16">
-          <div className="inline-flex items-center gap-2.5 mb-4">
-            <span className="w-8 h-[3px] rounded-full prism-hairline" />
-            <span className="text-[14px] font-semibold text-[#4A5468]">
-              Inside the Workspace
-            </span>
-          </div>
           <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[52px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.1] mb-5">
             Five luminous rooms for{" "}
             <span className="italic font-normal text-[#BF1E4B]">understanding</span> a paper.
@@ -182,12 +177,20 @@ export default function PlatformCapabilities() {
                 {mathCap.description}
               </p>
 
-              <div className="bg-white/90 border border-[#B6EBD0] rounded-2xl p-5 text-center">
-                <p className="font-mono text-[14px] font-medium text-[#161B26] mb-2">
-                  Attention(Q, K, V) = softmax(QKᵀ / √d_k) V
-                </p>
+              <div className="bg-white/90 border border-[#B6EBD0] rounded-2xl px-3 sm:px-4 lg:px-3 xl:px-4 py-5 text-center overflow-x-auto">
+                <div className="text-[#161B26] text-[10.5px] sm:text-[14px] lg:text-[10.5px] xl:text-[15px] mb-2.5 [&_.katex-display]:my-0 [&_.katex]:text-[1.02em] xl:[&_.katex]:text-[1.05em]">
+                  <MathFormula
+                    math="\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V"
+                    block={true}
+                  />
+                </div>
                 <p className="text-[13px] text-[#0F7E4A]">
-                  Dividing by √d_k keeps gradients bright and stable.
+                  Dividing by{" "}
+                  <MathFormula
+                    math="\sqrt{d_k}"
+                    className="text-[#0A5C36] [&_.katex]:text-[1.05em]"
+                  />{" "}
+                  keeps gradients bright and stable.
                 </p>
               </div>
             </div>

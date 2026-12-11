@@ -82,15 +82,15 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-9 text-[15px] text-[#4A5468] font-medium">
+          <nav className="hidden md:flex items-center gap-2 lg:gap-3 text-[14px] text-[#4A5468] font-medium">
             {LANDING_NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="group inline-flex items-center gap-2 py-1.5 hover:text-[#161B26] transition-colors"
+                className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full hover:bg-[#161B26]/[0.045] hover:text-[#161B26] transition-colors"
               >
                 <span
-                  className="w-1.5 h-1.5 rounded-full opacity-65 group-hover:opacity-100 group-hover:scale-125 transition-all"
+                  className="w-1.5 h-1.5 rounded-full opacity-70 group-hover:opacity-100 group-hover:scale-125 transition-all"
                   style={{ backgroundColor: item.dotColor }}
                 />
                 <span>{item.label}</span>
@@ -98,30 +98,38 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5">
             {isAuthenticated ? (
               <Link
                 href="/dashboard"
                 data-testid="landing-dashboard-button"
-                className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+                className="group inline-flex items-center justify-center gap-1.5 h-9 px-[18px] rounded-full bg-[#161B26] hover:bg-[#242C3D] text-white text-[14px] font-medium tracking-[-0.01em] shadow-[0_1px_2px_rgba(22,27,38,0.12),0_4px_12px_-4px_rgba(22,27,38,0.28)] hover:shadow-[0_2px_4px_rgba(22,27,38,0.16),0_6px_16px_-4px_rgba(22,27,38,0.34)] transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161B26]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F6]"
               >
                 <span>Go to Dashboard</span>
-                <PrismIcon name="arrow_outward" size={17} />
+                <PrismIcon
+                  name="arrow_outward"
+                  size={15}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="text-[15px] font-medium text-[#4A5468] hover:text-[#161B26] px-3 py-2 transition-colors"
+                  className="inline-flex items-center justify-center h-9 px-4 rounded-full text-[14px] font-medium text-[#161B26] bg-white/80 border border-[#E2DFD7] hover:bg-white hover:border-[#C9C4B8] shadow-[0_1px_2px_rgba(22,27,38,0.04)] transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161B26]/20"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
-                  className="btn-prism min-h-[44px] px-6 py-2.5 text-[14px] inline-flex items-center gap-2"
+                  className="group inline-flex items-center justify-center gap-1.5 h-9 px-[18px] rounded-full bg-[#161B26] hover:bg-[#242C3D] text-white text-[14px] font-medium tracking-[-0.01em] shadow-[0_1px_2px_rgba(22,27,38,0.12),0_4px_12px_-4px_rgba(22,27,38,0.28)] hover:shadow-[0_2px_4px_rgba(22,27,38,0.16),0_6px_16px_-4px_rgba(22,27,38,0.34)] transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161B26]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F6]"
                 >
                   <span>Get Started</span>
-                  <PrismIcon name="arrow_outward" size={17} />
+                  <PrismIcon
+                    name="arrow_outward"
+                    size={15}
+                    className="transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
                 </Link>
               </>
             )}

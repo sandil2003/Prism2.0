@@ -36,7 +36,19 @@ export default function LandingHero() {
   };
 
   return (
-    <section className="relative prism-caustic-bg text-[#161B26] pt-16 sm:pt-20 pb-24 md:pb-32 px-6 sm:px-10 lg:px-16 overflow-hidden">
+    <section className="relative bg-[#FAF9F6] text-[#161B26] pt-16 sm:pt-20 pb-24 md:pb-32 px-6 sm:px-10 lg:px-16 overflow-hidden">
+      {/* Top-scoped daylight wash fading cleanly before the showcase video */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[620px]"
+        style={{
+          backgroundImage:
+            "radial-gradient(62% 72% at 14% 18%, rgba(224, 59, 104, 0.09) 0%, transparent 72%), radial-gradient(54% 68% at 86% 22%, rgba(246, 190, 50, 0.11) 0%, transparent 70%)",
+          maskImage: "linear-gradient(to bottom, black 55%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 55%, transparent 100%)",
+        }}
+      />
+
       {/* Artistic diagonal spectral light beams fanning from behind the Prism */}
       <svg
         aria-hidden="true"
@@ -123,54 +135,42 @@ export default function LandingHero() {
           </Link>
         </div>
 
-        {/* Floating Showcase Video inside a Soft Prismatic Halo */}
+        {/* Showcase Video */}
         <div
           id="showcase"
           className={`relative w-full max-w-5xl mx-auto transition-all duration-700 delay-300 ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}
         >
-          {/* Ambient spectral aura behind showcase */}
-          <div
-            aria-hidden="true"
-            className="absolute -inset-4 rounded-[36px] blur-2xl opacity-55 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(120deg, rgba(224,59,104,0.20) 0%, rgba(246,190,50,0.22) 34%, rgba(61,214,140,0.20) 68%, rgba(56,182,216,0.22) 100%)",
-            }}
-          />
+          <div className="relative rounded-[20px] overflow-hidden bg-white border border-[#E8E6DF] aspect-video">
+            <video
+              ref={videoRef}
+              src="/videos/prism-showcase.mp4"
+              poster="/videos/prism-showcase-poster.png"
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full h-full object-cover block"
+            />
 
-          <div className="relative rounded-[28px] p-2.5 glass-surface">
-            <div className="relative rounded-[20px] overflow-hidden bg-[#161B26] aspect-video">
-              <video
-                ref={videoRef}
-                src="/videos/prism-showcase.mp4"
-                poster="/videos/prism-showcase-poster.png"
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover block"
-              />
-
-              <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  aria-label={isPlaying ? "Pause showcase video" : "Play showcase video"}
-                  className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
-                >
-                  <PrismIcon name={isPlaying ? "pause" : "play_arrow"} size={19} />
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  aria-label={isMuted ? "Unmute showcase video" : "Mute showcase video"}
-                  className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
-                >
-                  <PrismIcon name={isMuted ? "volume_off" : "volume_up"} size={19} />
-                </button>
-              </div>
+            <div className="absolute bottom-4 right-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={isPlaying ? "Pause showcase video" : "Play showcase video"}
+                className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+              >
+                <PrismIcon name={isPlaying ? "pause" : "play_arrow"} size={19} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted ? "Unmute showcase video" : "Mute showcase video"}
+                className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+              >
+                <PrismIcon name={isMuted ? "volume_off" : "volume_up"} size={19} />
+              </button>
             </div>
           </div>
         </div>
