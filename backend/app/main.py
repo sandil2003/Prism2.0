@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.database.models  # noqa: F401 - register all ORM models before create_all
-from app.api.routes import auth, bank, jobs, notes, papers, profile, projects, results, tags
+from app.api.dependencies import get_cache, get_db_session
+from app.api.routes import auth, bank, internal_jobs, jobs, notes, papers, profile, projects, results, tags
+from app.core.cache import ICacheService
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
 from app.database.seed_data import seed_initial_data, seed_note_templates
@@ -15,6 +18,7 @@ from app.providers.llm.factory import LLMProviderFactory
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging()
+    settings.validate_production_security()
     logger.info("Initializing Prism Backend Services & Database Tables...")
 
     async with engine.begin() as conn:
@@ -88,6 +92,44 @@ app.include_router(results.router, prefix=settings.API_V1_STR)
 app.include_router(projects.router, prefix=settings.API_V1_STR)
 app.include_router(tags.router, prefix=settings.API_V1_STR)
 app.include_router(notes.router, prefix=settings.API_V1_STR)
+app.include_router(internal_jobs.router, prefix=settings.API_V1_STR)
+
+
+@app.get("/healthz")
+async def healthz():
+    """Lightweight liveness probe for Render, Cloud Run, and Docker health checks."""
+    return {
+        "status": "ok",
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
+    }
+
+
+@app.get("/readyz")
+async def readyz(
+    db: AsyncSession = Depends(get_db_session),
+    cache: ICacheService = Depends(get_cache),
+):
+    """Readiness probe verifying database connectivity and cache availability."""
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Database not ready: {exc}",
+        )
+
+    cache_status = "ok"
+    try:
+        await cache.get("health:ping")
+    except Exception:
+        cache_status = "degraded"
+
+    return {
+        "status": "ready",
+        "database": "ok",
+        "cache": cache_status,
+    }
 
 
 @app.get("/")

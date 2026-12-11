@@ -1,4 +1,6 @@
 import asyncio
+import os
+import tempfile
 from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Dict, Optional
@@ -11,11 +13,10 @@ from app.database.models.models import AnalysisResult, Citation, Equation, Figur
 from app.domain.value_objects import BackgroundProfileVO, ImagePayload
 from app.schemas.schemas import VisualizationSpec
 from app.services.chunking.smart_chunker import IDocumentChunker, SectionAwareSmartChunker
-from app.services.document_parser.docling_parser import DoclingDocumentParser
 from app.services.document_parser.figure_filter import FigureFilterService
-from app.services.document_parser.pdf_parser import IDocumentParser
+from app.services.document_parser.pdf_parser import IDocumentParser, build_document_parser
 from app.services.embeddings.embedding_service import EmbeddingService
-from app.services.storage.file_storage_service import IFileStorageService, LocalDiskFileStorageService
+from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
 from app.services.visualization.graph_generator import GraphGenerator
 from app.workers.pipeline.pipeline_context import PipelineContext
 
@@ -31,8 +32,13 @@ class IPipelineStage(ABC):
 class DoclingParsingStage(IPipelineStage):
     """Parses layout-aware Markdown, sections, equations, citations, and figures via Docling (single pass)."""
 
-    def __init__(self, parser: Optional[IDocumentParser] = None) -> None:
-        self._parser = parser or DoclingDocumentParser()
+    def __init__(
+        self,
+        parser: Optional[IDocumentParser] = None,
+        storage: Optional[IFileStorageService] = None,
+    ) -> None:
+        self._parser = parser or build_document_parser()
+        self._storage = storage or build_file_storage_service()
 
     async def process(self, context: PipelineContext) -> None:
         await context.report_progress("DOCLING_PARSING", "Parsing PDF layout, tables & figures...", 15.0)
@@ -40,7 +46,15 @@ class DoclingParsingStage(IPipelineStage):
         if not paper:
             raise ValueError("Paper entity missing from pipeline context")
 
-        doc = await asyncio.to_thread(self._parser.parse, paper.file_path)
+        if paper.file_path.startswith("s3://") or not os.path.exists(paper.file_path):
+            pdf_bytes = await self._storage.read_file(paper.file_path)
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                tmp_pdf = os.path.join(tmp_dir, "input.pdf")
+                with open(tmp_pdf, "wb") as f:
+                    f.write(pdf_bytes)
+                doc = await asyncio.to_thread(self._parser.parse, tmp_pdf)
+        else:
+            doc = await asyncio.to_thread(self._parser.parse, paper.file_path)
         context.parsed_doc = doc
 
         if not paper.title or paper.title == "Untitled Paper":
@@ -110,7 +124,7 @@ class FigureFilterStage(IPipelineStage):
         storage: Optional[IFileStorageService] = None,
     ) -> None:
         self._filter = figure_filter or FigureFilterService()
-        self._storage = storage or LocalDiskFileStorageService()
+        self._storage = storage or build_file_storage_service()
 
     async def process(self, context: PipelineContext) -> None:
         await context.report_progress("IMAGE_FILTERING", "Selecting & optimizing key figures...", 30.0)
@@ -231,12 +245,22 @@ class MultiAgentAnalysisStage(IPipelineStage):
 class VisualizationRenderingStage(IPipelineStage):
     """Renders mathematical and conceptual graphs from Phase-2 generated specs off the event loop."""
 
+    def __init__(self, storage: Optional[IFileStorageService] = None) -> None:
+        self._storage = storage or build_file_storage_service()
+
     async def process(self, context: PipelineContext) -> None:
         math_specs = context.analysis_results.get("math_visuals", {}).get("visualizations", [])
         for spec_dict in math_specs:
             try:
                 spec = VisualizationSpec(**spec_dict)
                 file_path, svg_str = await asyncio.to_thread(GraphGenerator.render_visualization, spec)
+                stored_url = file_path
+                if os.path.exists(file_path):
+                    with open(file_path, "rb") as f:
+                        png_bytes = f.read()
+                    stored_url = await self._storage.save_graph(os.path.basename(file_path), png_bytes)
+                    if stored_url != file_path and os.path.exists(file_path):
+                        os.remove(file_path)
                 context.session.add(
                     Visualization(
                         paper_id=context.paper_id,
@@ -244,7 +268,7 @@ class VisualizationRenderingStage(IPipelineStage):
                         vis_type=spec.type,
                         is_conceptual=spec.is_conceptual,
                         spec=spec_dict,
-                        image_url=file_path,
+                        image_url=stored_url,
                         svg_content=svg_str,
                     )
                 )

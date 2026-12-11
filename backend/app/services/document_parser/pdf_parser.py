@@ -1,8 +1,11 @@
+import importlib.util
+import os
 import re
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.domain.value_objects import ParsedDocument, ParsedSection
+from app.core.config import settings
+from app.domain.value_objects import ExtractedFigure, ParsedDocument, ParsedSection
 
 
 class IEquationExtractor(ABC):
@@ -219,11 +222,126 @@ class IDocumentParser(ABC):
         pass
 
 
+class PyMuPDFDocumentParser(IDocumentParser):
+    """
+    Lightweight PDF parser powered by PyMuPDF (`fitz`) for memory-constrained deployments
+    (e.g. Render Free 512 MB RAM when DOCLING_ENABLED=false).
+    """
+
+    def __init__(
+        self,
+        equation_extractor: Optional[IEquationExtractor] = None,
+        citation_extractor: Optional[ICitationExtractor] = None,
+        structure_extractor: Optional[MarkdownStructureExtractor] = None,
+        max_extracted_images: int = 20,
+    ) -> None:
+        self._equation_extractor = equation_extractor or RegexEquationExtractor()
+        self._citation_extractor = citation_extractor or RegexCitationExtractor()
+        self._structure_extractor = structure_extractor or MarkdownStructureExtractor()
+        self._max_extracted_images = max_extracted_images
+
+    def parse(self, file_path: str) -> ParsedDocument:
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"Document file not found at: {file_path}")
+
+        import pymupdf as fitz
+
+        page_texts: List[str] = []
+        figures: List[ExtractedFigure] = []
+        page_count = 1
+
+        pdf = None
+        try:
+            pdf = fitz.open(file_path)
+            page_count = max(1, len(pdf))
+            seen_xrefs: set[int] = set()
+            for page_idx in range(len(pdf)):
+                page = pdf[page_idx]
+                txt = (page.get_text("text") or "").strip()
+                if txt:
+                    page_texts.append(txt)
+
+                if len(figures) >= self._max_extracted_images:
+                    continue
+                for img_info in page.get_images(full=True):
+                    if len(figures) >= self._max_extracted_images:
+                        break
+                    xref = int(img_info[0])
+                    if xref in seen_xrefs:
+                        continue
+                    seen_xrefs.add(xref)
+                    try:
+                        img_dict = pdf.extract_image(xref)
+                        img_bytes = img_dict.get("image")
+                        if not img_bytes:
+                            continue
+                        figures.append(
+                            ExtractedFigure(
+                                figure_number=f"Fig. {len(figures) + 1}",
+                                caption="",
+                                image_bytes=img_bytes,
+                                width_px=int(img_dict.get("width", 0) or 0),
+                                height_px=int(img_dict.get("height", 0) or 0),
+                                page_number=page_idx + 1,
+                            )
+                        )
+                    except Exception:
+                        continue
+        except Exception:
+            with open(file_path, "rb") as f:
+                raw_bytes = f.read()
+            decoded = raw_bytes.decode("utf-8", errors="ignore")
+            page_texts = [decoded.strip() or "PDF Document"]
+            page_count = 1
+        finally:
+            if pdf is not None:
+                pdf.close()
+
+        markdown = "\n\n".join(page_texts).strip() or "PDF Document"
+        title, authors, abstract, sections = self._structure_extractor.extract_all(markdown)
+        if not sections:
+            sections = [
+                ParsedSection(
+                    section_number="1",
+                    title="Overview",
+                    start_page=1,
+                    end_page=page_count,
+                    content=markdown,
+                    level=1,
+                    subsections=[],
+                )
+            ]
+
+        equations = self._equation_extractor.extract(markdown)
+        citations = self._citation_extractor.extract(markdown)
+
+        return ParsedDocument(
+            title=title,
+            authors=authors,
+            abstract=abstract,
+            page_count=page_count,
+            sections=sections,
+            raw_text=markdown,
+            equations=equations,
+            citations=citations,
+            markdown=markdown,
+            figures=figures,
+            ocr_applied=False,
+        )
+
+
+def build_document_parser() -> IDocumentParser:
+    """Select DoclingDocumentParser when enabled and installed, else lightweight PyMuPDFDocumentParser."""
+    if settings.DOCLING_ENABLED and importlib.util.find_spec("docling") is not None:
+        from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+        return DoclingDocumentParser()
+    return PyMuPDFDocumentParser()
+
+
 class PDFParser:
-    """Backward-compatible facade delegating PDF parsing to DoclingDocumentParser (PyMuPDF removed)."""
+    """Backward-compatible facade delegating PDF parsing to configured document parser."""
 
     @staticmethod
     def parse_pdf(file_path: str) -> ParsedDocument:
-        from app.services.document_parser.docling_parser import DoclingDocumentParser
-
-        return DoclingDocumentParser().parse(file_path)
+        return build_document_parser().parse(file_path)

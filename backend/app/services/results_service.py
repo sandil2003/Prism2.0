@@ -33,7 +33,7 @@ from app.schemas.schemas import (
     SectionOverviewOutput,
     ValidationResult,
 )
-from app.services.storage.file_storage_service import IFileStorageService, LocalDiskFileStorageService
+from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
 
 
 class IAnalysisResultsService(ABC):
@@ -349,7 +349,7 @@ class AnalysisResultsService(IAnalysisResultsService):
         regeneration in an isolated database session with live SSE progress events.
         """
         active_cache = cache or get_cache_service()
-        active_storage = storage_service or LocalDiskFileStorageService()
+        active_storage = storage_service or build_file_storage_service()
 
         async with session_maker() as bg_session:
             job = (

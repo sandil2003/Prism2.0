@@ -1,35 +1,111 @@
-import asyncio
+import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user, get_db_session, get_paper_service
-from app.core.logging import logger
+from app.api.dependencies import (
+    get_cache,
+    get_current_user,
+    get_db_session,
+    get_file_storage_service,
+    get_job_dispatcher,
+    get_paper_service,
+)
+from app.core.cache import ICacheService
+from app.core.config import settings
+from app.core.security import enforce_daily_analysis_quota, sanitize_filename
 from app.database.models.models import User
 from app.schemas.bank_schemas import MovePaperRequest
 from app.schemas.schemas import (
     AnalysisJobResponse,
     CitationResponse,
+    ConfirmUploadRequest,
     PaperImportRequest,
     PaperMetadataUpdate,
     PaperResponse,
     PaperSectionResponse,
+    PresignedUploadUrlRequest,
+    PresignedUploadUrlResponse,
 )
 from app.services.paper_service import DuplicatePaperError, IPaperService, PaperNotFoundError
-from app.workers.pipeline_worker import PipelineWorker
+from app.services.storage.file_storage_service import IFileStorageService
+from app.workers.dispatcher import IJobDispatcher
 
 router = APIRouter(prefix="/papers", tags=["Papers"])
 
 
-def _spawn_pipeline_task(job_id: str) -> None:
-    logger.info(f"Triggering background processing for job {job_id}")
+@router.post("/upload-url", response_model=PresignedUploadUrlResponse)
+async def create_presigned_upload_url(
+    data: PresignedUploadUrlRequest,
+    current_user: User = Depends(get_current_user),
+    storage_service: IFileStorageService = Depends(get_file_storage_service),
+):
+    """Issue a short-lived SigV4 presigned PUT URL for direct-to-S3/B2 uploads (<=50 MB)."""
+    max_bytes = settings.MAX_FILE_SIZE_MB * 1024 * 1024
+    if data.content_type not in settings.ALLOWED_FILE_TYPES:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only application/pdf uploads are allowed.")
+    if data.file_size_bytes > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File exceeds {settings.MAX_FILE_SIZE_MB} MB upload limit.",
+        )
 
-    async def _run_job(jid: str) -> None:
-        from app.database.session import AsyncSessionLocal
-        async with AsyncSessionLocal() as session:
-            await PipelineWorker.process_analysis_job(jid, session)
+    presigner = getattr(storage_service, "generate_presigned_upload_url", None)
+    if not callable(presigner):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Direct presigned upload requires STORAGE_BACKEND=s3.",
+        )
 
-    asyncio.create_task(_run_job(job_id))
+    safe_name = sanitize_filename(data.filename)
+    object_key = f"uploads/{current_user.id}/{uuid.uuid4()}_{safe_name}"
+    ttl = settings.S3_PRESIGNED_TTL_SECONDS
+    upload_url = presigner(object_key=object_key, content_type=data.content_type, ttl_seconds=ttl)
+    return PresignedUploadUrlResponse(upload_url=upload_url, object_key=object_key, expires_in_seconds=ttl)
+
+
+@router.post("/confirm-upload", response_model=AnalysisJobResponse, status_code=status.HTTP_201_CREATED)
+async def confirm_presigned_upload(
+    data: ConfirmUploadRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
+    cache: ICacheService = Depends(get_cache),
+    paper_service: IPaperService = Depends(get_paper_service),
+    dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
+):
+    """Validate a direct-to-S3 uploaded PDF (%PDF- & SHA-256 dedup) and start analysis."""
+    await enforce_daily_analysis_quota(current_user.id, cache)
+    try:
+        job = await paper_service.confirm_presigned_upload(
+            object_key=data.object_key,
+            filename=data.filename,
+            user_id=current_user.id,
+            folder_id=data.folder_id,
+        )
+    except DuplicatePaperError as dup_err:
+        existing = dup_err.existing_paper
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "message": "This PDF already exists in your Paper Bank.",
+                "existing_paper_id": existing.id,
+                "existing_title": existing.title,
+                "folder_id": existing.folder_id,
+            },
+        )
+    except ValueError as val_err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
+
+    await db.commit()
+    await dispatcher.dispatch_analysis(job.id)
+    return AnalysisJobResponse(
+        id=job.id,
+        paper_id=job.paper_id,
+        status=job.status,
+        current_step=job.current_step,
+        progress_percentage=job.progress_percentage,
+        started_at=job.started_at,
+    )
 
 
 @router.post("/upload", response_model=AnalysisJobResponse, status_code=status.HTTP_201_CREATED)
@@ -38,9 +114,12 @@ async def upload_paper(
     folder_id: Optional[str] = Form(default=None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db_session),
+    cache: ICacheService = Depends(get_cache),
     paper_service: IPaperService = Depends(get_paper_service),
+    dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
 ):
     """Upload PDF into an explicit Bank folder (or Unfiled), deduplicate via SHA-256, and start analysis."""
+    await enforce_daily_analysis_quota(current_user.id, cache)
     file_bytes = await file.read()
 
     try:
@@ -66,7 +145,7 @@ async def upload_paper(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
 
     await db.commit()
-    _spawn_pipeline_task(job.id)
+    await dispatcher.dispatch_analysis(job.id)
     return AnalysisJobResponse(
         id=job.id,
         paper_id=job.paper_id,
@@ -82,9 +161,12 @@ async def import_paper(
     data: PaperImportRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db_session),
+    cache: ICacheService = Depends(get_cache),
     paper_service: IPaperService = Depends(get_paper_service),
+    dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
 ):
     """Import an open-access paper by arXiv ID/URL or DOI."""
+    await enforce_daily_analysis_quota(current_user.id, cache)
     try:
         job = await paper_service.import_paper(data.source, user_id=current_user.id, folder_id=data.folder_id)
     except DuplicatePaperError as dup_err:
@@ -102,7 +184,7 @@ async def import_paper(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(val_err))
 
     await db.commit()
-    _spawn_pipeline_task(job.id)
+    await dispatcher.dispatch_analysis(job.id)
     return AnalysisJobResponse(
         id=job.id,
         paper_id=job.paper_id,

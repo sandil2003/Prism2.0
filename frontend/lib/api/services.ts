@@ -130,7 +130,40 @@ export const paperApi = {
     return apiClient.request<Paper>(`/papers/${paperId}`);
   },
 
-  upload(file: File, folderId?: string | null): Promise<AnalysisJob> {
+  async upload(file: File, folderId?: string | null): Promise<AnalysisJob> {
+    if (process.env.NEXT_PUBLIC_DIRECT_UPLOAD === "true") {
+      const presigned = await apiClient.request<{
+        upload_url: string;
+        object_key: string;
+        expires_in_seconds: number;
+      }>("/papers/upload-url", {
+        method: "POST",
+        body: JSON.stringify({
+          filename: file.name || "paper.pdf",
+          content_type: file.type || "application/pdf",
+          file_size_bytes: file.size,
+        }),
+      });
+
+      const putRes = await fetch(presigned.upload_url, {
+        method: "PUT",
+        headers: { "Content-Type": file.type || "application/pdf" },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Direct upload failed with status ${putRes.status}`);
+      }
+
+      return apiClient.request<AnalysisJob>("/papers/confirm-upload", {
+        method: "POST",
+        body: JSON.stringify({
+          object_key: presigned.object_key,
+          filename: file.name || "paper.pdf",
+          folder_id: folderId || null,
+        }),
+      });
+    }
+
     const formData = new FormData();
     formData.append("file", file);
     if (folderId) {

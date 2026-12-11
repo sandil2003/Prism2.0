@@ -27,7 +27,12 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         self._client = None
         if api_key and api_key != "mock_key":
             from google import genai
-            self._client = genai.Client(api_key=api_key)
+            from google.genai import types
+
+            client_kwargs: dict[str, Any] = {"api_key": api_key}
+            if settings.AI_GATEWAY_BASE_URL:
+                client_kwargs["http_options"] = types.HttpOptions(base_url=settings.AI_GATEWAY_BASE_URL)
+            self._client = genai.Client(**client_kwargs)
 
     def _build_contents(self, prompt: str, images: Optional[List[ImagePayload]]) -> list:
         from google.genai import types

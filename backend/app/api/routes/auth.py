@@ -1,11 +1,11 @@
 import secrets
 from typing import Optional
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.api.dependencies import get_auth_service, get_current_user, get_oauth_provider, get_profile_service
 from app.core.config import settings
-from app.core.security import TokenManager
+from app.core.security import TokenManager, verify_turnstile_token
 from app.database.models.models import User
 from app.schemas.auth_schemas import (
     AuthTokenResponse,
@@ -28,23 +28,30 @@ _REFRESH_COOKIE = "prism_refresh_token"
 def _set_refresh_cookie(response: Response, raw_token: Optional[str]) -> None:
     if not raw_token:
         return
-    response.set_cookie(
-        key=_REFRESH_COOKIE,
-        value=raw_token,
-        httponly=True,
-        secure=(settings.ENVIRONMENT == "production"),
-        samesite="lax",
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
-    )
+    cookie_kwargs = {
+        "key": _REFRESH_COOKIE,
+        "value": raw_token,
+        "httponly": True,
+        "secure": (settings.ENVIRONMENT.lower() == "production"),
+        "samesite": settings.COOKIE_SAMESITE,
+        "max_age": settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+    }
+    if settings.COOKIE_DOMAIN:
+        cookie_kwargs["domain"] = settings.COOKIE_DOMAIN
+    response.set_cookie(**cookie_kwargs)
 
 
 @router.post("/signup", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 async def signup(
     data: SignupRequest,
+    request: Request,
     response: Response,
     auth_service: IAuthService = Depends(get_auth_service),
 ):
     """Create a new user account with Argon2id hashing and JWT + HttpOnly refresh token."""
+    client_ip = request.client.host if request.client else None
+    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Human verification failed.")
     try:
         res = await auth_service.signup(data)
     except AuthError as err:
@@ -56,10 +63,14 @@ async def signup(
 @router.post("/login", response_model=AuthTokenResponse)
 async def login(
     data: LoginRequest,
+    request: Request,
     response: Response,
     auth_service: IAuthService = Depends(get_auth_service),
 ):
     """Authenticate user with rate-limiting/lockout and issue JWT + rotating refresh token."""
+    client_ip = request.client.host if request.client else None
+    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Human verification failed.")
     try:
         res = await auth_service.login(data)
     except AuthError as err:
@@ -104,7 +115,10 @@ async def logout(
         except Exception:
             pass
     await auth_service.logout(jti, prism_refresh_token, all_sessions=all_sessions, user_id=user_id)
-    response.delete_cookie(_REFRESH_COOKIE)
+    if settings.COOKIE_DOMAIN:
+        response.delete_cookie(_REFRESH_COOKIE, domain=settings.COOKIE_DOMAIN)
+    else:
+        response.delete_cookie(_REFRESH_COOKIE)
 
 
 @router.post("/verify-email", status_code=status.HTTP_200_OK)

@@ -26,7 +26,8 @@ from app.services.paper_service import IPaperService, PaperService
 from app.services.profile_service import IProfileService, ProfileService
 from app.services.project_service import IProjectService, ProjectService
 from app.services.results_service import AnalysisResultsService, IAnalysisResultsService
-from app.services.storage.file_storage_service import IFileStorageService, LocalDiskFileStorageService
+from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
+from app.workers.dispatcher import IJobDispatcher, build_job_dispatcher
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _token_manager = TokenManager()
@@ -50,7 +51,11 @@ def get_cache() -> ICacheService:
 
 
 def get_file_storage_service() -> IFileStorageService:
-    return LocalDiskFileStorageService()
+    return build_file_storage_service()
+
+
+def get_job_dispatcher() -> IJobDispatcher:
+    return build_job_dispatcher()
 
 
 def get_oauth_provider() -> IOAuthProvider:

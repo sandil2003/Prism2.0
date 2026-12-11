@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     MAX_FAILED_LOGINS: int = 5
     LOCKOUT_MINUTES: int = 15
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    COOKIE_DOMAIN: Optional[str] = None
+    COOKIE_SAMESITE: str = "lax"
+    TURNSTILE_SECRET_KEY: Optional[str] = None
 
     # Optional OAuth 2.0
     OAUTH_GOOGLE_CLIENT_ID: Optional[str] = None
@@ -26,7 +29,14 @@ class Settings(BaseSettings):
     OAUTH_GITHUB_CLIENT_SECRET: Optional[str] = None
 
     # Storage & Document Processing
+    STORAGE_BACKEND: str = "local"  # local | s3
     STORAGE_DIR: str = os.path.abspath("./storage")
+    S3_ENDPOINT_URL: Optional[str] = None
+    S3_REGION: str = "us-west-004"
+    S3_BUCKET_NAME: Optional[str] = None
+    S3_ACCESS_KEY_ID: Optional[str] = None
+    S3_SECRET_ACCESS_KEY: Optional[str] = None
+    S3_PRESIGNED_TTL_SECONDS: int = 300
     MAX_FILE_SIZE_MB: int = 50
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
     DOCLING_ENABLED: bool = True
@@ -37,6 +47,18 @@ class Settings(BaseSettings):
     MIN_FIGURE_EDGE_PX: int = 150
     FIGURE_STORAGE_FORMAT: str = "WEBP"  # WEBP, JPEG, or PNG
     FIGURE_IMAGE_QUALITY: int = 85
+
+    # Durable Split-Plane Job Dispatch (inprocess | qstash)
+    JOB_DISPATCHER: str = "inprocess"
+    QSTASH_URL: str = "https://qstash.upstash.io"
+    QSTASH_TOKEN: Optional[str] = None
+    PUBLIC_BACKEND_URL: Optional[str] = None
+    INTERNAL_WORKER_SECRET: Optional[str] = None
+
+    # DoW Guardrails & AI Gateway
+    MAX_PROMPT_CHARS: int = 32000
+    DAILY_ANALYSIS_LIMIT_PER_USER: int = 25
+    AI_GATEWAY_BASE_URL: Optional[str] = None
 
     # Database & Redis
     DATABASE_URL: str = "postgresql+asyncpg://prism:prism_password@localhost:5433/prism_db"
@@ -73,6 +95,23 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    def validate_production_security(self) -> None:
+        """Fail fast when running in production with insecure default secrets."""
+        if self.ENVIRONMENT.strip().lower() != "production":
+            return
+        if (
+            not self.SECRET_KEY
+            or self.SECRET_KEY == "prism_secret_key_change_in_production"
+            or len(self.SECRET_KEY) < 32
+        ):
+            raise RuntimeError(
+                "Production startup blocked: SECRET_KEY must be set to a random value >= 32 characters."
+            )
+        if self.JOB_DISPATCHER.strip().lower() == "qstash" and not self.INTERNAL_WORKER_SECRET:
+            raise RuntimeError(
+                "Production startup blocked: INTERNAL_WORKER_SECRET must be set when JOB_DISPATCHER=qstash."
+            )
 
 
 settings = Settings()

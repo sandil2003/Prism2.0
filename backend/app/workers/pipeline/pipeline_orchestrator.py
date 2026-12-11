@@ -134,7 +134,7 @@ class PaperAnalysisPipeline:
         except Exception as exc:
             logger.warning(f"Phase-2 enrichment failed for Paper {paper_id}: {exc}", exc_info=True)
 
-    async def execute(self, job_id: str, db: AsyncSession) -> None:
+    async def execute(self, job_id: str, db: AsyncSession, await_background: bool = False) -> None:
         job_res = await db.execute(select(AnalysisJob).where(AnalysisJob.id == job_id))
         job = job_res.scalar_one_or_none()
         if not job:
@@ -213,6 +213,8 @@ class PaperAnalysisPipeline:
                         session_maker=session_maker,
                     )
                 )
+            if await_background:
+                await self.wait_for_background_tasks()
         except Exception as exc:
             logger.error(f"Pipeline failed for Job {job.id}: {exc}", exc_info=True)
             job.status = "FAILED"
