@@ -11,7 +11,6 @@ const PROTECTED_PREFIXES = [
   "/citation-map",
   "/future-work",
   "/papers",
-  "/research",
 ];
 
 function isProtectedPath(pathname: string): boolean {
@@ -53,6 +52,5 @@ export const config = {
     "/citation-map/:path*",
     "/future-work/:path*",
     "/papers/:path*",
-    "/research/:path*",
   ],
 };

@@ -23,7 +23,7 @@ export default function Navbar() {
 
   const papers = paperContext?.papers || [];
   const selectPaper = paperContext?.selectPaper;
-  const isLandingPage = pathname === "/" || pathname === "/landing";
+  const isLandingPage = pathname === "/";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
