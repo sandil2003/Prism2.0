@@ -7,9 +7,6 @@ import PrismIcon from "@/components/ui/PrismIcon";
 
 export default function ResearchWorkflow() {
   const [activeStep, setActiveStep] = useState<number>(3);
-  const currentStep =
-    WORKFLOW_STEPS.find((s) => s.stepNumber === activeStep) || WORKFLOW_STEPS[0];
-  const currentFacet = prismSpectrum.getFacetByIndex(currentStep.stepNumber - 1);
 
   return (
     <section
@@ -19,12 +16,6 @@ export default function ResearchWorkflow() {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2.5 mb-4">
-              <span className="w-8 h-[3px] rounded-full prism-hairline" />
-              <span className="text-[14px] font-semibold text-[#4A5468]">
-                Refracted Flow
-              </span>
-            </div>
             <h2 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-4">
               One beam of raw PDF,{" "}
               <span className="italic font-normal prism-text-gradient">five clear wavelengths.</span>
@@ -37,7 +28,7 @@ export default function ResearchWorkflow() {
         </div>
 
         {/* Continuous Spectrum Beam Ribbon + Interactive Nodes */}
-        <div className="relative mb-12">
+        <div className="relative">
           <div
             aria-hidden="true"
             className="hidden md:block absolute top-8 left-8 right-8 h-[4px] rounded-full prism-hairline opacity-70"
@@ -103,39 +94,6 @@ export default function ResearchWorkflow() {
               );
             })}
           </div>
-        </div>
-
-        {/* Interactive Focus Spotlight */}
-        <div
-          className="rounded-3xl p-7 md:p-9 transition-all duration-500 flex flex-col md:flex-row md:items-center justify-between gap-6"
-          style={{
-            backgroundColor: currentFacet.softWash,
-            border: `1px solid ${currentFacet.borderTint}`,
-          }}
-        >
-          <div className="flex items-start sm:items-center gap-5">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-md"
-              style={{ background: currentFacet.gradient }}
-            >
-              <PrismIcon name={currentStep.icon} size={26} />
-            </div>
-            <div>
-              <p
-                className="text-[13px] font-semibold mb-1"
-                style={{ color: currentFacet.textOnSoft }}
-              >
-                {currentFacet.label} · {currentStep.role}
-              </p>
-              <h4 className="font-editorial text-2xl font-semibold text-[#161B26]">
-                {currentStep.title}: {currentStep.inputArtifact} → {currentStep.outputArtifact}
-              </h4>
-            </div>
-          </div>
-
-          <p className="text-[15px] text-[#4A5468] max-w-md leading-relaxed">
-            {currentStep.description}
-          </p>
         </div>
       </div>
     </section>
