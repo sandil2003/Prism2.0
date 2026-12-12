@@ -23,6 +23,7 @@ import {
   type UserApiKeyTestResponse,
 } from "@/lib/api";
 import { useApiKeySettings } from "@/lib/api/hooks";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 const DEFAULT_PROVIDERS: ProviderOption[] = [
   {
@@ -214,9 +215,9 @@ function ProviderConfigForm({
           >
             Primary Synthesis Model
           </label>
-          <select
+          <PrismSelect
             id="byok-model-select"
-            data-testid="model-preset-select"
+            testId="model-preset-select"
             value={
               useCustomModel
                 ? CUSTOM_MODEL_OPTION
@@ -224,24 +225,25 @@ function ProviderConfigForm({
                   ? resolvedModelValue
                   : activeProviderOption.default_model
             }
-            onChange={(e) => {
-              if (e.target.value === CUSTOM_MODEL_OPTION) {
+            onChange={(nextVal) => {
+              if (nextVal === CUSTOM_MODEL_OPTION) {
                 setUseCustomModel(true);
                 setModelOverride("");
               } else {
                 setUseCustomModel(false);
-                setModelOverride(e.target.value);
+                setModelOverride(nextVal);
               }
             }}
-            className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26]"
-          >
-            {activeProviderOption.recommended_models.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-            <option value={CUSTOM_MODEL_OPTION}>Custom model ID...</option>
-          </select>
+            options={[
+              ...activeProviderOption.recommended_models.map((m) => ({
+                value: m,
+                label: m,
+              })),
+              { value: CUSTOM_MODEL_OPTION, label: "Custom model ID..." },
+            ]}
+            accent="obsidian"
+            size="lg"
+          />
         </div>
 
         {useCustomModel && (

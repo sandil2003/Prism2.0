@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import MathMarkdown from "@/components/ui/MathMarkdown";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 interface NotesDrawerProps {
   paperId: string;
@@ -217,7 +218,6 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
                 </span>
               )}
             </div>
-            <p className="text-[13px] text-[#4A5468]">Markdown + KaTeX ($...$) • Auto-saved</p>
           </div>
 
           <button
@@ -233,19 +233,21 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
         {/* Note Switcher & Template Creator */}
         <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-3">
           <div className="flex gap-2.5">
-            <select
-              aria-label="Note template"
-              data-testid="note-template-select"
+            <PrismSelect
+              ariaLabel="Note template"
+              testId="note-template-select"
               value={selectedTemplateId}
-              onChange={(e) => setSelectedTemplateId(e.target.value)}
-              className="flex-1 min-h-[42px] px-3 py-1.5 bg-white border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
-            >
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} {t.is_default ? "(Default)" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedTemplateId}
+              options={templates.map((t) => ({
+                value: t.id,
+                label: `${t.name}${t.is_default ? " (Default)" : ""}`,
+              }))}
+              placeholder="Select template..."
+              accent="gold"
+              size="md"
+              className="flex-1 min-w-0"
+              triggerClassName="bg-white border-[#E8E6DF] text-[#161B26] hover:border-[#CFCBC0]"
+            />
             <button
               data-testid="create-note-btn"
               type="button"
@@ -356,40 +358,46 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <select
-                    aria-label="Anchor section"
+                  <PrismSelect
+                    ariaLabel="Anchor section"
                     value={sectionId}
-                    onChange={(e) => {
-                      setSectionId(e.target.value);
-                      scheduleAutoSave(title, contentJson, e.target.value, projectId);
+                    onChange={(nextSection) => {
+                      setSectionId(nextSection);
+                      scheduleAutoSave(title, contentJson, nextSection, projectId);
                     }}
-                    className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#4A5468]"
-                  >
-                    <option value="">Whole Paper (No section anchor)</option>
-                    {sections.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        Anchor: {s.section_number ? `${s.section_number}. ` : ""}
-                        {s.title}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: "Whole Paper (No section anchor)" },
+                      ...sections.map((s) => ({
+                        value: s.id,
+                        label: `Anchor: ${s.section_number ? `${s.section_number}. ` : ""}${s.title}`,
+                      })),
+                    ]}
+                    accent="gold"
+                    size="sm"
+                    className="min-w-0"
+                    menuMinWidth={240}
+                  />
 
-                  <select
-                    aria-label="Link to project"
+                  <PrismSelect
+                    ariaLabel="Link to project"
                     value={projectId}
-                    onChange={(e) => {
-                      setProjectId(e.target.value);
-                      scheduleAutoSave(title, contentJson, sectionId, e.target.value);
+                    onChange={(nextProject) => {
+                      setProjectId(nextProject);
+                      scheduleAutoSave(title, contentJson, sectionId, nextProject);
                     }}
-                    className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#4A5468]"
-                  >
-                    <option value="">Global (All Projects)</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        Project: {p.title}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: "Global (All Projects)" },
+                      ...projects.map((p) => ({
+                        value: p.id,
+                        label: `Project: ${p.title}`,
+                      })),
+                    ]}
+                    accent="cerulean"
+                    size="sm"
+                    align="right"
+                    className="min-w-0"
+                    menuMinWidth={220}
+                  />
                 </div>
               </div>
 

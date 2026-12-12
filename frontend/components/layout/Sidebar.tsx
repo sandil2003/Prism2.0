@@ -32,6 +32,14 @@ const WORKSPACE_LINKS: readonly NavItem[] = [
   { label: "Research Projects", href: "/projects", icon: "workspaces", facet: "cerulean" },
 ];
 
+function formatJobStep(step?: string | null): string {
+  const cleaned = (step || "")
+    .replace(/\bdocling\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned || "Preparing your paper for analysis...";
+}
+
 /**
  * Isolated subscriber to JobProgressContext so SSE progress ticks only re-render
  * this small card instead of the entire Sidebar or workspace.
@@ -42,6 +50,10 @@ function ActiveJobPill() {
   if (!activeJob || activeJob.status === "COMPLETED") return null;
 
   const isFailed = activeJob.status === "FAILED";
+  const clampedProgress = Math.max(0, Math.min(100, Math.round(activeJob.progress)));
+  const displayStep = isFailed
+    ? activeJob.error || formatJobStep(activeJob.currentStep) || "Analysis failed."
+    : formatJobStep(activeJob.currentStep);
 
   return (
     <div
@@ -52,39 +64,50 @@ function ActiveJobPill() {
           : "bg-[#ECF8FC] border-[#B6E2EF]"
       }`}
     >
-      <div
-        className={`flex items-center justify-between gap-2 text-[13px] font-semibold mb-1.5 ${
-          isFailed ? "text-[#931338]" : "text-[#14667D]"
-        }`}
-      >
-        <span>{activeJob.status}</span>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div
+          className={`flex items-center gap-2 min-w-0 text-[13px] font-semibold ${
+            isFailed ? "text-[#931338]" : "text-[#14667D]"
+          }`}
+        >
+          <PrismIcon
+            name={isFailed ? "error" : "auto_awesome"}
+            size={15}
+            className={isFailed ? "text-[#BF1E4B]" : "text-[#248FAD] animate-pulse"}
+          />
+          <span className="truncate">{isFailed ? "Analysis failed" : "Analysing..."}</span>
+        </div>
         {isFailed ? (
           <button
             data-testid="active-job-dismiss-btn"
             type="button"
             onClick={clearActiveJob}
             aria-label="Dismiss failed job"
-            className="p-1 rounded-lg text-[#931338] hover:bg-[#FCE2EB] transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-[#931338] hover:bg-[#FCE2EB] transition-colors cursor-pointer shrink-0"
           >
             <PrismIcon name="close" size={15} />
           </button>
         ) : (
-          <span className="font-mono">{Math.round(activeJob.progress)}%</span>
+          <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/85 border border-[#B6E2EF] text-[11px] font-mono font-semibold text-[#14667D] tabular-nums">
+            {clampedProgress}%
+          </span>
         )}
       </div>
-      <p
-        className={`text-[13px] mb-2 ${
-          isFailed ? "text-[#931338] line-clamp-3 leading-snug" : "text-[#4A5468] truncate"
-        }`}
-      >
-        {isFailed ? activeJob.error || activeJob.currentStep || "Analysis failed." : activeJob.currentStep}
-      </p>
-      <div className="w-full h-2 bg-white rounded-full overflow-hidden">
+
+      <div className="w-full h-1.5 bg-white/90 rounded-full overflow-hidden mb-2">
         <div
-          className={`h-full transition-all ${isFailed ? "bg-[#BF1E4B]" : "prism-hairline"}`}
-          style={{ width: `${isFailed ? 100 : activeJob.progress}%` }}
+          className={`h-full transition-all duration-300 ${isFailed ? "bg-[#BF1E4B]" : "prism-hairline"}`}
+          style={{ width: `${isFailed ? 100 : clampedProgress}%` }}
         />
       </div>
+
+      <p
+        className={`text-[12px] leading-snug ${
+          isFailed ? "text-[#931338] line-clamp-3" : "text-[#4A5468] line-clamp-2"
+        }`}
+      >
+        {displayStep}
+      </p>
     </div>
   );
 }
@@ -149,7 +172,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
         key={item.label}
         href={item.href}
         onClick={onNavigate}
-        className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-[14px] transition-all ${
+        className={`flex items-center px-3.5 py-2.5 rounded-2xl text-[14px] transition-all ${
           isActive
             ? "font-semibold shadow-2xs"
             : "font-medium text-[#4A5468] hover:text-[#161B26] hover:bg-[#FAF9F6]"
@@ -173,14 +196,6 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
           />
           <span>{item.label}</span>
         </span>
-        <span
-          className="w-2 h-2 rounded-full transition-transform"
-          style={{
-            backgroundColor: palette.bright,
-            opacity: isActive ? 1 : 0.35,
-            transform: isActive ? "scale(1.15)" : "scale(1)",
-          }}
-        />
       </Link>
     );
   };
@@ -227,10 +242,6 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
         <div className="pl-2">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[12px] font-semibold text-[#596377]">Active Paper</span>
-            <span
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: selectedPaper ? "#1EB36E" : "#F6BE32" }}
-            />
           </div>
           {selectedPaper ? (
             <div>

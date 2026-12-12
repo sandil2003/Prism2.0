@@ -12,6 +12,7 @@ import {
 import { usePaperContext } from "@/lib/context/PaperContext";
 import dynamic from "next/dynamic";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 const SafeDeleteFolderModal = dynamic(() => import("@/components/bank/SafeDeleteFolderModal"), {
   ssr: false,
@@ -195,13 +196,8 @@ export default function PaperBankPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
-      {/* Ruby Facet Header */}
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] font-semibold text-[#931338] mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#BF1E4B]" />
-            <span>Ruby Facet · Curated Library</span>
-          </div>
           <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
             Paper Bank
           </h1>
@@ -361,49 +357,64 @@ export default function PaperBankPage() {
               </div>
 
               {activeTopic.years.length > 0 ? (
-                <div className="flex flex-wrap gap-2.5">
-                  {activeTopic.years.map((yr) => {
-                    const active = selectedYearId === yr.id;
-                    return (
-                      <div
-                        key={yr.id}
-                        className={`inline-flex items-center gap-2.5 min-h-[40px] pl-4 pr-2.5 py-1.5 rounded-full border text-[14px] font-semibold transition-all ${
-                          active
-                            ? "bg-[#BF1E4B] text-white border-[#BF1E4B]"
-                            : "bg-[#FAF9F6] text-[#161B26] border-[#E8E6DF] hover:border-[#F3C4D3]"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedYearId(yr.id)}
-                          className="flex items-center gap-2 cursor-pointer"
-                        >
-                          <span className="font-mono">{yr.name}</span>
-                          <span
-                            className={`text-[13px] px-2 py-0.5 rounded-full ${
-                              active ? "bg-white/20 text-white" : "bg-white text-[#4A5468]"
-                            }`}
-                          >
-                            {yr.paper_count}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete year ${yr.name}`}
-                          onClick={() =>
-                            handleRequestDeleteFolder(yr.id, `${activeTopic.name} / ${yr.name}`)
-                          }
-                          className={`p-1 rounded-full cursor-pointer ${
+                <div
+                  data-testid="bank-year-grid"
+                  className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"
+                >
+                  {[...activeTopic.years]
+                    .sort((a, b) => Number(b.name) - Number(a.name) || b.name.localeCompare(a.name))
+                    .map((yr) => {
+                      const active = selectedYearId === yr.id;
+                      return (
+                        <div
+                          key={yr.id}
+                          className={`flex items-stretch rounded-2xl border overflow-hidden transition-all ${
                             active
-                              ? "hover:bg-white/20 text-white"
-                              : "text-[#596377] hover:text-[#BF1E4B]"
+                              ? "bg-[#FDF1F5] border-[#BF1E4B] shadow-2xs"
+                              : "bg-[#FAF9F6] border-[#E8E6DF] hover:bg-white hover:border-[#F3C4D3]"
                           }`}
                         >
-                          <PrismIcon name="close" size={16} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedYearId(yr.id)}
+                            className="flex-1 min-w-0 flex items-center justify-between gap-2 px-3.5 py-2.5 text-left cursor-pointer"
+                          >
+                            <span
+                              className={`font-mono text-[14px] font-semibold truncate ${
+                                active ? "text-[#931338]" : "text-[#161B26]"
+                              }`}
+                            >
+                              {yr.name}
+                            </span>
+                            <span
+                              className={`text-[12px] font-mono font-semibold tabular-nums px-2 py-0.5 rounded-lg shrink-0 ${
+                                active
+                                  ? "bg-[#BF1E4B] text-white"
+                                  : "bg-white text-[#4A5468] border border-[#E8E6DF]"
+                              }`}
+                            >
+                              {yr.paper_count}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            title={`Delete year ${yr.name}`}
+                            aria-label={`Delete year ${yr.name}`}
+                            onClick={() =>
+                              handleRequestDeleteFolder(yr.id, `${activeTopic.name} / ${yr.name}`)
+                            }
+                            className={`px-2.5 flex items-center justify-center border-l transition-colors cursor-pointer ${
+                              active
+                                ? "border-[#F3C4D3] text-[#931338] hover:bg-[#FCE2EB]"
+                                : "border-[#E8E6DF] text-[#596377] hover:text-[#BF1E4B] hover:bg-[#FDF1F5]"
+                            }`}
+                          >
+                            <PrismIcon name="close" size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
                 </div>
               ) : (
                 <p className="text-[14px] text-[#4A5468]">
@@ -464,56 +475,46 @@ export default function PaperBankPage() {
                     data-testid="bank-paper-row"
                     className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => {
                           selectPaper(paper.id);
                           router.push(`/papers/${paper.id}/summary`);
                         }}
-                        className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left truncate block max-w-full cursor-pointer transition-colors"
+                        className="w-full font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left block cursor-pointer transition-colors"
                       >
-                        {paper.title}
+                        <span className="block truncate">{paper.title}</span>
                       </button>
                       <p className="text-[14px] text-[#4A5468] mt-1 truncate">
                         {paper.authors?.join(", ") || "Unknown Authors"} • {paper.page_count} pages
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      <select
-                        aria-label="Move to folder"
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <PrismSelect
+                        ariaLabel="Move to folder"
                         value={paper.folder_id || ""}
-                        onChange={async (e) => {
+                        onChange={async (nextFolderId) => {
                           setErrorMsg(null);
                           try {
-                            await movePaper(paper.id, e.target.value || null);
+                            await movePaper(paper.id, nextFolderId || null);
                             await loadTree();
                             await loadPapers();
                           } catch (err: unknown) {
                             setErrorMsg(err instanceof Error ? err.message : "Could not move paper.");
                           }
                         }}
-                        className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
-                      >
-                        <option value="">Unfiled</option>
-                        {allYearOptions.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          selectPaper(paper.id);
-                          router.push(`/papers/${paper.id}/summary`);
-                        }}
-                        className="min-h-[40px] px-4 py-2 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[13px] font-semibold hover:bg-[#FCE2EB] transition-colors cursor-pointer"
-                      >
-                        Read 4–5 Doc
-                      </button>
+                        options={[
+                          { value: "", label: "Unfiled" },
+                          ...allYearOptions.map((opt) => ({ value: opt.id, label: opt.label })),
+                        ]}
+                        accent="ruby"
+                        size="sm"
+                        align="right"
+                        menuMinWidth={210}
+                        className="w-[180px] sm:w-[196px]"
+                      />
 
                       {confirmDeletePaperId === paper.id ? (
                         <div className="flex items-center gap-1.5">

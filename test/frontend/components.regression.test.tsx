@@ -164,7 +164,11 @@ describe("UploadPaperModal Regression", () => {
 
   it("rejects non-PDF files client-side and lists manual Topic/Year folders", async () => {
     render(<UploadPaperModal isOpen={true} onClose={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText("Computer Vision / 2026")).toBeInTheDocument());
+    await waitFor(() => expect(mockGetFolderTree).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId("upload-folder-select"));
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Computer Vision / 2026" })).toBeInTheDocument()
+    );
 
     const input = screen.getByTestId("upload-file-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["plain"], "notes.txt", { type: "text/plain" })] } });
