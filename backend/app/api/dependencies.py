@@ -5,6 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import ICacheService, get_cache_service
+from app.core.encryption import ISecretCipher, build_secret_cipher
 from app.core.security import TokenManager
 from app.database.models.models import User
 from app.database.session import AsyncSessionLocal
@@ -12,6 +13,7 @@ from app.repositories.analysis_result_repository import (
     IAnalysisResultRepository,
     SqlAlchemyAnalysisResultRepository,
 )
+from app.repositories.api_key_repository import IUserApiKeyRepository, SqlAlchemyUserApiKeyRepository
 from app.repositories.bank_repository import IBankRepository, SqlAlchemyBankRepository
 from app.repositories.citation_repository import ICitationRepository, SqlAlchemyCitationRepository
 from app.repositories.job_repository import IJobRepository, SqlAlchemyJobRepository
@@ -20,6 +22,12 @@ from app.repositories.paper_repository import IPaperRepository, SqlAlchemyPaperR
 from app.repositories.project_repository import IProjectRepository, SqlAlchemyProjectRepository
 from app.repositories.usage_repository import IUsageRepository, SqlAlchemyUsageRepository
 from app.repositories.user_repository import IUserRepository, SqlAlchemyUserRepository
+from app.services.api_key_service import (
+    DefaultProviderKeyValidator,
+    IProviderKeyValidator,
+    IUserApiKeyService,
+    UserApiKeyService,
+)
 from app.services.auth_service import AuthService, IAuthService, IOAuthProvider, StubOAuthProvider
 from app.services.bank_service import BankService, IBankService
 from app.services.note_service import INoteService, NoteService
@@ -64,6 +72,14 @@ def get_oauth_provider() -> IOAuthProvider:
     return StubOAuthProvider()
 
 
+def get_secret_cipher() -> ISecretCipher:
+    return build_secret_cipher()
+
+
+def get_provider_key_validator() -> IProviderKeyValidator:
+    return DefaultProviderKeyValidator()
+
+
 def get_user_repository(db: AsyncSession = Depends(get_db_session)) -> IUserRepository:
     return SqlAlchemyUserRepository(db)
 
@@ -98,6 +114,10 @@ def get_note_repository(db: AsyncSession = Depends(get_db_session)) -> INoteRepo
 
 def get_usage_repository(db: AsyncSession = Depends(get_db_session)) -> IUsageRepository:
     return SqlAlchemyUsageRepository(db)
+
+
+def get_api_key_repository(db: AsyncSession = Depends(get_db_session)) -> IUserApiKeyRepository:
+    return SqlAlchemyUserApiKeyRepository(db)
 
 
 def get_auth_service(
@@ -172,6 +192,14 @@ def get_usage_service(
     cache: ICacheService = Depends(get_cache),
 ) -> IUsageService:
     return UsageService(usage_repo=usage_repo, cache=cache)
+
+
+def get_api_key_service(
+    api_key_repo: IUserApiKeyRepository = Depends(get_api_key_repository),
+    cipher: ISecretCipher = Depends(get_secret_cipher),
+    validator: IProviderKeyValidator = Depends(get_provider_key_validator),
+) -> IUserApiKeyService:
+    return UserApiKeyService(repo=api_key_repo, cipher=cipher, validator=validator)
 
 
 async def get_current_user(

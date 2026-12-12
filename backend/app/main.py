@@ -13,7 +13,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.database.models  # noqa: F401 - register all ORM models before create_all
 from app.api.dependencies import get_cache, get_db_session
-from app.api.routes import auth, bank, internal_jobs, jobs, notes, papers, profile, projects, results, tags, usage
+from app.api.routes import (
+    api_keys,
+    auth,
+    bank,
+    internal_jobs,
+    jobs,
+    notes,
+    papers,
+    profile,
+    projects,
+    results,
+    tags,
+    usage,
+)
 from app.core.cache import ICacheService
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
@@ -66,6 +79,12 @@ async def lifespan(app: FastAPI):
             "ALTER TABLE agent_runs ADD CONSTRAINT agent_runs_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE SET NULL;",
             "ALTER TABLE agent_runs DROP CONSTRAINT IF EXISTS agent_runs_job_id_fkey;",
             "ALTER TABLE agent_runs ADD CONSTRAINT agent_runs_job_id_fkey FOREIGN KEY (job_id) REFERENCES analysis_jobs(id) ON DELETE SET NULL;",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS model_name VARCHAR;",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS fast_model_name VARCHAR;",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS validation_status VARCHAR DEFAULT 'unverified';",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS last_validated_at TIMESTAMP;",
+            "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;",
         ]
         for sql in migrations:
             try:
@@ -108,6 +127,7 @@ app.include_router(projects.router, prefix=settings.API_V1_STR)
 app.include_router(tags.router, prefix=settings.API_V1_STR)
 app.include_router(notes.router, prefix=settings.API_V1_STR)
 app.include_router(usage.router, prefix=settings.API_V1_STR)
+app.include_router(api_keys.router, prefix=settings.API_V1_STR)
 app.include_router(internal_jobs.router, prefix=settings.API_V1_STR)
 
 

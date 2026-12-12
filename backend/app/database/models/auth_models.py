@@ -69,3 +69,25 @@ class OneTimeToken(Base):
     expires_at = Column(DateTime, nullable=False)
     used = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class UserApiKey(Base):
+    """Stores Fernet-encrypted per-user LLM provider API keys and model overrides."""
+
+    __tablename__ = "user_api_keys"
+    __table_args__ = (UniqueConstraint("user_id", "provider", name="uq_user_api_key_provider"),)
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    provider = Column(String, nullable=False)  # gemini | openai | anthropic
+    encrypted_api_key = Column(String, nullable=False)
+    key_hint = Column(String, nullable=False)
+    model_name = Column(String, nullable=True)
+    fast_model_name = Column(String, nullable=True)
+    is_active = Column(Boolean, default=False, nullable=False)
+    validation_status = Column(String, default="unverified", nullable=False)  # unverified | valid | invalid
+    last_validated_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", back_populates="api_keys")

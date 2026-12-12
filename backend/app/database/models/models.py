@@ -39,6 +39,7 @@ class User(Base):
     note_templates = relationship("NoteTemplate", back_populates="user", cascade="all, delete-orphan")
     notes = relationship("PaperNote", back_populates="user", cascade="all, delete-orphan")
     agent_runs = relationship("AgentRun", back_populates="user", cascade="all, delete-orphan")
+    api_keys = relationship("UserApiKey", back_populates="user", cascade="all, delete-orphan")
 
 
 class Paper(Base):
