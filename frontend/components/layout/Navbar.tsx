@@ -58,10 +58,11 @@ export default function Navbar({
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setIsSearchOpen(false);
       }
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setMenuOpen(false);
       }
     }
@@ -297,14 +298,18 @@ export default function Navbar({
             {onToggleMobileNav && (
               <button
                 type="button"
-                data-testid="mobile-nav-toggle"
-                aria-label="Open navigation menu"
+                data-testid="navbar-mobile-menu-button"
+                aria-label={isMobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={isMobileNavOpen}
-                aria-controls="mobile-sidebar-drawer"
-                onClick={onToggleMobileNav}
+                aria-controls="workspace-mobile-sidebar"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setIsSearchOpen(false);
+                  onToggleMobileNav();
+                }}
                 className="md:hidden min-h-[42px] min-w-[42px] rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white text-[#161B26] flex items-center justify-center cursor-pointer"
               >
-                <PrismIcon name="menu" size={20} />
+                <PrismIcon name={isMobileNavOpen ? "close" : "menu"} size={20} />
               </button>
             )}
             <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group">
@@ -347,7 +352,7 @@ export default function Navbar({
           </div>
 
           {/* Search (Mobile), Usage, Home & User Menu */}
-          <div ref={userMenuRef} className="relative flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="relative flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               data-testid="mobile-search-toggle"
@@ -365,7 +370,10 @@ export default function Navbar({
               <button
                 data-testid="navbar-usage-button"
                 type="button"
-                onClick={onToggleUsagePanel}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onToggleUsagePanel();
+                }}
                 aria-expanded={isUsagePanelOpen}
                 aria-controls="usage-side-panel"
                 title="Token Usage & RPM"
@@ -392,11 +400,15 @@ export default function Navbar({
               <PrismIcon name="home" size={17} className="text-[#4A5468]" />
               <span className="hidden sm:inline">Home</span>
             </Link>
-            <button
-              data-testid="navbar-user-menu"
-              type="button"
-              onClick={() => setMenuOpen((o) => !o)}
-              className="min-h-[42px] flex items-center gap-2 pl-1.5 pr-2 sm:pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
+
+            <div ref={userMenuRef} className="relative">
+              <button
+                data-testid="navbar-user-menu"
+                type="button"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMenuOpen((o) => !o)}
+                className="min-h-[42px] flex items-center gap-2 pl-1.5 pr-2 sm:pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
             >
               <div className="h-8 w-8 rounded-full p-[2px] prism-hairline flex items-center justify-center">
                 <div className="h-full w-full rounded-full bg-[#161B26] text-white flex items-center justify-center text-[12px] font-bold">
@@ -410,7 +422,10 @@ export default function Navbar({
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden">
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden"
+              >
                 <div className="px-4 py-3 border-b border-[#E8E6DF] bg-[#FAF9F6]/70">
                   <p className="text-[14px] font-semibold text-[#161B26] truncate">
                     {user?.name || "Researcher"}
@@ -419,6 +434,7 @@ export default function Navbar({
                 </div>
                 <Link
                   href="/settings"
+                  role="menuitem"
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
                 >
@@ -428,6 +444,7 @@ export default function Navbar({
                 <button
                   data-testid="logout-button"
                   type="button"
+                  role="menuitem"
                   onClick={async () => {
                     setMenuOpen(false);
                     await logout();
@@ -440,6 +457,7 @@ export default function Navbar({
                 </button>
               </div>
             )}
+            </div>
           </div>
         </div>
       )}

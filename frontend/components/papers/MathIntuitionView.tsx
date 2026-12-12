@@ -54,26 +54,19 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <header>
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
-            <span className="w-2 h-2 rounded-full bg-[#1EB36E]" />
-            <span>
-              Emerald Facet · {paper.venue || "Research Paper"} · {paper.publication_year || "Paper"}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-2.5">
+          <h1 className="font-editorial text-2xl sm:text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
+            Mathematical Intuition
+          </h1>
 
           <Link
             href={`/papers/${paper.id}/summary`}
-            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
+            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5 shrink-0"
           >
             <PrismIcon name="arrow_back" size={16} />
             <span>Back to Summary</span>
           </Link>
         </div>
-
-        <h1 className="font-editorial text-2xl sm:text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
-          Mathematical Intuition
-        </h1>
         <p className="text-[15px] text-[#4A5468] max-w-3xl leading-relaxed">
           Equation walkthroughs and symbol breakdowns for{" "}
           <strong className="text-[#161B26] font-semibold">{paper.title}</strong>.

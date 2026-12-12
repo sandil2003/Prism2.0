@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, bankApi, type DuplicatePaperDetail, type FolderTreeResponse } from "@/lib/api";
 import { usePaperContext } from "@/lib/context/PaperContext";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 interface UploadPaperModalProps {
   isOpen: boolean;
@@ -49,6 +50,17 @@ export default function UploadPaperModal({
     };
   }, [isOpen, defaultFolderId]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !submitting) {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, submitting, onClose]);
+
   if (!isOpen) return null;
 
   const yearOptions =
@@ -59,6 +71,10 @@ export default function UploadPaperModal({
   const handleFile = (picked: File) => {
     if (!picked.name.toLowerCase().endsWith(".pdf")) {
       setError("Only PDF files are supported.");
+      return;
+    }
+    if (picked.size > 50 * 1024 * 1024) {
+      setError("PDF file exceeds the 50 MB size limit.");
       return;
     }
     setError(null);
@@ -104,13 +120,26 @@ export default function UploadPaperModal({
   };
 
   return (
-    <div data-testid="upload-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-3 sm:p-4 font-sans">
-      <div className="bg-white rounded-[24px] sm:rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 md:p-8 relative">
+    <div
+      data-testid="upload-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-3 sm:p-4 font-sans"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upload-modal-title"
+        className="bg-white rounded-[24px] sm:rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 md:p-8 relative"
+      >
         <div className="absolute top-0 inset-x-0 h-[3px] prism-hairline" />
 
         <div className="flex justify-between items-start mb-6 pt-1">
           <div>
-            <h3 className="font-editorial text-2xl font-semibold text-[#161B26]">
+            <h3 id="upload-modal-title" className="font-editorial text-2xl font-semibold text-[#161B26]">
               Add Research Paper
             </h3>
             <p className="text-[14px] text-[#4A5468] mt-1">
@@ -119,8 +148,10 @@ export default function UploadPaperModal({
           </div>
           <button
             type="button"
+            disabled={submitting}
+            aria-label="Close modal"
             onClick={onClose}
-            className="text-[#6E788C] hover:text-[#161B26] p-1.5 rounded-xl hover:bg-[#FAF9F6] cursor-pointer"
+            className="text-[#6E788C] hover:text-[#161B26] p-1.5 rounded-xl hover:bg-[#FAF9F6] cursor-pointer disabled:opacity-50"
           >
             <PrismIcon name="close" size={22} />
           </button>
@@ -157,7 +188,11 @@ export default function UploadPaperModal({
         </div>
 
         {error && (
-          <div data-testid="upload-error" className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5">
+          <div
+            data-testid="upload-error"
+            role="alert"
+            className="mb-5 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center gap-2.5"
+          >
             <PrismIcon name="error" size={18} className="text-[#BF1E4B]" />
             <span>{error}</span>
           </div>
@@ -186,6 +221,9 @@ export default function UploadPaperModal({
         <form onSubmit={handleSubmit} className="space-y-5">
           {mode === "upload" ? (
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Drop PDF here or click to browse"
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -197,7 +235,13 @@ export default function UploadPaperModal({
                 if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
               }}
               onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BF1E4B]/40 ${
                 isDragging
                   ? "border-[#BF1E4B] bg-[#FDF1F5]/70"
                   : file
@@ -216,7 +260,7 @@ export default function UploadPaperModal({
               {file ? (
                 <div>
                   <PrismIcon name="check_circle" size={32} className="text-[#0F7E4A] mb-1.5" />
-                  <p className="text-[15px] font-semibold text-[#161B26]">{file.name}</p>
+                  <p className="text-[15px] font-semibold text-[#161B26] break-all">{file.name}</p>
                   <p className="text-[13px] text-[#4A5468] font-mono mt-1">
                     {(file.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
@@ -235,10 +279,14 @@ export default function UploadPaperModal({
             </div>
           ) : (
             <div>
-              <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+              <label
+                htmlFor="upload-source-input"
+                className="block text-[14px] font-semibold text-[#161B26] mb-2"
+              >
                 arXiv ID / URL or DOI
               </label>
               <input
+                id="upload-source-input"
                 type="text"
                 required
                 value={sourceInput}
@@ -252,31 +300,34 @@ export default function UploadPaperModal({
           {/* Manual Paper Bank Folder Picker */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[14px] font-semibold text-[#161B26]">
+              <label
+                htmlFor="upload-folder-select"
+                className="text-[14px] font-semibold text-[#161B26]"
+              >
                 Paper Bank Folder
               </label>
               <span className="text-[13px] font-medium text-[#14667D]">Manual placement</span>
             </div>
-            <select
-              data-testid="upload-folder-select"
+            <PrismSelect
+              id="upload-folder-select"
+              testId="upload-folder-select"
               value={selectedFolderId}
-              onChange={(e) => setSelectedFolderId(e.target.value)}
-              className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26] focus:bg-white focus:outline-none focus:border-[#248FAD]"
-            >
-              <option value="">Unfiled (organize manually later)</option>
-              {yearOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedFolderId}
+              options={[
+                { value: "", label: "Unfiled (organize manually later)" },
+                ...yearOptions.map((opt) => ({ value: opt.id, label: opt.label })),
+              ]}
+              accent="cerulean"
+              size="lg"
+            />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
+              disabled={submitting}
               onClick={onClose}
-              className="btn-prism-ghost min-h-[44px] px-5 py-2 text-[14px] cursor-pointer"
+              className="btn-prism-ghost min-h-[44px] px-5 py-2 text-[14px] cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

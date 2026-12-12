@@ -39,6 +39,7 @@ import {
   NotebookPen,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -53,6 +54,7 @@ import {
 export type PrismIconName =
   | "account_tree"
   | "activity"
+  | "add"
   | "arrow_back"
   | "arrow_forward"
   | "arrow_outward"
@@ -100,6 +102,7 @@ export type PrismIconName =
 const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   account_tree: GitFork,
   activity: Activity,
+  add: Plus,
   arrow_back: ArrowLeft,
   arrow_forward: ArrowRight,
   arrow_outward: ArrowUpRight,

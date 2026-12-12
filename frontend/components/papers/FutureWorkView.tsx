@@ -82,26 +82,19 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <header>
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] font-semibold text-[#931338]">
-            <span className="w-2 h-2 rounded-full bg-[#BF1E4B]" />
-            <span>
-              Ruby Horizon · {paper.venue || "Academic Paper"} · {paper.publication_year || "Paper"}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-2.5">
+          <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
+            Future Work &amp; Research Gaps
+          </h1>
 
           <Link
             href={`/papers/${paper.id}/citations`}
-            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
+            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5 shrink-0"
           >
             <PrismIcon name="account_tree" size={16} />
             <span>View Citation Lineage</span>
           </Link>
         </div>
-
-        <h1 className="font-editorial text-2xl sm:text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
-          Future Work &amp; Research Gaps
-        </h1>
         <p className="text-[15px] text-[#4A5468] max-w-3xl leading-relaxed">
           Limitations, open questions, and follow-up directions extracted from{" "}
           <strong className="text-[#161B26] font-semibold">{paper.title}</strong>.

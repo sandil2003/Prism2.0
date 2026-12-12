@@ -128,7 +128,11 @@ export default function LoginPage() {
             </div>
 
             {errorMessage && (
-              <div data-testid="login-error" className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
+              <div
+                data-testid="login-error"
+                role="alert"
+                className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5"
+              >
                 <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -136,12 +140,17 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+                <label
+                  htmlFor="login-email"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-2"
+                >
                   Email Address
                 </label>
                 <input
+                  id="login-email"
                   data-testid="login-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -151,13 +160,18 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+                <label
+                  htmlFor="login-password"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-2"
+                >
                   Password
                 </label>
                 <div className="relative">
                   <input
+                    id="login-password"
                     data-testid="login-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

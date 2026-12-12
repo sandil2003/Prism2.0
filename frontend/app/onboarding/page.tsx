@@ -60,6 +60,7 @@ export default function OnboardingPage() {
   const { isAuthenticated, isAuthLoading, completeOnboarding } = useAuth();
   const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [form, setForm] = useState({
     academic_level: "Undergraduate",
     domain_familiarity: "Beginner",
@@ -73,14 +74,35 @@ export default function OnboardingPage() {
     }
   }, [isAuthLoading, isAuthenticated, router]);
 
+  if (isAuthLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen prism-caustic-bg flex items-center justify-center px-6">
+        <div className="flex flex-col items-center gap-4 text-[15px] text-[#4A5468]">
+          <div className="flex items-center gap-2.5">
+            <span className="w-3 h-3 rounded-full bg-[#E03B68] animate-pulse" />
+            <span className="w-3 h-3 rounded-full bg-[#F6BE32] animate-pulse [animation-delay:150ms]" />
+            <span className="w-3 h-3 rounded-full bg-[#2CC47D] animate-pulse [animation-delay:300ms]" />
+            <span className="w-3 h-3 rounded-full bg-[#38B6D8] animate-pulse [animation-delay:450ms]" />
+          </div>
+          <span className="font-medium">Preparing calibration...</span>
+        </div>
+      </div>
+    );
+  }
+
   const currentStep = STEPS[stepIndex];
   const activeFacet = prismSpectrum.getFacetByIndex(stepIndex);
 
   const handleFinish = async () => {
+    setErrorMessage(null);
     setSaving(true);
     try {
       await completeOnboarding(form);
       router.push("/dashboard");
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not save onboarding profile. Please try again."
+      );
     } finally {
       setSaving(false);
     }
@@ -135,6 +157,17 @@ export default function OnboardingPage() {
           })}
         </div>
 
+        {errorMessage && (
+          <div
+            data-testid="onboarding-error"
+            role="alert"
+            className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5"
+          >
+            <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
         <h1 className="font-editorial text-3xl md:text-4xl font-semibold text-[#161B26] leading-[1.15] mb-3">
           {currentStep.title}
         </h1>
@@ -172,7 +205,7 @@ export default function OnboardingPage() {
             type="button"
             disabled={stepIndex === 0}
             onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-            className="btn-prism-ghost min-h-[46px] px-6 py-2.5 text-[14px] disabled:opacity-40 cursor-pointer"
+            className="btn-prism-ghost min-h-[46px] px-6 py-2.5 text-[14px] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             Back
           </button>

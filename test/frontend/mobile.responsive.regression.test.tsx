@@ -79,7 +79,7 @@ describe("Mobile Responsive Navigation Regression", () => {
       />
     );
 
-    fireEvent.click(screen.getByTestId("mobile-nav-toggle"));
+    fireEvent.click(screen.getByTestId("navbar-mobile-menu-button"));
     expect(onToggleMobileNav).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByTestId("mobile-search-toggle"));

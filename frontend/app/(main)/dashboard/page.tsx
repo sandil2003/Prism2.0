@@ -13,6 +13,12 @@ const UploadPaperModal = dynamic(() => import("@/components/ui/UploadPaperModal"
   ssr: false,
 });
 
+function formatPaperStatus(status?: string): string {
+  if (!status || status === "READY" || status === "COMPLETED") return "Ready";
+  if (status === "FAILED") return "Failed";
+  return "Analysing...";
+}
+
 export default function DashboardOverview() {
   const { profile, user, isAuthenticated } = useAuth();
   const { papers, isLoading } = usePaperContext();
@@ -68,15 +74,6 @@ export default function DashboardOverview() {
         />
 
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] font-medium text-[#4A5468] mb-4">
-            <span className="w-2 h-2 rounded-full bg-[#1EB36E]" />
-            <span>
-              {profile
-                ? `${profile.academic_level} · ${profile.math_comfort_level} Math`
-                : "Personalized Research Studio"}
-            </span>
-          </div>
-
           <h1 className="font-editorial text-2xl sm:text-3xl md:text-[42px] font-semibold text-[#161B26] leading-[1.12] mb-2.5 sm:mb-3">
             Welcome back, {user?.name || "Researcher"}
           </h1>
@@ -185,7 +182,7 @@ export default function DashboardOverview() {
                         {paper.publication_year || "PDF"} · {paper.page_count}p
                       </span>
                       <span className="text-[13px] font-medium text-[#4A5468]">
-                        {paper.status || "READY"}
+                        {formatPaperStatus(paper.status)}
                       </span>
                     </div>
 
@@ -202,7 +199,7 @@ export default function DashboardOverview() {
                       href={`/papers/${paper.id}/summary`}
                       className="flex-1 min-h-[42px] px-4 py-2 rounded-full bg-[#161B26] hover:bg-[#BF1E4B] text-white text-[13px] font-semibold transition-colors inline-flex items-center justify-center"
                     >
-                      Open Summary
+                      Summary
                     </Link>
                     <Link
                       href={`/papers/${paper.id}/intuition`}

@@ -23,11 +23,24 @@ interface NavItem {
   comingSoon?: boolean;
 }
 
+interface SidebarProps {
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
 const WORKSPACE_LINKS: readonly NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: "grid_view", facet: "obsidian" },
   { label: "Paper Bank", href: "/bank", icon: "folder_open", facet: "ruby" },
   { label: "Research Projects", href: "/projects", icon: "workspaces", facet: "cerulean" },
 ];
+
+function formatJobStep(step?: string | null): string {
+  const cleaned = (step || "")
+    .replace(/\bdocling\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned || "Preparing your paper for analysis...";
+}
 
 /**
  * Isolated subscriber to JobProgressContext so SSE progress ticks only re-render
@@ -38,52 +51,67 @@ function ActiveJobPill() {
   const { clearActiveJob } = useJobProgressActions();
   if (!activeJob || activeJob.status === "COMPLETED") return null;
 
-  if (activeJob.status === "FAILED") {
-    return (
-      <div
-        data-testid="active-job-pill"
-        className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#FDF1F4] border border-[#F5C2CF]"
-      >
-        <div className="flex items-center justify-between text-[13px] font-semibold text-[#9B163B] mb-1.5">
-          <span>FAILED</span>
-          <button
-            type="button"
-            onClick={clearActiveJob}
-            className="text-[12px] font-semibold underline hover:opacity-80 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-        <p className="text-[13px] text-[#7A1330] line-clamp-2">
-          {activeJob.error || activeJob.currentStep || "Analysis failed."}
-        </p>
-      </div>
-    );
-  }
+  const isFailed = activeJob.status === "FAILED";
+  const clampedProgress = Math.max(0, Math.min(100, Math.round(activeJob.progress)));
+  const displayStep = isFailed
+    ? activeJob.error || formatJobStep(activeJob.currentStep) || "Analysis failed."
+    : formatJobStep(activeJob.currentStep);
 
   return (
     <div
       data-testid="active-job-pill"
-      className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]"
+      className={`shrink-0 mt-2 mb-4 p-4 rounded-2xl border ${
+        isFailed
+          ? "bg-[#FDF1F5] border-[#F3C4D3]"
+          : "bg-[#ECF8FC] border-[#B6E2EF]"
+      }`}
     >
-      <div className="flex items-center justify-between text-[13px] font-semibold text-[#14667D] mb-1.5">
-        <span>{activeJob.status}</span>
-        <span className="font-mono">{Math.round(activeJob.progress)}%</span>
-      </div>
-      <p className="text-[13px] text-[#4A5468] truncate mb-2">{activeJob.currentStep}</p>
-      <div className="w-full h-2 bg-white rounded-full overflow-hidden">
+      <div className="flex items-center justify-between gap-2 mb-2">
         <div
-          className="h-full prism-hairline transition-all"
-          style={{ width: `${activeJob.progress}%` }}
+          className={`flex items-center gap-2 min-w-0 text-[13px] font-semibold ${
+            isFailed ? "text-[#931338]" : "text-[#14667D]"
+          }`}
+        >
+          <PrismIcon
+            name={isFailed ? "error" : "auto_awesome"}
+            size={15}
+            className={isFailed ? "text-[#BF1E4B]" : "text-[#248FAD] animate-pulse"}
+          />
+          <span className="truncate">{isFailed ? "Analysis failed" : "Analysing..."}</span>
+        </div>
+        {isFailed ? (
+          <button
+            data-testid="active-job-dismiss-btn"
+            type="button"
+            onClick={clearActiveJob}
+            aria-label="Dismiss failed job"
+            className="p-1 rounded-lg text-[#931338] hover:bg-[#FCE2EB] transition-colors cursor-pointer shrink-0"
+          >
+            <PrismIcon name="close" size={15} />
+          </button>
+        ) : (
+          <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/85 border border-[#B6E2EF] text-[11px] font-mono font-semibold text-[#14667D] tabular-nums">
+            {clampedProgress}%
+          </span>
+        )}
+      </div>
+
+      <div className="w-full h-1.5 bg-white/90 rounded-full overflow-hidden mb-2">
+        <div
+          className={`h-full transition-all duration-300 ${isFailed ? "bg-[#BF1E4B]" : "prism-hairline"}`}
+          style={{ width: `${isFailed ? 100 : clampedProgress}%` }}
         />
       </div>
+
+      <p
+        className={`text-[12px] leading-snug ${
+          isFailed ? "text-[#931338] line-clamp-3" : "text-[#4A5468] line-clamp-2"
+        }`}
+      >
+        {displayStep}
+      </p>
     </div>
   );
-}
-
-interface SidebarProps {
-  isMobileOpen?: boolean;
-  onCloseMobile?: () => void;
 }
 
 export default function Sidebar({ isMobileOpen = false, onCloseMobile }: SidebarProps = {}) {
@@ -92,7 +120,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   useEffect(() => {
-    if (!isMobileOpen || !onCloseMobile) return;
+    if (!isMobileOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         onCloseMobile?.();
@@ -191,19 +219,11 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
           />
           <span>{item.label}</span>
         </span>
-        <span
-          className="w-2 h-2 rounded-full transition-transform"
-          style={{
-            backgroundColor: palette.bright,
-            opacity: isActive ? 1 : 0.35,
-            transform: isActive ? "scale(1.15)" : "scale(1)",
-          }}
-        />
       </Link>
     );
   };
 
-  const renderSidebarBody = (onNavigate?: () => void) => (
+  const renderSidebarContent = (onNavigate?: () => void) => (
     <>
       <div className="shrink-0 mb-6">
         <p className="px-3.5 mb-2.5 text-[12px] font-semibold tracking-wide text-[#596377]">
@@ -245,10 +265,6 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
         <div className="pl-2">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[12px] font-semibold text-[#596377]">Active Paper</span>
-            <span
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: selectedPaper ? "#1EB36E" : "#F6BE32" }}
-            />
           </div>
           {selectedPaper ? (
             <div>
@@ -299,7 +315,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
   return (
     <>
       <nav className="hidden md:flex flex-col h-[calc(100vh-72px)] fixed left-0 top-[72px] py-6 px-5 bg-white/95 backdrop-blur-md border-r border-[#E8E6DF] w-[280px] z-20 font-sans overflow-y-auto">
-        {renderSidebarBody()}
+        {renderSidebarContent()}
       </nav>
 
       {isMobileOpen && (
@@ -310,7 +326,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
             className="fixed inset-0 z-40 bg-[#161B26]/35 backdrop-blur-[2px]"
           />
           <aside
-            id="mobile-sidebar-drawer"
+            id="workspace-mobile-sidebar"
             data-testid="mobile-sidebar-drawer"
             role="dialog"
             aria-modal="true"
@@ -340,7 +356,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
               </button>
             </div>
             <div className="flex-1 flex flex-col py-5 px-4 pb-8">
-              {renderSidebarBody(onCloseMobile)}
+              {renderSidebarContent(onCloseMobile)}
             </div>
           </aside>
         </div>
