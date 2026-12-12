@@ -97,7 +97,7 @@ export default function ResearchProjectsPage() {
   const linkedPaperIds = new Set(projectPapers.map((pp) => pp.paper_id));
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-12 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-3">
@@ -113,11 +113,11 @@ export default function ResearchProjectsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7">
         {/* Left Sidebar: Projects + Collections + Tags */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-5 sm:space-y-6">
           {/* Projects */}
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
             <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">Projects</h2>
             <form
               onSubmit={async (e) => {
@@ -129,7 +129,7 @@ export default function ResearchProjectsPage() {
                 setActiveProjectId(created.id);
                 setSelectedCollectionId("");
               }}
-              className="flex gap-2.5 mb-4"
+              className="flex gap-2 sm:gap-2.5 mb-4"
             >
               <input
                 data-testid="project-title-input"
@@ -138,7 +138,7 @@ export default function ResearchProjectsPage() {
                 value={newProjectTitle}
                 onChange={(e) => setNewProjectTitle(e.target.value)}
                 placeholder="New project name..."
-                className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 sm:px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
               />
               <button
                 data-testid="project-create-btn"
@@ -185,7 +185,7 @@ export default function ResearchProjectsPage() {
 
           {/* Sub-collections */}
           {activeProject && (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
               <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">
                 Sub-Collections
               </h2>
@@ -199,7 +199,7 @@ export default function ResearchProjectsPage() {
                   setNewCollectionName("");
                   await loadProjectDetail();
                 }}
-                className="flex gap-2.5 mb-4"
+                className="flex gap-2 sm:gap-2.5 mb-4"
               >
                 <input
                   type="text"
@@ -207,7 +207,7 @@ export default function ResearchProjectsPage() {
                   value={newCollectionName}
                   onChange={(e) => setNewCollectionName(e.target.value)}
                   placeholder="e.g. Baselines, Datasets"
-                  className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                  className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
                 />
                 <button
                   type="submit"
@@ -263,7 +263,7 @@ export default function ResearchProjectsPage() {
           )}
 
           {/* Custom Tags */}
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
             <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">Tags</h2>
             <form
               onSubmit={async (e) => {
@@ -273,7 +273,7 @@ export default function ResearchProjectsPage() {
                 setNewTagName("");
                 setTags((prev) => [...prev, created]);
               }}
-              className="flex gap-2.5 mb-4"
+              className="flex gap-2 sm:gap-2.5 mb-4"
             >
               <input
                 type="color"
@@ -288,7 +288,7 @@ export default function ResearchProjectsPage() {
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 placeholder="Add tag..."
-                className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26]"
+                className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26]"
               />
               <button
                 type="submit"
@@ -322,7 +322,7 @@ export default function ResearchProjectsPage() {
         {/* Main Workspace: Project Papers & Export */}
         <div className="lg:col-span-8">
           {!activeProject ? (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-14 text-center">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-8 sm:p-14 text-center">
               <p className="font-editorial text-2xl font-semibold text-[#161B26] mb-2">
                 Create your first Research Project
               </p>
@@ -331,7 +331,7 @@ export default function ResearchProjectsPage() {
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-8">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-7 md:p-8">
               <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-5 border-b border-[#E8E6DF]">
                 <div>
                   <h2 className="font-editorial text-2xl md:text-3xl font-semibold text-[#161B26]">

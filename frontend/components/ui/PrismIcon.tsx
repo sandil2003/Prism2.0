@@ -35,6 +35,7 @@ import {
   Link2,
   ListOrdered,
   LogOut,
+  Menu,
   NotebookPen,
   Pause,
   Play,
@@ -79,6 +80,7 @@ export type PrismIconName =
   | "library_books"
   | "link"
   | "logout"
+  | "menu"
   | "open_in_new"
   | "pause"
   | "play_arrow"
@@ -125,6 +127,7 @@ const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   library_books: BookOpen,
   link: Link2,
   logout: LogOut,
+  menu: Menu,
   open_in_new: ExternalLink,
   pause: Pause,
   play_arrow: Play,

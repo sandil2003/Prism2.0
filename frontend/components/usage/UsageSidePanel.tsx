@@ -109,12 +109,12 @@ export default function UsageSidePanel({ isOpen, onClose }: UsageSidePanelProps)
         data-testid="usage-side-panel"
         role="dialog"
         aria-label="Token Usage and RPM"
-        className="fixed right-0 top-[72px] bottom-0 w-full sm:w-[440px] bg-white border-l border-[#E8E6DF] shadow-2xl z-50 flex flex-col font-sans"
+        className="fixed right-0 top-[72px] bottom-0 h-[calc(100dvh-72px)] w-full sm:w-[440px] bg-white border-l border-[#E8E6DF] shadow-2xl z-50 flex flex-col font-sans"
       >
         <div className="h-[3px] w-full prism-hairline shrink-0" />
 
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E8E6DF] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E8E6DF] flex items-center justify-between gap-3 shrink-0">
           <div>
             <div className="flex items-center gap-2.5">
               <h2 className="font-editorial text-lg font-semibold text-[#161B26]">
@@ -157,8 +157,8 @@ export default function UsageSidePanel({ isOpen, onClose }: UsageSidePanelProps)
         </div>
 
         {/* Time Window & Scope Controls */}
-        <div className="px-6 py-3.5 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-2.5 shrink-0">
-          <div className="flex items-center justify-between gap-2">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1 bg-white border border-[#E8E6DF] rounded-full p-1">
               {TIME_WINDOWS.map((w) => {
                 const active = timeWindow === w.value;
@@ -219,7 +219,7 @@ export default function UsageSidePanel({ isOpen, onClose }: UsageSidePanelProps)
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {error && (
             <div
               data-testid="usage-error-state"

@@ -87,8 +87,8 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen prism-caustic-bg flex flex-col items-center justify-center px-6 py-12 font-sans">
-      <div className="w-full max-w-3xl glass-surface rounded-[32px] p-8 sm:p-12">
+    <div className="min-h-screen prism-caustic-bg flex flex-col items-center justify-center px-4 sm:px-6 py-8 sm:py-12 font-sans">
+      <div className="w-full max-w-3xl glass-surface rounded-[24px] sm:rounded-[32px] p-5 sm:p-12">
         {/* Spectral 4-Facet Progress Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div

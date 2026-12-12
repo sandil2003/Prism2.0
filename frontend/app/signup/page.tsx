@@ -105,7 +105,7 @@ export default function SignUpPage() {
       <div className="lg:col-span-7 flex flex-col min-h-screen">
         <div className="h-[3px] w-full prism-hairline lg:hidden" />
 
-        <header className="px-6 sm:px-12 py-6 flex justify-between items-center">
+        <header className="px-4 sm:px-12 py-5 sm:py-6 flex justify-between items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 lg:invisible">
             <Image src="/logo.svg" alt="Prism Logo" width={26} height={26} priority />
             <span className="font-editorial text-xl font-semibold text-[#161B26]">Prism</span>
@@ -122,7 +122,7 @@ export default function SignUpPage() {
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-6 sm:px-12 py-8">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-12 py-6 sm:py-8">
           <div className="w-full max-w-[500px]">
             <div className="mb-8">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9E7] border border-[#F6DF98] text-[13px] font-semibold text-[#925305] mb-4">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import { SWRProvider } from "@/lib/api/swrProvider";
@@ -44,6 +44,13 @@ export const metadata: Metadata = {
   title: "Prism — Personalized Research Paper Analysis",
   description:
     "Refract dense research papers into clear, personalized comprehension guides, mathematical intuition, and connected citation lineage.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FAF9F6",
 };
 
 export default function RootLayout({

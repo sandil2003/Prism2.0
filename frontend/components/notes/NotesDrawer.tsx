@@ -126,11 +126,11 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
   if (!isOpen) return null;
 
   return (
-    <aside data-testid="notes-drawer" className="fixed right-0 top-[72px] bottom-0 w-full sm:w-[460px] bg-white border-l border-[#E8E6DF] shadow-2xl z-40 flex flex-col font-sans">
-      <div className="h-[3px] w-full prism-hairline" />
+    <aside data-testid="notes-drawer" className="fixed right-0 top-[72px] bottom-0 h-[calc(100dvh-72px)] w-full sm:w-[460px] bg-white border-l border-[#E8E6DF] shadow-2xl z-40 flex flex-col font-sans">
+      <div className="h-[3px] w-full prism-hairline shrink-0" />
 
       {/* Header */}
-      <div className="px-6 py-4 border-b border-[#E8E6DF] flex items-center justify-between">
+      <div className="px-4 sm:px-6 py-4 border-b border-[#E8E6DF] flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2.5">
             <h3 className="font-editorial text-lg font-semibold text-[#161B26]">
@@ -165,13 +165,13 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
       </div>
 
       {/* Note Switcher & Template Creator */}
-      <div className="px-6 py-4 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-3">
-        <div className="flex gap-2.5">
+      <div className="px-4 sm:px-6 py-4 bg-[#FAF9F6] border-b border-[#E8E6DF] space-y-3">
+        <div className="flex gap-2 sm:gap-2.5">
           <select
             data-testid="note-template-select"
             value={selectedTemplateId}
             onChange={(e) => setSelectedTemplateId(e.target.value)}
-            className="flex-1 min-h-[42px] px-3 py-1.5 bg-white border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
+            className="flex-1 min-w-0 min-h-[42px] px-3 py-1.5 bg-white border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
           >
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
@@ -217,7 +217,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
         {saveState === "conflict" && (
           <div className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] flex items-center justify-between">
             <span className="text-[#931338]">Newer revision saved elsewhere.</span>
@@ -264,7 +264,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <select
                   value={sectionId}
                   onChange={(e) => {
@@ -356,7 +356,7 @@ export default function NotesDrawer({ paperId, isOpen, onClose }: NotesDrawerPro
 
       {/* Footer Export */}
       {activeNote && (
-        <div className="px-6 py-4 border-t border-[#E8E6DF] bg-[#FAF9F6] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 border-t border-[#E8E6DF] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={async () => {

@@ -11,18 +11,18 @@ export default function ResearchWorkflow() {
   return (
     <section
       id="workflow"
-      className="py-24 md:py-32 px-6 sm:px-10 lg:px-16 bg-[#FAF9F6] border-t border-[#E8E6DF]"
+      className="py-14 md:py-32 px-4 sm:px-10 lg:px-16 bg-[#FAF9F6] border-t border-[#E8E6DF]"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-8 mb-10 sm:mb-16">
           <div className="max-w-2xl">
-            <h2 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-4">
+            <h2 className="font-editorial text-3xl sm:text-5xl font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-3 sm:mb-4">
               One beam of raw PDF,{" "}
               <span className="italic font-normal prism-text-gradient">five clear wavelengths.</span>
             </h2>
           </div>
 
-          <p className="text-lg text-[#4A5468] max-w-md leading-[1.65]">
+          <p className="text-base sm:text-lg text-[#4A5468] max-w-md leading-[1.65]">
             Follow a single paper as it passes through the prism—from initial upload to personal notes and citations.
           </p>
         </div>

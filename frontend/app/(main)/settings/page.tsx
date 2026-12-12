@@ -49,7 +49,7 @@ function ProfileEditorForm({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 space-y-6"
+      className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-9 space-y-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8E6DF]">
         <span className="text-[14px] font-medium text-[#4A5468]">
@@ -207,13 +207,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
+    <div className="max-w-4xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-7">
       <div>
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] mb-3">
           <span className="w-2 h-2 rounded-full prism-hairline" />
           <span>Studio Calibration</span>
         </div>
-        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] mb-2">
+        <h1 className="font-editorial text-2xl sm:text-3xl md:text-[38px] font-semibold text-[#161B26] mb-2">
           Profile, AI Keys &amp; Note Templates
         </h1>
         <p className="text-[15px] text-[#4A5468] leading-relaxed">
@@ -221,11 +221,11 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="inline-flex flex-wrap gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-full">
+      <div className="flex overflow-x-auto no-scrollbar sm:inline-flex gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-2xl sm:rounded-full max-w-full">
         <button
           type="button"
           onClick={() => setTab("profile")}
-          className={`min-h-[40px] px-5 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
+          className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
             tab === "profile" ? "bg-[#161B26] text-white" : "text-[#4A5468] hover:text-[#161B26]"
           }`}
         >
@@ -235,7 +235,7 @@ export default function SettingsPage() {
           type="button"
           data-testid="settings-tab-api-keys"
           onClick={() => setTab("api-keys")}
-          className={`min-h-[40px] px-5 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
+          className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
             tab === "api-keys" ? "bg-[#161B26] text-white" : "text-[#4A5468] hover:text-[#161B26]"
           }`}
         >
@@ -244,7 +244,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={() => setTab("templates")}
-          className={`min-h-[40px] px-5 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
+          className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
             tab === "templates"
               ? "bg-[#161B26] text-white"
               : "text-[#4A5468] hover:text-[#161B26]"
@@ -266,7 +266,7 @@ export default function SettingsPage() {
         <div className="space-y-6">
           <form
             onSubmit={handleCreateTemplate}
-            className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-8 space-y-5"
+            className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-8 space-y-5"
           >
             <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
               Create Custom Note Template
@@ -362,7 +362,7 @@ export default function SettingsPage() {
             </div>
           </form>
 
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-8">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-8">
             <h2 className="font-editorial text-2xl font-semibold text-[#161B26] mb-4">
               Available Templates ({templates.length})
             </h2>

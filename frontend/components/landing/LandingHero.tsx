@@ -36,7 +36,7 @@ export default function LandingHero() {
   };
 
   return (
-    <section className="relative bg-[#FAF9F6] text-[#161B26] pt-16 sm:pt-20 pb-24 md:pb-32 px-6 sm:px-10 lg:px-16 overflow-hidden">
+    <section className="relative bg-[#FAF9F6] text-[#161B26] pt-10 sm:pt-20 pb-14 md:pb-32 px-4 sm:px-10 lg:px-16 overflow-hidden">
       {/* Top-scoped daylight wash fading cleanly before the showcase video */}
       <div
         aria-hidden="true"
@@ -87,14 +87,14 @@ export default function LandingHero() {
             mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
           }`}
         >
-          <div className="w-[132px] sm:w-[152px] mx-auto animate-prism-drift">
+          <div className="w-[104px] sm:w-[152px] mx-auto animate-prism-drift">
             <InteractiveResearchLogo isHeroMode={true} priority={true} activeAccentHex="#BF1E4B" />
           </div>
         </div>
 
         {/* Expressive Editorial Headline */}
         <h1
-          className={`font-editorial text-5xl sm:text-6xl lg:text-[74px] font-semibold text-[#161B26] tracking-[-0.03em] leading-[1.06] mb-6 max-w-4xl transition-all duration-700 delay-100 ${
+          className={`font-editorial text-[36px] sm:text-6xl lg:text-[74px] font-semibold text-[#161B26] tracking-[-0.03em] leading-[1.08] mb-5 sm:mb-6 max-w-4xl transition-all duration-700 delay-100 ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
@@ -105,7 +105,7 @@ export default function LandingHero() {
 
         {/* Warm Supporting Copy */}
         <p
-          className={`text-lg sm:text-xl text-[#4A5468] max-w-2xl mx-auto leading-[1.68] mb-10 transition-all duration-700 delay-200 ${
+          className={`text-base sm:text-xl text-[#4A5468] max-w-2xl mx-auto leading-[1.68] mb-8 sm:mb-10 transition-all duration-700 delay-200 ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
@@ -114,13 +114,13 @@ export default function LandingHero() {
 
         {/* Generous Ergonomic Actions */}
         <div
-          className={`flex flex-wrap items-center justify-center gap-4 mb-16 transition-all duration-700 delay-300 ${
+          className={`flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto mb-12 sm:mb-16 transition-all duration-700 delay-300 ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
           <Link
             href="/signup"
-            className="btn-prism min-h-[52px] text-[15px] px-8 py-3.5 inline-flex items-center gap-2.5"
+            className="btn-prism w-full sm:w-auto justify-center min-h-[50px] sm:min-h-[52px] text-[15px] px-8 py-3.5 inline-flex items-center gap-2.5"
           >
             <span>Start Reading Free</span>
             <PrismIcon name="arrow_outward" size={18} />
@@ -128,7 +128,7 @@ export default function LandingHero() {
 
           <Link
             href="#story"
-            className="btn-prism-ghost min-h-[52px] inline-flex items-center gap-2.5 text-[15px] px-7 py-3.5"
+            className="btn-prism-ghost w-full sm:w-auto justify-center min-h-[50px] sm:min-h-[52px] inline-flex items-center gap-2.5 text-[15px] px-7 py-3.5"
           >
             <span>Experience the Prism</span>
             <PrismIcon name="south" size={18} className="text-[#248FAD]" />
@@ -154,22 +154,22 @@ export default function LandingHero() {
               className="w-full h-full object-cover block"
             />
 
-            <div className="absolute bottom-4 right-4 flex items-center gap-2">
+            <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2">
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? "Pause showcase video" : "Play showcase video"}
-                className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
               >
-                <PrismIcon name={isPlaying ? "pause" : "play_arrow"} size={19} />
+                <PrismIcon name={isPlaying ? "pause" : "play_arrow"} size={18} />
               </button>
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? "Unmute showcase video" : "Mute showcase video"}
-                className="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white border border-[#E8E6DF] text-[#161B26] shadow-md flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
               >
-                <PrismIcon name={isMuted ? "volume_off" : "volume_up"} size={19} />
+                <PrismIcon name={isMuted ? "volume_off" : "volume_up"} size={18} />
               </button>
             </div>
           </div>

@@ -236,3 +236,68 @@ def test_active_job_endpoint_hydrates_and_isolates_tenants_regression(
     after_done = client.get("/api/v1/jobs/active", headers=h1)
     assert after_done.status_code == 200
     assert after_done.json() is None
+
+
+def test_orphaned_jobs_are_failed_and_not_rehydrated_regression(
+    api_ctx, register_user, make_pdf_bytes
+):
+    """Jobs orphaned by a backend restart must not keep the Docling progress pill alive."""
+    from datetime import datetime, timedelta
+    from sqlalchemy.future import select
+    from app.api.dependencies import get_job_dispatcher
+    from app.database.models.models import AnalysisJob
+    from app.repositories.job_repository import SqlAlchemyJobRepository
+    from app.workers.dispatcher import IJobDispatcher
+
+    class _NoopDispatcher(IJobDispatcher):
+        async def dispatch_analysis(self, job_id: str) -> None:
+            return None
+
+        async def dispatch_regeneration(self, *args, **kwargs) -> None:
+            return None
+
+    client, session_maker, _, _ = api_ctx
+    client.app.dependency_overrides[get_job_dispatcher] = lambda: _NoopDispatcher()
+    _, headers = register_user(email="orphan_owner@prism.test")
+
+    def _upload(name: str) -> str:
+        res = client.post(
+            "/api/v1/papers/upload",
+            headers=headers,
+            files={"file": (name, make_pdf_bytes(f"orphan {name}"), "application/pdf")},
+        )
+        assert res.status_code == 201
+        return res.json()["id"]
+
+    stale_id = _upload("stale.pdf")
+
+    async def _make_stale() -> None:
+        async with session_maker() as session:
+            row = (await session.execute(select(AnalysisJob).where(AnalysisJob.id == stale_id))).scalar_one()
+            row.status = "DOCLING_PARSING"
+            row.started_at = datetime.utcnow() - timedelta(hours=6)
+            await session.commit()
+
+    asyncio.run(_make_stale())
+
+    # Stale job past JOB_STALE_AFTER_MINUTES is failed instead of being rehydrated
+    active = client.get("/api/v1/jobs/active", headers=headers)
+    assert active.status_code == 200
+    assert active.json() is None
+    stale = client.get(f"/api/v1/jobs/{stale_id}", headers=headers).json()
+    assert stale["status"] == "FAILED"
+    assert stale["error_message"]
+
+    # Startup sweep (in-process dispatcher) fails every unfinished job, even fresh ones
+    fresh_id = _upload("fresh.pdf")
+    assert client.get("/api/v1/jobs/active", headers=headers).json()["id"] == fresh_id
+
+    async def _startup_sweep() -> int:
+        async with session_maker() as session:
+            count = await SqlAlchemyJobRepository(session).fail_unfinished_jobs("interrupted by restart")
+            await session.commit()
+            return count
+
+    assert asyncio.run(_startup_sweep()) == 1
+    assert client.get("/api/v1/jobs/active", headers=headers).json() is None
+    assert client.get(f"/api/v1/jobs/{fresh_id}", headers=headers).json()["status"] == "FAILED"

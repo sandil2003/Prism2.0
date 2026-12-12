@@ -54,8 +54,8 @@ export default function DashboardOverview() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-10">
-      <div className="relative overflow-hidden rounded-[32px] p-8 md:p-10 bg-white border border-[#E8E6DF] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-12 py-6 md:py-12 font-sans space-y-6 md:space-y-10">
+      <div className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] p-5 sm:p-8 md:p-10 bg-white border border-[#E8E6DF] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-12 w-80 h-80 rounded-full blur-3xl opacity-35"
@@ -77,25 +77,25 @@ export default function DashboardOverview() {
             </span>
           </div>
 
-          <h1 className="font-editorial text-3xl md:text-[42px] font-semibold text-[#161B26] leading-[1.12] mb-3">
+          <h1 className="font-editorial text-2xl sm:text-3xl md:text-[42px] font-semibold text-[#161B26] leading-[1.12] mb-2.5 sm:mb-3">
             Welcome back, {user?.name || "Researcher"}
           </h1>
-          <p className="text-[16px] text-[#4A5468] max-w-2xl leading-[1.65]">
+          <p className="text-[15px] sm:text-[16px] text-[#4A5468] max-w-2xl leading-[1.65]">
             Upload a paper to unfold it into a clear Summary, organize it inside your Paper Bank, and link references across projects.
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3.5 shrink-0">
+        <div className="relative z-10 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5 shrink-0">
           <Link
             href="/bank"
-            className="btn-prism-ghost min-h-[46px] px-6 py-2.5 text-[14px] inline-flex items-center"
+            className="btn-prism-ghost min-h-[46px] px-6 py-2.5 text-[14px] inline-flex items-center justify-center"
           >
             Browse Paper Bank
           </Link>
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] flex items-center gap-2 cursor-pointer"
+            className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>Upload Paper</span>
             <PrismIcon name="arrow_outward" size={18} />
@@ -103,25 +103,25 @@ export default function DashboardOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {kpis.map((item) => (
           <div
             key={item.label}
-            className="relative overflow-hidden bg-white p-6 md:p-7 rounded-3xl border border-[#E8E6DF] flex flex-col justify-between gap-4 transition-transform hover:-translate-y-0.5"
+            className="relative overflow-hidden bg-white p-4 sm:p-6 md:p-7 rounded-2xl sm:rounded-3xl border border-[#E8E6DF] flex flex-col justify-between gap-3 sm:gap-4 transition-transform hover:-translate-y-0.5"
           >
             <div className="absolute top-0 inset-x-0 h-[4px]" style={{ background: item.facet.gradient }} />
-            <p className="text-[13px] font-semibold text-[#4A5468] pt-1">{item.label}</p>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5">
+            <p className="text-[12px] sm:text-[13px] font-semibold text-[#4A5468] pt-1">{item.label}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 sm:gap-x-3 gap-y-1.5">
               <span
                 className={`font-editorial font-semibold text-[#161B26] min-w-0 break-words leading-tight ${
-                  item.isText ? "text-2xl" : "text-4xl"
+                  item.isText ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl"
                 }`}
               >
                 {item.value}
               </span>
               <Link
                 href={item.href}
-                className="text-[13px] font-semibold hover:underline whitespace-nowrap shrink-0"
+                className="text-[12px] sm:text-[13px] font-semibold hover:underline whitespace-nowrap shrink-0"
                 style={{ color: item.facet.base }}
               >
                 {item.action} →
@@ -131,7 +131,7 @@ export default function DashboardOverview() {
         ))}
       </div>
 
-      <div className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-9">
+      <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[30px] p-5 sm:p-7 md:p-9">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
@@ -174,7 +174,7 @@ export default function DashboardOverview() {
               return (
                 <div
                   key={paper.id}
-                  className="p-6 rounded-3xl border border-[#E8E6DF] bg-[#FAF9F6]/65 hover:bg-white transition-all flex flex-col justify-between gap-5"
+                  className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-[#E8E6DF] bg-[#FAF9F6]/65 hover:bg-white transition-all flex flex-col justify-between gap-4 sm:gap-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-3">

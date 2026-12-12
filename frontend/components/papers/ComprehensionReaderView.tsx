@@ -73,7 +73,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
 
   if (paperLoading && !paper) {
     return (
-      <div className="max-w-5xl mx-auto px-6 sm:px-10 py-12 text-[15px] text-[#4A5468]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-10 py-8 sm:py-12 text-[15px] text-[#4A5468]">
         Loading paper...
       </div>
     );
@@ -89,8 +89,8 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
-      <div className="relative overflow-hidden bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-7">
+      <div className="relative overflow-hidden bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[30px] p-5 sm:p-7 md:p-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full blur-3xl opacity-30"
@@ -158,16 +158,16 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
           </div>
         </div>
 
-        <h1 className="relative z-10 font-editorial text-3xl md:text-[40px] font-semibold text-[#161B26] leading-[1.14] mb-3">
+        <h1 className="relative z-10 font-editorial text-2xl sm:text-3xl md:text-[40px] font-semibold text-[#161B26] leading-[1.15] mb-3">
           {paper.title}
         </h1>
-        <p className="relative z-10 text-[15px] text-[#4A5468]">
+        <p className="relative z-10 text-[14px] sm:text-[15px] text-[#4A5468]">
           {paper.authors?.join(", ") || "Unknown Authors"}
           {paper.venue ? ` • ${paper.venue}` : ""}
           {paper.publication_year ? ` (${paper.publication_year})` : ""}
         </p>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-5 mt-6 pt-5 border-t border-[#E8E6DF] text-[14px]">
+        <div className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2.5 sm:gap-5 mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-[#E8E6DF] text-[13px] sm:text-[14px]">
           <span className="text-[#596377] font-medium">Continue exploring:</span>
           <Link href={`/papers/${paper.id}/intuition`} className="font-semibold text-[#0F7E4A] hover:underline">
             Math Intuition →
@@ -252,12 +252,12 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
         </div>
       ) : compDoc ? (
         <>
-          <div className="bg-gradient-to-br from-[#FEF9E7] to-[#FFFFFF] border border-[#F6DF98] rounded-[28px] p-7 md:p-8">
+          <div className="bg-gradient-to-br from-[#FEF9E7] to-[#FFFFFF] border border-[#F6DF98] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-8">
             <p className="text-[13px] font-semibold text-[#925305] mb-2">Executive Takeaway</p>
             <MathMarkdown content={compDoc.executive_takeaway} className="text-[#161B26]" />
           </div>
 
-          <div className="sticky top-[88px] z-20 glass-surface rounded-3xl p-2.5 flex flex-wrap gap-2">
+          <div className="sticky top-[74px] sm:top-[88px] z-20 glass-surface rounded-2xl sm:rounded-3xl p-2 sm:p-2.5 flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2">
             {compDoc.sections.map((sec, idx) => {
               const active = activeOrder === sec.order;
               const facet = prismSpectrum.getFacetByIndex(idx);
@@ -267,7 +267,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
                   data-testid={`comprehension-outline-btn-${sec.order}`}
                   href={`#comp-section-${sec.order}`}
                   onClick={() => setActiveOrder(sec.order)}
-                  className="min-h-[38px] px-4 py-2 rounded-full text-[13px] font-semibold transition-all inline-flex items-center gap-2"
+                  className="min-h-[38px] px-3.5 sm:px-4 py-2 rounded-full text-[13px] font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                   style={
                     active
                       ? { backgroundColor: facet.textOnSoft, color: "#FFFFFF" }
@@ -282,7 +282,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             })}
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-6">
             {compDoc.sections.map((sec, idx) => {
               const facet = prismSpectrum.getFacetByIndex(idx);
               return (
@@ -290,7 +290,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
                   key={sec.order}
                   data-testid="comprehension-section-card"
                   id={`comp-section-${sec.order}`}
-                  className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 scroll-mt-40"
+                  className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-9 scroll-mt-36 sm:scroll-mt-40"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                     <div className="flex items-center gap-3.5">

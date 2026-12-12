@@ -175,9 +175,9 @@ export default function PaperBankPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-12 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       {/* Ruby Facet Header */}
-      <div className="flex flex-wrap items-end justify-between gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-5">
         <div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] font-semibold text-[#931338] mb-3">
             <span className="w-2 h-2 rounded-full bg-[#BF1E4B]" />
@@ -215,21 +215,21 @@ export default function PaperBankPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7">
         {/* Column 1: Topic Folders + Unfiled */}
-        <div className="lg:col-span-4 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col">
+        <div className="lg:col-span-4 bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7 flex flex-col">
           <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">
             Your Topics
           </h2>
 
-          <form onSubmit={handleCreateTopic} className="flex gap-2.5 mb-5">
+          <form onSubmit={handleCreateTopic} className="flex gap-2 sm:gap-2.5 mb-5">
             <input
               data-testid="bank-topic-input"
               type="text"
               value={newTopicName}
               onChange={(e) => setNewTopicName(e.target.value)}
               placeholder="e.g. Computer Vision"
-              className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
+              className="flex-1 min-w-0 min-h-[44px] px-3.5 sm:px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
             />
             <button
               data-testid="bank-topic-submit"
@@ -305,15 +305,15 @@ export default function PaperBankPage() {
         </div>
 
         {/* Column 2: Year Subfolders + Papers List */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-5 sm:space-y-6">
           {!viewingUnfiled && activeTopic && (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-5">
                 <h2 className="font-editorial text-xl font-semibold text-[#161B26]">
                   Years in {activeTopic.name}
                 </h2>
 
-                <form onSubmit={handleCreateYear} className="flex gap-2.5">
+                <form onSubmit={handleCreateYear} className="flex gap-2.5 w-full sm:w-auto">
                   <input
                     data-testid="bank-year-input"
                     type="text"
@@ -321,7 +321,7 @@ export default function PaperBankPage() {
                     onChange={(e) => setNewYearName(e.target.value)}
                     placeholder="2026"
                     maxLength={4}
-                    className="w-28 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] font-mono focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
+                    className="flex-1 sm:flex-none sm:w-28 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] font-mono focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
                   />
                   <button
                     data-testid="bank-year-submit"
@@ -386,8 +386,8 @@ export default function PaperBankPage() {
           )}
 
           {/* Papers List */}
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-5">
               <h2 className="font-editorial text-xl font-semibold text-[#161B26]">
                 {viewingUnfiled
                   ? "Unfiled Papers"
@@ -401,7 +401,7 @@ export default function PaperBankPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter papers..."
-                className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
+                className="w-full sm:w-auto min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#BF1E4B]"
               />
             </div>
 
@@ -454,7 +454,7 @@ export default function PaperBankPage() {
                           await loadTree();
                           await loadPapers();
                         }}
-                        className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
+                        className="w-full sm:w-auto max-w-full min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
                       >
                         <option value="">Unfiled</option>
                         {allYearOptions.map((opt) => (

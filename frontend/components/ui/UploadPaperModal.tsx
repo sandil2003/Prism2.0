@@ -104,8 +104,8 @@ export default function UploadPaperModal({
   };
 
   return (
-    <div data-testid="upload-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
-      <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full p-7 md:p-8 overflow-hidden relative">
+    <div data-testid="upload-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-3 sm:p-4 font-sans">
+      <div className="bg-white rounded-[24px] sm:rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 md:p-8 relative">
         <div className="absolute top-0 inset-x-0 h-[3px] prism-hairline" />
 
         <div className="flex justify-between items-start mb-6 pt-1">

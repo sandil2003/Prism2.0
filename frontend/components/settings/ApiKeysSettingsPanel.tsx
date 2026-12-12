@@ -246,7 +246,7 @@ export default function ApiKeysSettingsPanel() {
   return (
     <div className="space-y-6" data-testid="api-keys-settings-panel">
       {/* Active Inference Mode Banner */}
-      <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 md:p-7 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#4A5468]">
@@ -376,7 +376,7 @@ export default function ApiKeysSettingsPanel() {
       {/* Configuration Form */}
       <form
         onSubmit={handleSave}
-        className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 space-y-5"
+        className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-9 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8E6DF]">
           <div className="flex items-center gap-2.5">

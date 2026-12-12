@@ -95,7 +95,7 @@ export default function LoginPage() {
       <div className="lg:col-span-7 flex flex-col min-h-screen">
         <div className="h-[3px] w-full prism-hairline lg:hidden" />
 
-        <header className="px-6 sm:px-12 py-6 flex justify-between items-center">
+        <header className="px-4 sm:px-12 py-5 sm:py-6 flex justify-between items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 lg:invisible">
             <Image src="/logo.svg" alt="Prism Logo" width={26} height={26} priority />
             <span className="font-editorial text-xl font-semibold text-[#161B26]">Prism</span>
@@ -112,7 +112,7 @@ export default function LoginPage() {
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-6 sm:px-12 py-10">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-12 py-8 sm:py-10">
           <div className="w-full max-w-[460px]">
             <div className="mb-9">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-4">

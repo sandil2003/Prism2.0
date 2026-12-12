@@ -54,6 +54,11 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-alabaster);
     color: var(--color-ink);
@@ -67,6 +72,22 @@
     color: var(--color-ink);
     letter-spacing: -0.025em;
   }
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Signature 4-Facet Spectrum Hairline */

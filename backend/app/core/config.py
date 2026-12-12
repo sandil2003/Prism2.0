@@ -55,6 +55,8 @@ class Settings(BaseSettings):
 
     # Durable Split-Plane Job Dispatch (inprocess | qstash)
     JOB_DISPATCHER: str = "inprocess"
+    # Non-terminal jobs older than this are treated as orphaned and marked FAILED
+    JOB_STALE_AFTER_MINUTES: int = 60
     QSTASH_URL: str = "https://qstash.upstash.io"
     QSTASH_TOKEN: Optional[str] = None
     PUBLIC_BACKEND_URL: Optional[str] = None

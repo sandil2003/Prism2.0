@@ -31,7 +31,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
 
   if (paperLoading && !paper) {
     return (
-      <div className="max-w-6xl mx-auto px-6 sm:px-10 py-12 text-[15px] text-[#4A5468]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-10 py-8 sm:py-12 text-[15px] text-[#4A5468]">
         Loading mathematical intuition...
       </div>
     );
@@ -52,7 +52,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
   const isParseFailed = paper.status === "FAILED";
 
   return (
-    <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EDFBF3] border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
@@ -71,7 +71,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
           </Link>
         </div>
 
-        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
+        <h1 className="font-editorial text-2xl sm:text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
           Mathematical Intuition
         </h1>
         <p className="text-[15px] text-[#4A5468] max-w-3xl leading-relaxed">
@@ -178,7 +178,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                     key={eq.equation_id || eqIdx}
                     id={`equation-${eqIdx + 1}`}
                     data-testid="equation-analysis-card"
-                    className="bg-white border border-[#E8E6DF] rounded-[30px] p-7 md:p-9 scroll-mt-28 space-y-6"
+                    className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[30px] p-5 sm:p-7 md:p-9 scroll-mt-24 sm:scroll-mt-28 space-y-5 sm:space-y-6"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8E6DF]">
                       <div className="flex items-center gap-3">
@@ -198,8 +198,8 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                       </div>
                     </div>
 
-                    <div className="bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl p-6 text-center overflow-x-auto">
-                      <div className="text-xl md:text-2xl text-[#161B26] inline-block py-1 px-3">
+                    <div className="bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl p-4 sm:p-6 text-center overflow-x-auto">
+                      <div className="text-lg sm:text-xl md:text-2xl text-[#161B26] inline-block max-w-full py-1 px-2 sm:px-3">
                         <MathFormula math={eq.latex} block={true} />
                       </div>
                     </div>
