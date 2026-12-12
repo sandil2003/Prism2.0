@@ -314,10 +314,12 @@ class BibliographicMetadataParser:
     _YEAR_PAREN_RE = re.compile(r"\(((?:19|20)\d{2})[a-z]?\)")
     _YEAR_PLAIN_RE = re.compile(r"(?:^|[,;\s(])((?:19|20)\d{2})(?:[a-z])?(?=[.,;\s)]|$)")
     _QUOTED_TITLE_RE = re.compile(r'["“]([^"”]{6,300})["”]')
-    _AUTHOR_YEAR_SPLIT_RE = re.compile(r"^(?P<authors>.+?)\s*\(((?:19|20)\d{2})[a-z]?\)\s*[.:]?\s*(?P<rest>.+)$")
+    _AUTHOR_YEAR_SPLIT_RE = re.compile(r"^(?P<authors>.+?)\s*\((?P<year>(?:19|20)\d{2})[a-z]?\)\s*[.:]?\s*(?P<rest>.+)$")
+    _BARE_AUTHOR_YEAR_SPLIT_RE = re.compile(r"^(?P<authors>.+?)\.\s+(?P<year>(?:19|20)\d{2})[a-z]?\.\s+(?P<rest>.+)$")
+    _BARE_YEAR_RE = re.compile(r"^(?:19|20)\d{2}[a-z]?$")
     _SENTENCE_SPLIT_RE = re.compile(
         r"(?<!\b[A-Z])(?<!\b[A-Z][a-z])(?<!\bet\sal)(?<!\bpp)(?<!\bvol)(?<!\bno)(?<!\bed)(?<!\beds)"
-        r"(?<!\bJr)(?<!\bSr)(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bFig)(?<!\bEq)\.\s+(?=[A-Z0-9“\"(])"
+        r"(?<!\bJr)(?<!\bSr)(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bFig)(?<!\bEq)\.\s+(?=[A-Z0-9“\"(]|arXiv|bioRxiv|medRxiv)"
     )
 
     @staticmethod
@@ -419,8 +421,10 @@ class BibliographicMetadataParser:
             authors = self._parse_authors(body[: quoted.start()])
             venue = self._clean_venue(body[quoted.end() :])
         else:
-            ay_match = self._AUTHOR_YEAR_SPLIT_RE.match(body)
+            ay_match = self._AUTHOR_YEAR_SPLIT_RE.match(body) or self._BARE_AUTHOR_YEAR_SPLIT_RE.match(body)
             if ay_match:
+                if year is None:
+                    year = int(ay_match.group("year"))
                 authors = self._parse_authors(ay_match.group("authors"))
                 rest_parts = self._SENTENCE_SPLIT_RE.split(ay_match.group("rest").strip(), maxsplit=1)
                 title = rest_parts[0].strip(" .,\"“”")
@@ -428,6 +432,8 @@ class BibliographicMetadataParser:
                     venue = self._clean_venue(rest_parts[1])
             else:
                 segments = [s.strip() for s in self._SENTENCE_SPLIT_RE.split(body) if s.strip()]
+                if len(segments) > 1:
+                    segments = [segments[0]] + [s for s in segments[1:] if not self._BARE_YEAR_RE.match(s.strip(" ."))]
                 if len(segments) >= 3:
                     authors = self._parse_authors(segments[0])
                     title = segments[1].strip(" .,\"“”")

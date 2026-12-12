@@ -158,6 +158,30 @@ def test_academic_citation_extractor_author_year_and_page_noise_regression():
     assert results[2]["year"] == 2017
 
 
+def test_academic_citation_extractor_acl_bare_year_title_regression():
+    markdown = (
+        "# RoBERTa\n\n"
+        "## 1. Introduction\n"
+        "Evaluated on STS (Agirre et al., 2007) and compared with Liu et al. (2019).\n\n"
+        "## References\n\n"
+        "Eneko Agirre, Llu'is M'arquez, and Richard Wicentowski, editors. 2007. "
+        "Proceedings of the Fourth International Workshop on Semantic Evaluations (SemEval-2007).\n\n"
+        "Yinhan Liu, Myle Ott, and Naman Goyal. 2019a. "
+        "RoBERTa: A Robustly Optimized BERT Pretraining Approach. arXiv preprint arXiv:1907.11692.\n"
+    )
+    results = AcademicCitationExtractor().extract(markdown)
+    assert len(results) == 2
+
+    assert results[0]["year"] == 2007
+    assert results[0]["title"] == "Proceedings of the Fourth International Workshop on Semantic Evaluations (SemEval-2007)"
+    assert "Eneko Agirre" in results[0]["authors"]
+
+    assert results[1]["year"] == 2019
+    assert results[1]["title"] == "RoBERTa: A Robustly Optimized BERT Pretraining Approach"
+    assert "arXiv" in (results[1]["venue"] or "")
+    assert results[1]["url"] == "https://arxiv.org/abs/1907.11692"
+
+
 def test_docling_parser_formula_enrichment_status_limits_locking_and_ephemeral_ocr_regression(
     tmp_path, monkeypatch, caplog
 ):
