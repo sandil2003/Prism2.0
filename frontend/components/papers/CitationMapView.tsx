@@ -11,8 +11,11 @@ import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 import EmptyPaperState from "@/components/ui/EmptyPaperState";
 import PrismIcon from "@/components/ui/PrismIcon";
 
+export const CITATION_MAP_COMING_SOON = true;
+
 interface CitationMapViewProps {
   paperId: string;
+  forceEnabled?: boolean;
 }
 
 interface ConstellationNode {
@@ -68,7 +71,7 @@ function computeConstellationLayout(items: CitationItem[]): ConstellationLayout 
   return { nodes, rings, ringRadii, halfSpan };
 }
 
-export default function CitationMapView({ paperId }: CitationMapViewProps) {
+export default function CitationMapView({ paperId, forceEnabled = false }: CitationMapViewProps) {
   const { mutate } = useSWRConfig();
   const { papers, selectedPaperId, selectPaper } = usePaperContext();
   const cachedPaper = useMemo(() => papers.find((p) => p.id === paperId) ?? null, [papers, paperId]);
@@ -142,6 +145,87 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
       setReextracting(false);
     }
   };
+
+  if (CITATION_MAP_COMING_SOON && !forceEnabled) {
+    const summaryHref = paperId ? `/papers/${paperId}/summary` : "/summary";
+    const futureHref = paperId ? `/papers/${paperId}/future` : "/future-work";
+
+    return (
+      <div
+        data-testid="citation-map-coming-soon"
+        className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7"
+      >
+        <header>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D]">
+                <span className="w-2 h-2 rounded-full bg-[#248FAD]" />
+                <span>Cerulean Facet · Citation Lineage</span>
+              </div>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[#14667D] text-[11px] font-semibold uppercase tracking-wide">
+                Coming Soon
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href={summaryHref}
+                className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
+              >
+                <PrismIcon name="arrow_back" size={16} />
+                <span>Back to Summary</span>
+              </Link>
+              <Link
+                href={futureHref}
+                className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
+              >
+                <span>Explore Future Work</span>
+                <PrismIcon name="arrow_forward" size={16} />
+              </Link>
+            </div>
+          </div>
+
+          <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
+            Citation Lineage &amp; References
+          </h1>
+          <p className="text-[15px] text-[#4A5468] max-w-2xl leading-relaxed">
+            This feature is currently frozen while we upgrade bibliography parsing and reference enrichment for full accuracy across all academic citation styles.
+          </p>
+        </header>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none opacity-45 space-y-4"
+        >
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] p-5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="px-4 py-2 rounded-full bg-[#248FAD] text-white text-[13px] font-semibold">
+                References List
+              </span>
+              <span className="px-4 py-2 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[#4A5468] text-[13px] font-semibold">
+                Lineage Constellation
+              </span>
+            </div>
+            <span className="px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] text-[#6E788C]">
+              Search citations...
+            </span>
+          </div>
+
+          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-10 text-center space-y-3">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF] flex items-center justify-center text-[#248FAD]">
+              <PrismIcon name="account_tree" size={22} />
+            </div>
+            <p className="font-editorial text-xl font-semibold text-[#161B26]">
+              Citation Map — Coming Soon
+            </p>
+            <p className="text-[14px] text-[#4A5468] max-w-md mx-auto">
+              Full reference extraction, interactive lineage constellations, and in-paper citation context will return shortly.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (paperLoading && !paper) {
     return (

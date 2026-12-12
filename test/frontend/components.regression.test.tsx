@@ -5,6 +5,7 @@ import SafeDeleteFolderModal from "@/components/bank/SafeDeleteFolderModal";
 import UploadPaperModal from "@/components/ui/UploadPaperModal";
 import NotesDrawer from "@/components/notes/NotesDrawer";
 import CitationMapView from "@/components/papers/CitationMapView";
+import Sidebar from "@/components/layout/Sidebar";
 import { JobProgressProvider, useJobProgress } from "@/lib/context/JobProgressContext";
 
 const mockPush = vi.fn();
@@ -26,6 +27,7 @@ const mockStreamJobEvents = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
+  usePathname: () => "/dashboard",
 }));
 
 vi.mock("@/lib/context/AuthContext", () => ({
@@ -318,10 +320,30 @@ describe("CitationMapView Regression", () => {
       isLoading: false,
     });
     mockReextractCitations.mockResolvedValue(sampleCitations);
+    mockGetActiveJob.mockResolvedValue(null);
+  });
+
+  it("freezes Citation Map with a Coming Soon badge in both CitationMapView and Sidebar by default", () => {
+    render(
+      <JobProgressProvider>
+        <Sidebar />
+        <CitationMapView paperId="p1" />
+      </JobProgressProvider>
+    );
+
+    const sidebarItem = screen.getByTestId("sidebar-citation-map-coming-soon");
+    expect(sidebarItem).toHaveAttribute("aria-disabled", "true");
+    expect(sidebarItem).toHaveTextContent("Citation Map");
+    expect(sidebarItem).toHaveTextContent("Coming Soon");
+    expect(sidebarItem.closest("a")).toBeNull();
+
+    const frozenPage = screen.getByTestId("citation-map-coming-soon");
+    expect(frozenPage).toBeInTheDocument();
+    expect(frozenPage).toHaveTextContent("Coming Soon");
   });
 
   it("renders all 24 citations in both list and multi-ring constellation without an 8-node cap", () => {
-    render(<CitationMapView paperId="p1" />);
+    render(<CitationMapView paperId="p1" forceEnabled />);
     expect(screen.getByTestId("citations-count")).toHaveTextContent("24 references");
     expect(screen.getByText("Referenced Paper Number 24")).toBeInTheDocument();
 
@@ -334,7 +356,7 @@ describe("CitationMapView Regression", () => {
   });
 
   it("filters constellation and list via search and invokes re-extract endpoint", async () => {
-    render(<CitationMapView paperId="p1" />);
+    render(<CitationMapView paperId="p1" forceEnabled />);
     const searchInput = screen.getByPlaceholderText("Search citations...");
     fireEvent.change(searchInput, { target: { value: "Number 22" } });
 

@@ -19,6 +19,7 @@ interface NavItem {
   matchSuffix?: string;
   icon: PrismIconName;
   facet: PrismFacetId;
+  comingSoon?: boolean;
 }
 
 const WORKSPACE_LINKS: readonly NavItem[] = [
@@ -106,6 +107,7 @@ export default function Sidebar() {
       matchSuffix: "/citations",
       icon: "account_tree",
       facet: "cerulean",
+      comingSoon: true,
     },
     {
       label: "Future Work",
@@ -118,10 +120,30 @@ export default function Sidebar() {
 
   const renderNavLink = (item: NavItem) => {
     const isActive =
-      pathname === item.href ||
-      pathname.startsWith(`${item.href}/`) ||
-      Boolean(item.matchSuffix && pathname.startsWith("/papers/") && pathname.endsWith(item.matchSuffix));
+      !item.comingSoon &&
+      (pathname === item.href ||
+        pathname.startsWith(`${item.href}/`) ||
+        Boolean(item.matchSuffix && pathname.startsWith("/papers/") && pathname.endsWith(item.matchSuffix)));
     const palette = prismSpectrum.getFacet(item.facet);
+
+    if (item.comingSoon) {
+      return (
+        <div
+          key={item.label}
+          aria-disabled="true"
+          data-testid="sidebar-citation-map-coming-soon"
+          className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-[14px] font-medium text-[#6E788C] border border-transparent cursor-not-allowed opacity-75 select-none"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <PrismIcon name={item.icon} size={20} style={{ color: "#8B95A7" }} />
+            <span className="truncate">{item.label}</span>
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[#14667D] text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap shrink-0">
+            Coming Soon
+          </span>
+        </div>
+      );
+    }
 
     return (
       <Link
