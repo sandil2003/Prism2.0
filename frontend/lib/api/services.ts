@@ -9,6 +9,7 @@ import type {
   FolderResponse,
   FolderTreeResponse,
   FullAnalysisResult,
+  LLMProviderType,
   NoteTemplate,
   OnboardingPayload,
   Paper,
@@ -24,6 +25,11 @@ import type {
   TemplateField,
   UsageSummary,
   UsageWindow,
+  UserApiKeyItem,
+  UserApiKeysSummary,
+  UserApiKeyTestPayload,
+  UserApiKeyTestResponse,
+  UserApiKeyUpsertPayload,
   UserLoginData,
   UserRegistrationData,
 } from "./types";
@@ -517,6 +523,44 @@ export const usageApi = {
     const params = new URLSearchParams({ window });
     if (paperId) params.set("paper_id", paperId);
     return apiClient.request<UsageSummary>(`/usage/summary?${params.toString()}`);
+  },
+};
+
+export const apiKeyApi = {
+  getSettings(): Promise<UserApiKeysSummary> {
+    return apiClient.request<UserApiKeysSummary>("/settings/api-keys/");
+  },
+
+  saveKey(payload: UserApiKeyUpsertPayload): Promise<UserApiKeyItem> {
+    return apiClient.request<UserApiKeyItem>("/settings/api-keys/", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  activateProvider(provider: LLMProviderType): Promise<UserApiKeyItem> {
+    return apiClient.request<UserApiKeyItem>(`/settings/api-keys/${provider}/activate`, {
+      method: "POST",
+    });
+  },
+
+  useSystemDefault(): Promise<UserApiKeysSummary> {
+    return apiClient.request<UserApiKeysSummary>("/settings/api-keys/use-system", {
+      method: "POST",
+    });
+  },
+
+  deleteKey(provider: LLMProviderType): Promise<void> {
+    return apiClient.request<void>(`/settings/api-keys/${provider}`, {
+      method: "DELETE",
+    });
+  },
+
+  testKey(payload: UserApiKeyTestPayload): Promise<UserApiKeyTestResponse> {
+    return apiClient.request<UserApiKeyTestResponse>("/settings/api-keys/test", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 };
 

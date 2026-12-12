@@ -442,3 +442,58 @@ export interface UsageSummary {
   recent_runs: RecentAgentRun[];
   generated_at: string;
 }
+
+export type LLMProviderType = "gemini" | "openai" | "anthropic";
+
+export interface ProviderOption {
+  provider: LLMProviderType;
+  display_name: string;
+  default_model: string;
+  default_fast_model: string;
+  recommended_models: string[];
+}
+
+export interface UserApiKeyItem {
+  id: string;
+  provider: LLMProviderType;
+  key_hint: string;
+  model_name?: string | null;
+  fast_model_name?: string | null;
+  is_active: boolean;
+  validation_status: "unverified" | "valid" | "invalid";
+  last_validated_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserApiKeysSummary {
+  active_mode: "byok" | "system";
+  active_provider?: LLMProviderType | null;
+  active_model?: string | null;
+  system_default_provider: string;
+  system_default_model: string;
+  keys: UserApiKeyItem[];
+  supported_providers: ProviderOption[];
+}
+
+export interface UserApiKeyUpsertPayload {
+  provider: LLMProviderType;
+  api_key?: string | null;
+  model_name?: string | null;
+  fast_model_name?: string | null;
+  set_active?: boolean;
+}
+
+export interface UserApiKeyTestPayload {
+  provider: LLMProviderType;
+  api_key?: string | null;
+  model_name?: string | null;
+}
+
+export interface UserApiKeyTestResponse {
+  provider: LLMProviderType;
+  model: string;
+  valid: boolean;
+  message: string;
+  latency_ms: number;
+}

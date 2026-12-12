@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import {
+  apiKeyApi,
   bankApi,
   paperApi,
   projectApi,
@@ -18,6 +19,7 @@ import type {
   Tag,
   UsageSummary,
   UsageWindow,
+  UserApiKeysSummary,
 } from "./types";
 
 export const SWR_KEYS = {
@@ -30,6 +32,7 @@ export const SWR_KEYS = {
   tags: "/tags",
   usageSummary: (window: UsageWindow, paperId?: string | null) =>
     paperId ? `/usage/summary?window=${window}&paper_id=${paperId}` : `/usage/summary?window=${window}`,
+  apiKeys: "/settings/api-keys",
 } as const;
 
 export function usePapers(enabled = true) {
@@ -85,5 +88,12 @@ export function useUsageSummary(
     enabled ? SWR_KEYS.usageSummary(window, paperId) : null,
     () => usageApi.getSummary(window, paperId),
     { refreshInterval: enabled ? 10_000 : 0 }
+  );
+}
+
+export function useApiKeySettings(enabled = true) {
+  return useSWR<UserApiKeysSummary>(
+    enabled ? SWR_KEYS.apiKeys : null,
+    () => apiKeyApi.getSettings()
   );
 }
