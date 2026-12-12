@@ -30,6 +30,7 @@ export default function PaperBankPage() {
   const [viewingUnfiled, setViewingUnfiled] = useState(false);
 
   const [papers, setPapers] = useState<Paper[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [newTopicName, setNewTopicName] = useState("");
   const [newYearName, setNewYearName] = useState("");
@@ -42,6 +43,8 @@ export default function PaperBankPage() {
     impact: FolderDeleteImpact;
   } | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [confirmDeletePaperId, setConfirmDeletePaperId] = useState<string | null>(null);
+  const [deletingPaperId, setDeletingPaperId] = useState<string | null>(null);
 
   const loadTree = useCallback(async () => {
     try {
@@ -54,20 +57,29 @@ export default function PaperBankPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const timer = setTimeout(() => {
-      void loadTree().then((data) => {
-        if (data && data.topics.length > 0) {
-          const firstTopic = data.topics[0];
-          setSelectedTopicId(firstTopic.id);
-          if (firstTopic.years.length > 0) {
-            setSelectedYearId(firstTopic.years[0].id);
+      void loadTree()
+        .then((data) => {
+          if (!active) return;
+          if (data && data.topics.length > 0) {
+            const firstTopic = data.topics[0];
+            setSelectedTopicId(firstTopic.id);
+            if (firstTopic.years.length > 0) {
+              setSelectedYearId(firstTopic.years[0].id);
+            }
+          } else {
+            setViewingUnfiled(true);
           }
-        } else {
-          setViewingUnfiled(true);
-        }
-      });
+        })
+        .finally(() => {
+          if (active) setInitialLoading(false);
+        });
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [loadTree]);
 
   const loadPapers = useCallback(async () => {
@@ -142,23 +154,28 @@ export default function PaperBankPage() {
 
   const handleRequestDeleteFolder = async (folderId: string, name: string) => {
     setErrorMsg(null);
-    const impact = await bankApi.deleteFolder(folderId, "check");
-    if (impact.deleted) {
-      if (selectedYearId === folderId) setSelectedYearId(null);
-      if (selectedTopicId === folderId) {
-        setSelectedTopicId(null);
-        setSelectedYearId(null);
+    try {
+      const impact = await bankApi.deleteFolder(folderId, "check");
+      if (impact.deleted) {
+        if (selectedYearId === folderId) setSelectedYearId(null);
+        if (selectedTopicId === folderId) {
+          setSelectedTopicId(null);
+          setSelectedYearId(null);
+        }
+        await loadTree();
+        await loadPapers();
+      } else {
+        setDeleteTarget({ id: folderId, name, impact });
       }
-      await loadTree();
-      await loadPapers();
-    } else {
-      setDeleteTarget({ id: folderId, name, impact });
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not check folder deletion impact.");
     }
   };
 
   const handleConfirmDelete = async (mode: "move_to_unfiled" | "delete_papers") => {
     if (!deleteTarget) return;
     setDeleteBusy(true);
+    setErrorMsg(null);
     try {
       await bankApi.deleteFolder(deleteTarget.id, mode);
       if (selectedYearId === deleteTarget.id) setSelectedYearId(null);
@@ -169,6 +186,8 @@ export default function PaperBankPage() {
       setDeleteTarget(null);
       await loadTree();
       await loadPapers();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not delete folder.");
     } finally {
       setDeleteBusy(false);
     }
@@ -203,10 +222,15 @@ export default function PaperBankPage() {
       </div>
 
       {errorMsg && (
-        <div data-testid="bank-error" className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between">
+        <div
+          data-testid="bank-error"
+          role="alert"
+          className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between"
+        >
           <span>{errorMsg}</span>
           <button
             type="button"
+            aria-label="Dismiss error"
             onClick={() => setErrorMsg(null)}
             className="text-[#BF1E4B] font-bold px-2 py-1 cursor-pointer"
           >
@@ -225,6 +249,7 @@ export default function PaperBankPage() {
           <form onSubmit={handleCreateTopic} className="flex gap-2.5 mb-5">
             <input
               data-testid="bank-topic-input"
+              aria-label="New topic folder name"
               type="text"
               value={newTopicName}
               onChange={(e) => setNewTopicName(e.target.value)}
@@ -273,6 +298,7 @@ export default function PaperBankPage() {
                     <button
                       type="button"
                       title="Delete Topic"
+                      aria-label={`Delete topic ${topic.name}`}
                       onClick={() => handleRequestDeleteFolder(topic.id, topic.name)}
                       className="text-[#596377] hover:text-[#BF1E4B] p-1 cursor-pointer"
                     >
@@ -316,6 +342,7 @@ export default function PaperBankPage() {
                 <form onSubmit={handleCreateYear} className="flex gap-2.5">
                   <input
                     data-testid="bank-year-input"
+                    aria-label="New year subfolder"
                     type="text"
                     value={newYearName}
                     onChange={(e) => setNewYearName(e.target.value)}
@@ -362,6 +389,7 @@ export default function PaperBankPage() {
                         </button>
                         <button
                           type="button"
+                          aria-label={`Delete year ${yr.name}`}
                           onClick={() =>
                             handleRequestDeleteFolder(yr.id, `${activeTopic.name} / ${yr.name}`)
                           }
@@ -397,6 +425,7 @@ export default function PaperBankPage() {
               </h2>
               <input
                 data-testid="bank-search-input"
+                aria-label="Filter papers"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -405,7 +434,13 @@ export default function PaperBankPage() {
               />
             </div>
 
-            {papers.length === 0 ? (
+            {initialLoading ? (
+              <div data-testid="bank-loading-state" className="space-y-3 animate-pulse">
+                {[1, 2, 3].map((idx) => (
+                  <div key={idx} className="h-20 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF]" />
+                ))}
+              </div>
+            ) : papers.length === 0 ? (
               <div className="py-14 px-6 text-center border border-dashed border-[#E8E6DF] rounded-3xl bg-[#FAF9F6]/70">
                 <p className="font-editorial text-xl font-semibold text-[#161B26] mb-1.5">
                   No papers in this folder yet
@@ -436,7 +471,7 @@ export default function PaperBankPage() {
                           selectPaper(paper.id);
                           router.push(`/papers/${paper.id}/summary`);
                         }}
-                        className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left truncate block cursor-pointer transition-colors"
+                        className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#BF1E4B] text-left truncate block max-w-full cursor-pointer transition-colors"
                       >
                         {paper.title}
                       </button>
@@ -450,9 +485,14 @@ export default function PaperBankPage() {
                         aria-label="Move to folder"
                         value={paper.folder_id || ""}
                         onChange={async (e) => {
-                          await movePaper(paper.id, e.target.value || null);
-                          await loadTree();
-                          await loadPapers();
+                          setErrorMsg(null);
+                          try {
+                            await movePaper(paper.id, e.target.value || null);
+                            await loadTree();
+                            await loadPapers();
+                          } catch (err: unknown) {
+                            setErrorMsg(err instanceof Error ? err.message : "Could not move paper.");
+                          }
                         }}
                         className="min-h-[40px] px-3 py-1.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-xl text-[13px] text-[#161B26]"
                       >
@@ -475,18 +515,53 @@ export default function PaperBankPage() {
                         Read 4–5 Doc
                       </button>
 
-                      <button
-                        type="button"
-                        title="Delete Paper"
-                        onClick={async () => {
-                          await deletePaper(paper.id);
-                          await loadTree();
-                          await loadPapers();
-                        }}
-                        className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
-                      >
-                        <PrismIcon name="delete" size={20} />
-                      </button>
+                      {confirmDeletePaperId === paper.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            data-testid="confirm-delete-paper-btn"
+                            type="button"
+                            disabled={deletingPaperId === paper.id}
+                            onClick={async () => {
+                              setDeletingPaperId(paper.id);
+                              setErrorMsg(null);
+                              try {
+                                await deletePaper(paper.id);
+                                setConfirmDeletePaperId(null);
+                                await loadTree();
+                                await loadPapers();
+                              } catch (err: unknown) {
+                                setErrorMsg(
+                                  err instanceof Error ? err.message : "Could not delete paper."
+                                );
+                              } finally {
+                                setDeletingPaperId(null);
+                              }
+                            }}
+                            className="min-h-[36px] px-3 py-1 rounded-full bg-[#BF1E4B] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-60"
+                          >
+                            {deletingPaperId === paper.id ? "Deleting..." : "Confirm"}
+                          </button>
+                          <button
+                            data-testid="cancel-delete-paper-btn"
+                            type="button"
+                            disabled={deletingPaperId === paper.id}
+                            onClick={() => setConfirmDeletePaperId(null)}
+                            className="min-h-[36px] px-2.5 py-1 text-[12px] font-semibold text-[#4A5468] hover:text-[#161B26] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          title="Delete Paper"
+                          aria-label={`Delete ${paper.title}`}
+                          onClick={() => setConfirmDeletePaperId(paper.id)}
+                          className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
+                        >
+                          <PrismIcon name="delete" size={20} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

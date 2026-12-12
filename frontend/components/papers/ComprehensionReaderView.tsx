@@ -35,7 +35,11 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
 
   const [regenerating, setRegenerating] = useState(false);
   const [regenStep, setRegenStep] = useState<string | null>(null);
-  const [activeOrder, setActiveOrder] = useState<number>(1);
+  const [exportingFormat, setExportingFormat] = useState<"md" | "pdf" | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedOutline, setSelectedOutline] = useState<{ paperId: string; order: number } | null>(
+    null
+  );
   const [notesOpen, setNotesOpen] = useState(false);
 
   useEffect(() => {
@@ -45,6 +49,12 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
   }, [paperId, selectedPaperId, selectPaper]);
 
   const compDoc = result?.comprehension_document;
+  const activeOrder =
+    selectedOutline &&
+    selectedOutline.paperId === paperId &&
+    compDoc?.sections?.some((sec) => sec.order === selectedOutline.order)
+      ? selectedOutline.order
+      : compDoc?.sections?.[0]?.order ?? 1;
 
   const figuresById = useMemo(
     () =>
@@ -55,6 +65,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
   );
 
   const handleRegenerate = async () => {
+    setActionError(null);
     setRegenerating(true);
     setRegenStep("Queueing profile synthesis...");
     try {
@@ -63,8 +74,12 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
       });
       await mutateResult(updated, { revalidate: false });
       if (updated.comprehension_document?.sections?.length) {
-        setActiveOrder(updated.comprehension_document.sections[0].order);
+        setSelectedOutline({ paperId, order: updated.comprehension_document.sections[0].order });
       }
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not synthesize comprehension document."
+      );
     } finally {
       setRegenerating(false);
       setRegenStep(null);
@@ -134,24 +149,46 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
                 <button
                   data-testid="export-md-btn"
                   type="button"
+                  disabled={exportingFormat !== null}
                   onClick={async () => {
-                    const { blob, filename } = await resultsApi.exportDocument(paper.id, "md");
-                    triggerBlobDownload(blob, filename);
+                    setActionError(null);
+                    setExportingFormat("md");
+                    try {
+                      const { blob, filename } = await resultsApi.exportDocument(paper.id, "md");
+                      triggerBlobDownload(blob, filename);
+                    } catch (err: unknown) {
+                      setActionError(
+                        err instanceof Error ? err.message : "Could not export Markdown."
+                      );
+                    } finally {
+                      setExportingFormat(null);
+                    }
                   }}
-                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
+                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer disabled:opacity-60"
                 >
-                  Export .md
+                  {exportingFormat === "md" ? "Exporting..." : "Export .md"}
                 </button>
                 <button
                   data-testid="export-pdf-btn"
                   type="button"
+                  disabled={exportingFormat !== null}
                   onClick={async () => {
-                    const { blob, filename } = await resultsApi.exportDocument(paper.id, "pdf");
-                    triggerBlobDownload(blob, filename);
+                    setActionError(null);
+                    setExportingFormat("pdf");
+                    try {
+                      const { blob, filename } = await resultsApi.exportDocument(paper.id, "pdf");
+                      triggerBlobDownload(blob, filename);
+                    } catch (err: unknown) {
+                      setActionError(
+                        err instanceof Error ? err.message : "Could not export PDF."
+                      );
+                    } finally {
+                      setExportingFormat(null);
+                    }
                   }}
-                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
+                  className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer disabled:opacity-60"
                 >
-                  Export .pdf
+                  {exportingFormat === "pdf" ? "Exporting..." : "Export .pdf"}
                 </button>
               </>
             )}
@@ -180,6 +217,27 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
           </Link>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          data-testid="comprehension-error"
+          role="alert"
+          className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <PrismIcon name="error" size={18} className="text-[#BF1E4B]" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            onClick={() => setActionError(null)}
+            className="text-[#BF1E4B] font-bold px-2 py-0.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {result && (result.profile_mismatch || !compDoc) && (
         <div data-testid="profile-mismatch-banner" className="p-5 md:p-6 rounded-3xl bg-[#FEF9E7] border border-[#F6DF98] flex flex-wrap items-center justify-between gap-4">
@@ -242,7 +300,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
                   key={sec.order}
                   data-testid={`comprehension-outline-btn-${sec.order}`}
                   href={`#comp-section-${sec.order}`}
-                  onClick={() => setActiveOrder(sec.order)}
+                  onClick={() => setSelectedOutline({ paperId, order: sec.order })}
                   className="min-h-[38px] px-4 py-2 rounded-full text-[13px] font-semibold transition-all inline-flex items-center gap-2"
                   style={
                     active

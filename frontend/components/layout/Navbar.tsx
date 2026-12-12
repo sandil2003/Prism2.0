@@ -18,9 +18,16 @@ const LANDING_NAV_ITEMS = [
 interface NavbarProps {
   onToggleUsagePanel?: () => void;
   isUsagePanelOpen?: boolean;
+  onToggleMobileNav?: () => void;
+  isMobileNavOpen?: boolean;
 }
 
-export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }: NavbarProps = {}) {
+export default function Navbar({
+  onToggleUsagePanel,
+  isUsagePanelOpen = false,
+  onToggleMobileNav,
+  isMobileNavOpen = false,
+}: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const paperContext = useOptionalPaperContext();
@@ -34,6 +41,7 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   const searchResults = papers.filter((p) => {
     if (!searchQuery.trim()) return false;
@@ -47,8 +55,12 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setIsSearchOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setMenuOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -62,7 +74,10 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
         searchContainerRef.current?.querySelector("input")?.focus();
         setIsSearchOpen(true);
       }
-      if (e.key === "Escape") setIsSearchOpen(false);
+      if (e.key === "Escape") {
+        setIsSearchOpen(false);
+        setMenuOpen(false);
+      }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -154,9 +169,26 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
   return (
     <header className="fixed top-0 left-0 w-full z-30 bg-[#FFFFFF]/90 backdrop-blur-xl border-b border-[#E8E6DF] font-sans">
       <div className="h-[3px] w-full prism-hairline" />
-      <div className="h-[69px] px-5 md:px-8 flex justify-between items-center gap-4">
-        {/* Brand */}
-        <div className="flex items-center gap-3.5 shrink-0">
+      <div className="h-[69px] px-4 sm:px-5 md:px-8 flex justify-between items-center gap-3 sm:gap-4">
+        {/* Brand & Mobile Nav Toggle */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          {onToggleMobileNav && (
+            <button
+              data-testid="navbar-mobile-menu-button"
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setIsSearchOpen(false);
+                onToggleMobileNav();
+              }}
+              aria-label={isMobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isMobileNavOpen}
+              aria-controls="workspace-mobile-sidebar"
+              className="md:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white text-[#161B26] transition-colors cursor-pointer"
+            >
+              <PrismIcon name={isMobileNavOpen ? "close" : "menu"} size={20} />
+            </button>
+          )}
           <Link href="/dashboard" className="flex items-center gap-3 group">
             <Image
               src="/logo.svg"
@@ -173,7 +205,7 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
         </div>
 
         {/* Global Paper Search (⌘K) */}
-        <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-2">
+        <div ref={searchContainerRef} className="relative flex-1 max-w-md mx-1 sm:mx-2">
           <div className="relative">
             <PrismIcon name="search" size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#596377]" />
             <input
@@ -231,12 +263,15 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
         </div>
 
         {/* Usage, Home & User Menu */}
-        <div className="relative flex items-center gap-2.5 shrink-0">
+        <div className="relative flex items-center gap-2 sm:gap-2.5 shrink-0">
           {onToggleUsagePanel && (
             <button
               data-testid="navbar-usage-button"
               type="button"
-              onClick={onToggleUsagePanel}
+              onClick={() => {
+                setMenuOpen(false);
+                onToggleUsagePanel();
+              }}
               aria-expanded={isUsagePanelOpen}
               aria-controls="usage-side-panel"
               title="Token Usage & RPM"
@@ -263,54 +298,64 @@ export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }:
             <PrismIcon name="home" size={17} className="text-[#4A5468]" />
             <span className="hidden sm:inline">Home</span>
           </Link>
-          <button
-            data-testid="navbar-user-menu"
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            className="min-h-[42px] flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
-          >
-            <div className="h-8 w-8 rounded-full p-[2px] prism-hairline flex items-center justify-center">
-              <div className="h-full w-full rounded-full bg-[#161B26] text-white flex items-center justify-center text-[12px] font-bold">
-                {initials}
-              </div>
-            </div>
-            <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
-              {user?.name || "Researcher"}
-            </span>
-            <PrismIcon name="expand_more" size={18} className="text-[#596377]" />
-          </button>
 
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E8E6DF] bg-[#FAF9F6]/70">
-                <p className="text-[14px] font-semibold text-[#161B26] truncate">
-                  {user?.name || "Researcher"}
-                </p>
-                <p className="text-[13px] text-[#596377] truncate">{user?.email}</p>
+          <div ref={userMenuRef} className="relative">
+            <button
+              data-testid="navbar-user-menu"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="min-h-[42px] flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full border border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white transition-colors cursor-pointer"
+            >
+              <div className="h-8 w-8 rounded-full p-[2px] prism-hairline flex items-center justify-center">
+                <div className="h-full w-full rounded-full bg-[#161B26] text-white flex items-center justify-center text-[12px] font-bold">
+                  {initials}
+                </div>
               </div>
-              <Link
-                href="/settings"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
+              <span className="text-[14px] font-semibold text-[#161B26] hidden md:block max-w-[140px] truncate">
+                {user?.name || "Researcher"}
+              </span>
+              <PrismIcon name="expand_more" size={18} className="text-[#596377]" />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-2.5 w-60 bg-white border border-[#E8E6DF] rounded-3xl shadow-2xl py-2 z-50 overflow-hidden"
               >
-                <PrismIcon name="tune" size={18} className="text-[#1EB36E]" />
-                <span>Profile &amp; Note Templates</span>
-              </Link>
-              <button
-                data-testid="logout-button"
-                type="button"
-                onClick={async () => {
-                  setMenuOpen(false);
-                  await logout();
-                  router.push("/login");
-                }}
-                className="w-full flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#BF1E4B] font-semibold hover:bg-[#FDF1F5] transition-colors cursor-pointer"
-              >
-                <PrismIcon name="logout" size={18} />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          )}
+                <div className="px-4 py-3 border-b border-[#E8E6DF] bg-[#FAF9F6]/70">
+                  <p className="text-[14px] font-semibold text-[#161B26] truncate">
+                    {user?.name || "Researcher"}
+                  </p>
+                  <p className="text-[13px] text-[#596377] truncate">{user?.email}</p>
+                </div>
+                <Link
+                  href="/settings"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#161B26] hover:bg-[#EDFBF3] transition-colors"
+                >
+                  <PrismIcon name="tune" size={18} className="text-[#1EB36E]" />
+                  <span>Profile &amp; Note Templates</span>
+                </Link>
+                <button
+                  data-testid="logout-button"
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    await logout();
+                    router.push("/login");
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#BF1E4B] font-semibold hover:bg-[#FDF1F5] transition-colors cursor-pointer"
+                >
+                  <PrismIcon name="logout" size={18} />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
