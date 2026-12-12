@@ -1,5 +1,6 @@
 from abc import abstractmethod
-from typing import Sequence, List
+from typing import Sequence
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -20,6 +21,11 @@ class ICitationRepository(IRepository[Citation]):
         """Persist a batch of citations."""
         pass
 
+    @abstractmethod
+    async def delete_by_paper_id(self, paper_id: str) -> int:
+        """Delete all citations belonging to a specific paper and return deleted count."""
+        pass
+
 
 class SqlAlchemyCitationRepository(SqlAlchemyBaseRepository[Citation], ICitationRepository):
     """SQLAlchemy implementation of ICitationRepository."""
@@ -36,3 +42,9 @@ class SqlAlchemyCitationRepository(SqlAlchemyBaseRepository[Citation], ICitation
         self._session.add_all(citations)
         await self._session.flush()
         return citations
+
+    async def delete_by_paper_id(self, paper_id: str) -> int:
+        stmt = delete(Citation).where(Citation.paper_id == paper_id)
+        res = await self._session.execute(stmt)
+        await self._session.flush()
+        return int(res.rowcount or 0)

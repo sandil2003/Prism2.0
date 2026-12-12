@@ -1,13 +1,16 @@
+import asyncio
+import os
 import re
+import tempfile
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Sequence, Tuple
 import httpx
 
 from app.core.logging import logger
 from app.core.security import compute_sha256, validate_pdf_file
-from app.database.models.models import AnalysisJob, Paper
+from app.database.models.models import AnalysisJob, Citation, Paper
 from app.repositories.bank_repository import IBankRepository
 from app.repositories.citation_repository import ICitationRepository
 from app.repositories.job_repository import IJobRepository
@@ -18,6 +21,7 @@ from app.schemas.schemas import (
     PaperResponse,
     PaperSectionResponse,
 )
+from app.services.document_parser.pdf_parser import IDocumentParser, build_document_parser
 from app.services.storage.file_storage_service import IFileStorageService
 
 
@@ -92,6 +96,10 @@ class IPaperService(ABC):
     async def get_paper_citations(self, paper_id: str, user_id: Optional[str] = None) -> List[CitationResponse]:
         pass
 
+    @abstractmethod
+    async def reextract_paper_citations(self, paper_id: str, user_id: str) -> List[CitationResponse]:
+        pass
+
 
 class PaperService(IPaperService):
     """Concrete implementation of IPaperService enforcing tenant isolation, dedup, and manual Bank placement."""
@@ -103,12 +111,14 @@ class PaperService(IPaperService):
         citation_repo: ICitationRepository,
         storage_service: IFileStorageService,
         bank_repo: Optional[IBankRepository] = None,
+        document_parser: Optional[IDocumentParser] = None,
     ) -> None:
         self._paper_repo = paper_repo
         self._job_repo = job_repo
         self._citation_repo = citation_repo
         self._storage_service = storage_service
         self._bank_repo = bank_repo
+        self._document_parser = document_parser
 
     @staticmethod
     def _to_response(paper: Paper, latest_job: Optional[AnalysisJob]) -> PaperResponse:
@@ -414,25 +424,78 @@ class PaperService(IPaperService):
             for s in sections
         ]
 
+    @staticmethod
+    def _citation_sort_key(item: Tuple[int, Citation]) -> Tuple[int, int, str]:
+        idx, cit = item
+        key = (cit.citation_key or "").strip().strip("[]()")
+        if key.isdigit():
+            return (0, int(key), "")
+        return (1, idx, (cit.citation_key or cit.title or "").lower())
+
+    @classmethod
+    def _sort_citations(cls, citations: Sequence[Citation]) -> List[Citation]:
+        return [cit for _, cit in sorted(enumerate(citations), key=cls._citation_sort_key)]
+
+    @staticmethod
+    def _citation_to_response(c: Citation) -> CitationResponse:
+        return CitationResponse(
+            id=c.id,
+            paper_id=c.paper_id,
+            citation_key=c.citation_key,
+            title=c.title,
+            authors=c.authors or [],
+            year=c.year,
+            venue=c.venue,
+            doi=c.doi,
+            url=c.url,
+            raw_reference=c.raw_reference,
+            citation_context=c.citation_context,
+        )
+
     async def get_paper_citations(self, paper_id: str, user_id: Optional[str] = None) -> List[CitationResponse]:
         if user_id is not None:
             paper = await self._paper_repo.get_user_paper(paper_id, user_id)
             if not paper:
                 raise PaperNotFoundError("Paper not found.")
-        citations = await self._citation_repo.get_by_paper_id(paper_id)
-        return [
-            CitationResponse(
-                id=c.id,
-                paper_id=c.paper_id,
-                citation_key=c.citation_key,
-                title=c.title,
-                authors=c.authors or [],
-                year=c.year,
-                venue=c.venue,
-                doi=c.doi,
-                url=c.url,
-                raw_reference=c.raw_reference,
-                citation_context=c.citation_context,
+        citations = self._sort_citations(await self._citation_repo.get_by_paper_id(paper_id))
+        return [self._citation_to_response(c) for c in citations]
+
+    async def reextract_paper_citations(self, paper_id: str, user_id: str) -> List[CitationResponse]:
+        """Re-run deterministic Docling citation extraction (zero LLM) on a stored PDF and refresh DB rows."""
+        paper = await self._paper_repo.get_user_paper(paper_id, user_id)
+        if not paper:
+            raise PaperNotFoundError("Paper not found.")
+
+        parser = self._document_parser or build_document_parser()
+        if paper.file_path.startswith("s3://") or not os.path.exists(paper.file_path):
+            pdf_bytes = await self._storage_service.read_file(paper.file_path)
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                tmp_pdf = os.path.join(tmp_dir, "input.pdf")
+                with open(tmp_pdf, "wb") as f:
+                    f.write(pdf_bytes)
+                doc = await asyncio.to_thread(parser.parse, tmp_pdf)
+        else:
+            doc = await asyncio.to_thread(parser.parse, paper.file_path)
+
+        await self._citation_repo.delete_by_paper_id(paper_id)
+        new_rows = [
+            Citation(
+                paper_id=paper_id,
+                citation_key=cit.get("citation_key"),
+                title=cit.get("title", "Cited Reference"),
+                authors=cit.get("authors") or [],
+                year=cit.get("year"),
+                venue=cit.get("venue"),
+                doi=cit.get("doi"),
+                url=cit.get("url"),
+                citation_context=cit.get("citation_context"),
+                raw_reference=cit.get("raw_reference", ""),
             )
-            for c in citations
+            for cit in doc.citations
         ]
+        if new_rows:
+            await self._citation_repo.add_batch(new_rows)
+
+        sorted_rows = self._sort_citations(new_rows)
+        logger.info(f"Re-extracted {len(sorted_rows)} citations for Paper {paper_id} via Docling.")
+        return [self._citation_to_response(c) for c in sorted_rows]

@@ -286,3 +286,23 @@ async def get_paper_citations(
         return await paper_service.get_paper_citations(paper_id, user_id=current_user.id)
     except PaperNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err))
+
+
+@router.post("/{paper_id}/citations/reextract", response_model=List[CitationResponse])
+async def reextract_paper_citations(
+    paper_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
+    paper_service: IPaperService = Depends(get_paper_service),
+):
+    """Re-extract citations from the stored PDF via Docling (zero LLM) and refresh persisted references."""
+    try:
+        citations = await paper_service.reextract_paper_citations(paper_id, user_id=current_user.id)
+        await db.commit()
+        return citations
+    except PaperNotFoundError as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err))
+    except FileNotFoundError as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err))
+    except RuntimeError as err:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(err))
