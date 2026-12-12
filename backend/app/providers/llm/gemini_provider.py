@@ -3,9 +3,10 @@ from typing import Any, List, Optional, Type, TypeVar
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.encryption import SecretSanitizer
 from app.core.logging import logger
 from app.domain.value_objects import ImagePayload, TokenUsage
-from app.providers.llm.base import BaseLLMProvider, StructuredResponse
+from app.providers.llm.base import BaseLLMProvider, LLMInferenceError, LLMProviderAuthError, StructuredResponse
 from app.providers.llm.mock_provider import MockLLMProvider
 
 T = TypeVar("T", bound=BaseModel)
@@ -23,10 +24,20 @@ class GeminiMultimodalProvider(BaseLLMProvider):
 
     _PLACEHOLDER_KEYS = {"", "mock_key", "your_llm_api_key_here", "your_gemini_api_key_here"}
 
-    def __init__(self, model: str = settings.LLM_MODEL, api_key: Optional[str] = settings.LLM_API_KEY) -> None:
+    def __init__(
+        self,
+        model: str = settings.LLM_MODEL,
+        api_key: Optional[str] = settings.LLM_API_KEY,
+        strict_errors: bool = False,
+        use_gateway: bool = True,
+    ) -> None:
         self.model_name = model
+        self._strict_errors = strict_errors
+        self._use_gateway = use_gateway
         resolved_key = (api_key or "").strip()
         if resolved_key.lower() in self._PLACEHOLDER_KEYS:
+            if strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
             env_key = os.getenv("GEMINI_API_KEY", "").strip()
             resolved_key = env_key if env_key.lower() not in self._PLACEHOLDER_KEYS else ""
 
@@ -38,9 +49,11 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             from google.genai import types
 
             client_kwargs: dict[str, Any] = {"api_key": self._api_key}
-            if settings.AI_GATEWAY_BASE_URL:
+            if self._use_gateway and settings.AI_GATEWAY_BASE_URL:
                 client_kwargs["http_options"] = types.HttpOptions(base_url=settings.AI_GATEWAY_BASE_URL)
             self._client = genai.Client(**client_kwargs)
+        elif strict_errors:
+            raise LLMProviderAuthError("Invalid or missing Gemini API key.")
         else:
             logger.warning(
                 "GeminiMultimodalProvider initialized without a valid LLM_API_KEY (or GEMINI_API_KEY); "
@@ -128,6 +141,8 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         thinking_mode: str = "off",
     ) -> str:
         if not self._client:
+            if self._strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
             return await self._fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
         try:
             resp = await self._client.aio.models.generate_content(
@@ -137,6 +152,10 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             )
             return resp.text or ""
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self._api_key])
+                logger.error(f"Gemini strict generate error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"Gemini generate error: {exc}. Falling back to MockLLMProvider.")
             return await self._fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
 
@@ -150,6 +169,8 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         thinking_mode: str = "off",
     ) -> StructuredResponse[T]:
         if not self._client:
+            if self._strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
             return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode
             )
@@ -166,6 +187,10 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             usage = self.extract_usage(resp) or self._estimate_usage(prompt, system_prompt, data, images)
             return StructuredResponse(data=data, usage=usage, model_name=self.model_name)
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self._api_key])
+                logger.error(f"Gemini strict structured error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"Gemini structured error: {exc}. Falling back to MockLLMProvider.")
             return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode

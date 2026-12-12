@@ -227,7 +227,10 @@ class MultiAgentAnalysisStage(IPipelineStage):
                     primary_field=prof.primary_field,
                 )
 
-        orchestrator = self._orchestrator or OrchestratorAgent(context.session)
+        orchestrator = self._orchestrator or OrchestratorAgent(
+            context.session,
+            llm_config=context.llm_config,
+        )
         results = await orchestrator.run_phase1_comprehension(
             paper_id=context.paper_id,
             doc=context.parsed_doc,

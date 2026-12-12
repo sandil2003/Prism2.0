@@ -13,15 +13,18 @@ from app.agents.orchestrator.orchestrator_agent import OrchestratorAgent
 from app.agents.validator.validation_agent import ValidationAgent
 from app.core.cache import ICacheService, get_cache_service
 from app.core.config import settings
+from app.core.encryption import SecretSanitizer, build_secret_cipher
 from app.core.logging import logger
 from app.database.models.models import AnalysisJob, AnalysisResult, Figure, Paper
-from app.domain.value_objects import BackgroundProfileVO, ImagePayload, ParsedDocument, ParsedSection
+from app.domain.value_objects import BackgroundProfileVO, ImagePayload, ParsedDocument, ParsedSection, ResolvedLLMConfig
 from app.repositories.analysis_result_repository import (
     IAnalysisResultRepository,
     SqlAlchemyAnalysisResultRepository,
 )
+from app.repositories.api_key_repository import SqlAlchemyUserApiKeyRepository
 from app.repositories.job_repository import IJobRepository
 from app.repositories.paper_repository import IPaperRepository, SqlAlchemyPaperRepository
+from app.services.api_key_service import UserApiKeyService
 from app.schemas.schemas import (
     AnalysisJobResponse,
     ComprehensionDocument,
@@ -378,9 +381,16 @@ class AnalysisResultsService(IAnalysisResultsService):
                     }),
                 )
 
+            resolved_llm_config: Optional[ResolvedLLMConfig] = None
             try:
                 paper_repo = SqlAlchemyPaperRepository(bg_session)
                 results_repo = SqlAlchemyAnalysisResultRepository(bg_session)
+
+                if comprehension_agent is None and paper.user_id:
+                    resolved_llm_config = await UserApiKeyService(
+                        SqlAlchemyUserApiKeyRepository(bg_session),
+                        build_secret_cipher(),
+                    ).resolve_active_llm_config(paper.user_id)
 
                 sections = await paper_repo.get_sections_by_paper_id(paper_id)
                 parsed_doc = cls._reconstruct_parsed_doc(paper, sections)
@@ -393,6 +403,7 @@ class AnalysisResultsService(IAnalysisResultsService):
                     db=bg_session,
                     comprehension_agent=comprehension_agent,
                     validator=validator,
+                    llm_config=resolved_llm_config,
                 )
                 phase1 = await orchestrator.run_phase1_comprehension(
                     paper_id=paper_id,
@@ -441,9 +452,11 @@ class AnalysisResultsService(IAnalysisResultsService):
                     f"(profile={profile.profile_hash()}, figures={len(loaded_images)})"
                 )
             except Exception as exc:
-                logger.error(f"Regeneration job {job_id} failed for Paper {paper_id}: {exc}", exc_info=True)
+                secrets_to_scrub = (resolved_llm_config.api_key,) if resolved_llm_config else ()
+                safe_error = SecretSanitizer.sanitize_error(exc, secrets_to_scrub) if resolved_llm_config else str(exc)
+                logger.error(f"Regeneration job {job_id} failed for Paper {paper_id}: {safe_error}")
                 job.status = "FAILED"
-                job.error_message = str(exc)
+                job.error_message = safe_error
                 job.completed_at = datetime.utcnow()
                 await bg_session.commit()
                 await active_cache.publish(
@@ -452,7 +465,7 @@ class AnalysisResultsService(IAnalysisResultsService):
                         "job_id": job.id,
                         "status": "FAILED",
                         "current_step": "Failed",
-                        "error_message": str(exc),
+                        "error_message": safe_error,
                     }),
                 )
 
@@ -483,10 +496,18 @@ class AnalysisResultsService(IAnalysisResultsService):
         loaded_images = await self.load_llm_figures(figures_raw, self._storage)
 
         db_session = getattr(self._results_repo, "_session", None)
+        resolved_llm_config: Optional[ResolvedLLMConfig] = None
+        if db_session is not None and self._comprehension_agent is None and user_id:
+            resolved_llm_config = await UserApiKeyService(
+                SqlAlchemyUserApiKeyRepository(db_session),
+                build_secret_cipher(),
+            ).resolve_active_llm_config(user_id)
+
         orchestrator = OrchestratorAgent(
             db=db_session,
             comprehension_agent=self._comprehension_agent,
             validator=self._validator,
+            llm_config=resolved_llm_config,
         )
         phase1 = await orchestrator.run_phase1_comprehension(
             paper_id=paper_id,

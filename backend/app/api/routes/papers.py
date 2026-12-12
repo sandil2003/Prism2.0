@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    get_api_key_service,
     get_cache,
     get_current_user,
     get_db_session,
@@ -27,6 +28,7 @@ from app.schemas.schemas import (
     PresignedUploadUrlRequest,
     PresignedUploadUrlResponse,
 )
+from app.services.api_key_service import IUserApiKeyService
 from app.services.paper_service import DuplicatePaperError, IPaperService, PaperNotFoundError
 from app.services.storage.file_storage_service import IFileStorageService
 from app.workers.dispatcher import IJobDispatcher
@@ -72,9 +74,11 @@ async def confirm_presigned_upload(
     cache: ICacheService = Depends(get_cache),
     paper_service: IPaperService = Depends(get_paper_service),
     dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
+    api_key_service: IUserApiKeyService = Depends(get_api_key_service),
 ):
     """Validate a direct-to-S3 uploaded PDF (%PDF- & SHA-256 dedup) and start analysis."""
-    await enforce_daily_analysis_quota(current_user.id, cache)
+    if not await api_key_service.has_active_user_key(current_user.id):
+        await enforce_daily_analysis_quota(current_user.id, cache)
     try:
         job = await paper_service.confirm_presigned_upload(
             object_key=data.object_key,
@@ -117,9 +121,11 @@ async def upload_paper(
     cache: ICacheService = Depends(get_cache),
     paper_service: IPaperService = Depends(get_paper_service),
     dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
+    api_key_service: IUserApiKeyService = Depends(get_api_key_service),
 ):
     """Upload PDF into an explicit Bank folder (or Unfiled), deduplicate via SHA-256, and start analysis."""
-    await enforce_daily_analysis_quota(current_user.id, cache)
+    if not await api_key_service.has_active_user_key(current_user.id):
+        await enforce_daily_analysis_quota(current_user.id, cache)
     file_bytes = await file.read()
 
     try:
@@ -164,9 +170,11 @@ async def import_paper(
     cache: ICacheService = Depends(get_cache),
     paper_service: IPaperService = Depends(get_paper_service),
     dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
+    api_key_service: IUserApiKeyService = Depends(get_api_key_service),
 ):
     """Import an open-access paper by arXiv ID/URL or DOI."""
-    await enforce_daily_analysis_quota(current_user.id, cache)
+    if not await api_key_service.has_active_user_key(current_user.id):
+        await enforce_daily_analysis_quota(current_user.id, cache)
     try:
         job = await paper_service.import_paper(data.source, user_id=current_user.id, folder_id=data.folder_id)
     except DuplicatePaperError as dup_err:

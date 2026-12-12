@@ -228,3 +228,293 @@ def test_api_key_validation_endpoint_and_status_update_regression(api_ctx, regis
 
     summary_invalid = client.get("/api/v1/settings/api-keys/", headers=headers).json()
     assert summary_invalid["keys"][0]["validation_status"] == "invalid"
+
+
+@pytest.mark.asyncio
+async def test_pipeline_and_regeneration_use_active_user_key_regression(
+    api_ctx, register_user, make_pdf_bytes, monkeypatch
+):
+    from app.api.dependencies import get_job_dispatcher
+    from app.core.config import settings
+    from app.database.models.models import AnalysisJob, AnalysisResult
+    from app.domain.value_objects import BackgroundProfileVO, ModelTier
+    from app.providers.llm.base import BaseLLMProvider, LLMProviderAuthError
+    from app.providers.llm.factory import LLMProviderFactory
+    from app.providers.llm.gemini_provider import GeminiMultimodalProvider
+    from app.providers.llm.langchain_provider import LangChainLLMProvider
+    from app.providers.llm.mock_provider import MockLLMProvider
+    from app.services.results_service import AnalysisResultsService
+    from app.workers.dispatcher import IJobDispatcher
+    from app.workers.pipeline.pipeline_orchestrator import PaperAnalysisPipeline
+
+    # Strict mode rejects placeholder keys immediately instead of falling back
+    with pytest.raises(LLMProviderAuthError):
+        GeminiMultimodalProvider(model="gemini-2.5-flash", api_key="mock_key", strict_errors=True)
+    with pytest.raises(LLMProviderAuthError):
+        LangChainLLMProvider(provider="openai", model="gpt-4o-mini", api_key="mock_key", strict_errors=True)
+
+    client, session_maker, cache, storage = api_ctx
+
+    class _NoOpDispatcher(IJobDispatcher):
+        async def dispatch_analysis(self, job_id: str) -> None:
+            return None
+
+        async def dispatch_regeneration(self, *args, **kwargs) -> None:
+            return None
+
+    client.app.dependency_overrides[get_job_dispatcher] = lambda: _NoOpDispatcher()
+
+    _, headers = register_user(email="byok-pipeline@prism.test", password="Password123!")
+    user_key = "sk-proj-UserCustomOpenAIKey-7788"
+    put_resp = client.put(
+        "/api/v1/settings/api-keys/",
+        headers=headers,
+        json={
+            "provider": "openai",
+            "api_key": user_key,
+            "model_name": "gpt-4o",
+            "fast_model_name": "gpt-4o-mini",
+            "set_active": True,
+        },
+    )
+    assert put_resp.status_code == 200
+
+    upload_resp = client.post(
+        "/api/v1/papers/upload",
+        headers=headers,
+        files={"file": ("byok_paper.pdf", make_pdf_bytes("BYOK inference test paper"), "application/pdf")},
+    )
+    assert upload_resp.status_code == 201
+    job_id = upload_resp.json()["id"]
+    paper_id = upload_resp.json()["paper_id"]
+
+    recorded_calls = []
+
+    class _RecordingMockProvider(MockLLMProvider):
+        def __init__(self, chosen_model: str) -> None:
+            super().__init__()
+            self.model_name = chosen_model
+
+    def _fake_get_or_create(
+        self,
+        provider=None,
+        model=None,
+        api_key=None,
+        tier=ModelTier.PRIMARY,
+        strict_errors=False,
+        use_gateway=True,
+    ):
+        recorded_calls.append(
+            {
+                "provider": provider,
+                "model": model,
+                "api_key": api_key,
+                "tier": tier,
+                "strict_errors": strict_errors,
+                "use_gateway": use_gateway,
+            }
+        )
+        return _RecordingMockProvider(model or settings.LLM_MODEL)
+
+    monkeypatch.setattr(LLMProviderFactory._pool, "get_or_create", _fake_get_or_create.__get__(LLMProviderFactory._pool))
+
+    pipeline = PaperAnalysisPipeline(cache=cache, enable_phase2_enrichment=True)
+    async with session_maker() as session:
+        await pipeline.execute(job_id, session, await_background=True)
+
+    # Phase 1 PRIMARY + Phase 2 FAST calls both used the user's OpenAI config with strict_errors=True
+    assert any(
+        c["provider"] == "openai"
+        and c["model"] == "gpt-4o"
+        and c["api_key"] == user_key
+        and c["tier"] == ModelTier.PRIMARY
+        and c["strict_errors"] is True
+        and c["use_gateway"] is False
+        for c in recorded_calls
+    )
+    assert any(
+        c["provider"] == "openai"
+        and c["model"] == "gpt-4o-mini"
+        and c["api_key"] == user_key
+        and c["tier"] == ModelTier.FAST
+        and c["strict_errors"] is True
+        for c in recorded_calls
+    )
+
+    async with session_maker() as session:
+        job_row = (await session.execute(select(AnalysisJob).where(AnalysisJob.id == job_id))).scalar_one()
+        assert job_row.status == "COMPLETED"
+        res_row = (
+            await session.execute(select(AnalysisResult).where(AnalysisResult.paper_id == paper_id))
+        ).scalar_one()
+        assert res_row.model_used == "gpt-4o"
+
+    # Also verify async regeneration routes through the user's active BYOK key
+    recorded_calls.clear()
+    new_profile = BackgroundProfileVO(
+        academic_level="PhD",
+        domain_familiarity="Expert",
+        math_comfort_level="Formal",
+        preferred_explanation_style="Concise",
+    )
+    regen_resp = client.put(
+        "/api/v1/profile/background",
+        headers=headers,
+        json={
+            "academic_level": "PhD",
+            "domain_familiarity": "Expert",
+            "math_comfort_level": "Formal",
+            "preferred_explanation_style": "Concise",
+        },
+    )
+    assert regen_resp.status_code == 200
+
+    async with session_maker() as session:
+        regen_job = AnalysisJob(
+            paper_id=paper_id,
+            status="QUEUED",
+            current_step="Queued",
+            progress_percentage=10.0,
+        )
+        session.add(regen_job)
+        await session.commit()
+        regen_job_id = regen_job.id
+
+    await AnalysisResultsService.execute_regeneration_job(
+        job_id=regen_job_id,
+        paper_id=paper_id,
+        profile=new_profile,
+        session_maker=session_maker,
+        cache=cache,
+        storage_service=storage,
+    )
+    assert any(
+        c["provider"] == "openai"
+        and c["model"] == "gpt-4o"
+        and c["api_key"] == user_key
+        and c["strict_errors"] is True
+        for c in recorded_calls
+    )
+
+
+@pytest.mark.asyncio
+async def test_byok_fail_fast_never_falls_back_to_mock_and_scrubs_secret_regression(
+    api_ctx, register_user, make_pdf_bytes, monkeypatch
+):
+    from app.api.dependencies import get_job_dispatcher
+    from app.core.encryption import SecretSanitizer
+    from app.database.models.models import AnalysisJob
+    from app.domain.value_objects import ModelTier
+    from app.providers.llm.base import BaseLLMProvider, LLMInferenceError
+    from app.providers.llm.factory import LLMProviderFactory
+    from app.workers.dispatcher import IJobDispatcher
+    from app.workers.pipeline.pipeline_orchestrator import PaperAnalysisPipeline
+
+    client, session_maker, cache, _ = api_ctx
+
+    class _NoOpDispatcher(IJobDispatcher):
+        async def dispatch_analysis(self, job_id: str) -> None:
+            return None
+
+        async def dispatch_regeneration(self, *args, **kwargs) -> None:
+            return None
+
+    client.app.dependency_overrides[get_job_dispatcher] = lambda: _NoOpDispatcher()
+
+    _, headers = register_user(email="failfast@prism.test", password="Password123!")
+    raw_secret = "AIzaSyFailFastSecret99887766"
+    client.put(
+        "/api/v1/settings/api-keys/",
+        headers=headers,
+        json={"provider": "gemini", "api_key": raw_secret, "set_active": True},
+    )
+
+    upload_resp = client.post(
+        "/api/v1/papers/upload",
+        headers=headers,
+        files={"file": ("failfast.pdf", make_pdf_bytes("Fail fast BYOK test"), "application/pdf")},
+    )
+    assert upload_resp.status_code == 201
+    job_id = upload_resp.json()["id"]
+
+    class _FailingStrictProvider(BaseLLMProvider):
+        model_name = "gemini-2.5-flash"
+
+        async def generate(self, prompt, system_prompt=None, temperature=0.2, images=None, thinking_mode="off"):
+            raise LLMInferenceError(
+                SecretSanitizer.sanitize_error(
+                    RuntimeError(f"401 API_KEY_INVALID for key {raw_secret}"),
+                    [raw_secret],
+                )
+            )
+
+        async def generate_structured(
+            self, prompt, response_model, system_prompt=None, temperature=0.1, images=None, thinking_mode="off"
+        ):
+            raise LLMInferenceError(
+                SecretSanitizer.sanitize_error(
+                    RuntimeError(f"401 API_KEY_INVALID for key {raw_secret}"),
+                    [raw_secret],
+                )
+            )
+
+    def _failing_pool_get(self, config, tier=ModelTier.PRIMARY):
+        assert config is not None and config.strict_errors is True
+        return _FailingStrictProvider()
+
+    monkeypatch.setattr(
+        LLMProviderFactory._pool,
+        "get_for_config",
+        _failing_pool_get.__get__(LLMProviderFactory._pool),
+    )
+
+    pipeline = PaperAnalysisPipeline(cache=cache, enable_phase2_enrichment=False)
+    async with session_maker() as session:
+        await pipeline.execute(job_id, session, await_background=True)
+
+    async with session_maker() as session:
+        job_row = (await session.execute(select(AnalysisJob).where(AnalysisJob.id == job_id))).scalar_one()
+        assert job_row.status == "FAILED"
+        assert job_row.error_message is not None
+        assert raw_secret not in job_row.error_message
+        assert "authentication failed" in job_row.error_message.lower()
+
+
+def test_byok_exempt_from_daily_analysis_quota_regression(
+    api_ctx, register_user, make_pdf_bytes, monkeypatch
+):
+    from app.api.dependencies import get_job_dispatcher
+    from app.core.config import settings
+    from app.workers.dispatcher import IJobDispatcher
+
+    client, _, _, _ = api_ctx
+
+    class _NoOpDispatcher(IJobDispatcher):
+        async def dispatch_analysis(self, job_id: str) -> None:
+            return None
+
+        async def dispatch_regeneration(self, *args, **kwargs) -> None:
+            return None
+
+    client.app.dependency_overrides[get_job_dispatcher] = lambda: _NoOpDispatcher()
+    monkeypatch.setattr(settings, "DAILY_ANALYSIS_LIMIT_PER_USER", 1)
+
+    _, headers = register_user(email="noquota-byok@prism.test", password="Password123!")
+    client.put(
+        "/api/v1/settings/api-keys/",
+        headers=headers,
+        json={"provider": "openai", "api_key": "sk-proj-NoQuotaUserKey1234", "set_active": True},
+    )
+
+    first = client.post(
+        "/api/v1/papers/upload",
+        headers=headers,
+        files={"file": ("b1.pdf", make_pdf_bytes("byok quota 1"), "application/pdf")},
+    )
+    second = client.post(
+        "/api/v1/papers/upload",
+        headers=headers,
+        files={"file": ("b2.pdf", make_pdf_bytes("byok quota 2"), "application/pdf")},
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201

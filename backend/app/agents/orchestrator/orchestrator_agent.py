@@ -10,7 +10,15 @@ from app.agents.related_works.related_works_agent import RelatedWorksGapsAgent
 from app.agents.validator.validation_agent import ValidationAgent
 from app.core.config import settings
 from app.core.logging import logger
-from app.domain.value_objects import AgentRunTelemetry, BackgroundProfileVO, ImagePayload, ParsedDocument
+from app.domain.value_objects import (
+    AgentRunTelemetry,
+    BackgroundProfileVO,
+    ImagePayload,
+    ModelTier,
+    ParsedDocument,
+    ResolvedLLMConfig,
+)
+from app.providers.llm.factory import LLMProviderFactory
 from app.schemas.schemas import ComprehensionDocument, ValidationResult
 
 
@@ -32,12 +40,23 @@ class OrchestratorAgent:
         math_agent: Optional[MathVisualAgent] = None,
         related_agent: Optional[RelatedWorksGapsAgent] = None,
         validator: Optional[ValidationAgent] = None,
+        llm_config: Optional[ResolvedLLMConfig] = None,
     ) -> None:
         self._db = db
+        self._llm_config = llm_config
         self._context_selector = context_selector or InMemorySectionContextSelector()
-        self._comprehension_agent = comprehension_agent or ComprehensionAgent(db=None)
-        self._math_agent = math_agent or MathVisualAgent(db=None)
-        self._related_agent = related_agent or RelatedWorksGapsAgent(db=None)
+        self._comprehension_agent = comprehension_agent or ComprehensionAgent(
+            db=None,
+            llm_provider=LLMProviderFactory.create_for_config(llm_config, ModelTier.PRIMARY),
+        )
+        self._math_agent = math_agent or MathVisualAgent(
+            db=None,
+            llm_provider=LLMProviderFactory.create_for_config(llm_config, ModelTier.FAST),
+        )
+        self._related_agent = related_agent or RelatedWorksGapsAgent(
+            db=None,
+            llm_provider=LLMProviderFactory.create_for_config(llm_config, ModelTier.FAST),
+        )
         self._validator = validator or ValidationAgent(db=None)
 
     async def _persist_telemetry(self, runs: List[AgentRunTelemetry], db: Optional[AsyncSession] = None) -> None:

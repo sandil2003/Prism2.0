@@ -3,6 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.dependencies import (
+    get_api_key_service,
     get_cache,
     get_current_user,
     get_db_session,
@@ -16,6 +17,7 @@ from app.core.security import enforce_daily_analysis_quota
 from app.database.models.models import User
 from app.database.session import build_session_maker_from_session
 from app.schemas.schemas import FullAnalysisResultResponse, RegenerationResponse
+from app.services.api_key_service import IUserApiKeyService
 from app.services.profile_service import IProfileService
 from app.services.results_service import IAnalysisResultsService
 from app.services.storage.file_storage_service import IFileStorageService
@@ -60,6 +62,7 @@ async def regenerate_for_active_profile(
     profile_service: IProfileService = Depends(get_profile_service),
     results_service: IAnalysisResultsService = Depends(get_results_service),
     dispatcher: IJobDispatcher = Depends(get_job_dispatcher),
+    api_key_service: IUserApiKeyService = Depends(get_api_key_service),
 ):
     """
     Return cached comprehension immediately (200 OK) or enqueue an async multimodal
@@ -76,7 +79,8 @@ async def regenerate_for_active_profile(
         response.status_code = status.HTTP_200_OK
         return regen
 
-    await enforce_daily_analysis_quota(current_user.id, cache)
+    if not await api_key_service.has_active_user_key(current_user.id):
+        await enforce_daily_analysis_quota(current_user.id, cache)
     # Commit the AnalysisJob row before dispatching the async background worker
     await db.commit()
     session_maker = _session_maker_from_db(db)
