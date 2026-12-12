@@ -318,6 +318,23 @@ async def test_pipeline_and_regeneration_use_active_user_key_regression(
 
     monkeypatch.setattr(LLMProviderFactory._pool, "get_or_create", _fake_get_or_create.__get__(LLMProviderFactory._pool))
 
+    from types import SimpleNamespace
+    from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+    stub_doc = SimpleNamespace(
+        pages={1: object()},
+        texts=[],
+        pictures=[],
+        export_to_markdown=lambda: "# BYOK Paper\n\n## Abstract\nBYOK inference test paper.\n" + ("word " * 30),
+    )
+    stub_conv = SimpleNamespace(
+        convert=lambda file_path, **kwargs: SimpleNamespace(status="success", document=stub_doc, errors=[])
+    )
+    monkeypatch.setattr(
+        "app.workers.pipeline.pipeline_stage.build_document_parser",
+        lambda: DoclingDocumentParser(converter_factory=lambda do_ocr: stub_conv),
+    )
+
     pipeline = PaperAnalysisPipeline(cache=cache, enable_phase2_enrichment=True)
     async with session_maker() as session:
         await pipeline.execute(job_id, session, await_background=True)
@@ -466,6 +483,23 @@ async def test_byok_fail_fast_never_falls_back_to_mock_and_scrubs_secret_regress
         LLMProviderFactory._pool,
         "get_for_config",
         _failing_pool_get.__get__(LLMProviderFactory._pool),
+    )
+
+    from types import SimpleNamespace
+    from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+    stub_doc = SimpleNamespace(
+        pages={1: object()},
+        texts=[],
+        pictures=[],
+        export_to_markdown=lambda: "# Fail Fast Paper\n\n## Abstract\nFail fast BYOK test.\n" + ("word " * 30),
+    )
+    stub_conv = SimpleNamespace(
+        convert=lambda file_path, **kwargs: SimpleNamespace(status="success", document=stub_doc, errors=[])
+    )
+    monkeypatch.setattr(
+        "app.workers.pipeline.pipeline_stage.build_document_parser",
+        lambda: DoclingDocumentParser(converter_factory=lambda do_ocr: stub_conv),
     )
 
     pipeline = PaperAnalysisPipeline(cache=cache, enable_phase2_enrichment=False)

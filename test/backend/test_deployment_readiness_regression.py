@@ -176,21 +176,36 @@ def test_s3_presigned_urls_tenant_isolation_and_confirm_upload_regression(
 
 @pytest.mark.security
 def test_internal_worker_secret_and_turnstile_enforcement_regression(
-    api_ctx, register_user, monkeypatch
+    api_ctx, register_user, make_pdf_bytes, monkeypatch
 ):
-    import pymupdf as fitz
+    from types import SimpleNamespace
+
+    from app.services.document_parser.docling_parser import DoclingDocumentParser
 
     client, _, _, _ = api_ctx
     _, headers = register_user(email="worker_owner@prism.test")
     dispatcher = _RecordingDispatcher()
     client.app.dependency_overrides[get_job_dispatcher] = lambda: dispatcher
 
-    monkeypatch.setattr(settings, "DOCLING_ENABLED", False)
-    pdf_doc = fitz.open()
-    page = pdf_doc.new_page()
-    page.insert_text((72, 72), "# Sample Paper\n\nAbstract\nTesting PyMuPDF parser inside worker.")
-    pdf_bytes = pdf_doc.tobytes()
-    pdf_doc.close()
+    class _StubDoclingDoc:
+        pages = {1: object()}
+        texts = []
+        pictures = []
+
+        @staticmethod
+        def export_to_markdown() -> str:
+            return "# Sample Paper\n\n## Abstract\nTesting Docling parser inside worker.\n" + ("x" * 100)
+
+    class _StubConverter:
+        @staticmethod
+        def convert(file_path: str, **kwargs):
+            return SimpleNamespace(status="success", document=_StubDoclingDoc(), errors=[])
+
+    monkeypatch.setattr(
+        "app.workers.pipeline.pipeline_stage.build_document_parser",
+        lambda: DoclingDocumentParser(converter_factory=lambda do_ocr: _StubConverter()),
+    )
+    pdf_bytes = make_pdf_bytes("Testing Docling parser inside worker")
 
     up = client.post(
         "/api/v1/papers/upload",
