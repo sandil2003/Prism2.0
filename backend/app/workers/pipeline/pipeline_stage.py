@@ -17,7 +17,7 @@ from app.services.document_parser.figure_filter import FigureFilterService
 from app.services.document_parser.pdf_parser import IDocumentParser, build_document_parser
 from app.services.embeddings.embedding_service import EmbeddingService
 from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
-from app.services.visualization.graph_generator import GraphGenerator
+from app.services.visualization.graph_tool import GraphGeneratorTool, IGraphGeneratorTool
 from app.workers.pipeline.pipeline_context import PipelineContext
 
 
@@ -257,24 +257,30 @@ class MultiAgentAnalysisStage(IPipelineStage):
 
 
 class VisualizationRenderingStage(IPipelineStage):
-    """Renders mathematical and conceptual graphs from Phase-2 generated specs off the event loop."""
+    """Persists MathVisualAgent tool-rendered graphs (or renders unrendered specs via GraphGeneratorTool)."""
 
-    def __init__(self, storage: Optional[IFileStorageService] = None) -> None:
+    def __init__(
+        self,
+        storage: Optional[IFileStorageService] = None,
+        graph_tool: Optional[IGraphGeneratorTool] = None,
+    ) -> None:
         self._storage = storage or build_file_storage_service()
+        self._graph_tool = graph_tool
 
     async def process(self, context: PipelineContext) -> None:
         math_specs = context.analysis_results.get("math_visuals", {}).get("visualizations", [])
+        tool = self._graph_tool or GraphGeneratorTool(storage=self._storage)
         for spec_dict in math_specs:
             try:
                 spec = VisualizationSpec(**spec_dict)
-                file_path, svg_str = await asyncio.to_thread(GraphGenerator.render_visualization, spec)
-                stored_url = file_path
-                if os.path.exists(file_path):
-                    with open(file_path, "rb") as f:
-                        png_bytes = f.read()
-                    stored_url = await self._storage.save_graph(os.path.basename(file_path), png_bytes)
-                    if stored_url != file_path and os.path.exists(file_path):
-                        os.remove(file_path)
+                svg_str = spec.svg_content
+                stored_url = spec.image_url
+                if not svg_str:
+                    tool_res = await tool.execute(spec)
+                    svg_str = tool_res.svg_content
+                    stored_url = tool_res.image_path
+                    spec_dict["svg_content"] = svg_str
+                    spec_dict["image_url"] = stored_url
                 context.session.add(
                     Visualization(
                         paper_id=context.paper_id,
@@ -287,7 +293,7 @@ class VisualizationRenderingStage(IPipelineStage):
                     )
                 )
             except Exception as vis_err:
-                logger.warning(f"Failed to render graph spec for paper {context.paper_id}: {vis_err}")
+                logger.warning(f"Failed to persist/render graph spec for paper {context.paper_id}: {vis_err}")
 
         await context.session.commit()
 
