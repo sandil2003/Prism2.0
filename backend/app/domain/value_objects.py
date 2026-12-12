@@ -1,7 +1,8 @@
 import hashlib
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class ModelTier(str, Enum):
@@ -9,6 +10,72 @@ class ModelTier(str, Enum):
 
     PRIMARY = "primary"
     FAST = "fast"
+
+
+class LLMProviderType(str, Enum):
+    """Supported user-configurable LLM providers for BYOK inference."""
+
+    GEMINI = "gemini"
+    OPENAI = "openai"
+    ANTHROPIC = "anthropic"
+
+
+@dataclass(frozen=True)
+class ProviderCatalogEntry:
+    """Immutable metadata describing a supported BYOK LLM provider and model presets."""
+
+    provider: LLMProviderType
+    display_name: str
+    default_model: str
+    default_fast_model: str
+    recommended_models: Tuple[str, ...]
+
+
+PROVIDER_CATALOG: Dict[str, ProviderCatalogEntry] = {
+    LLMProviderType.GEMINI.value: ProviderCatalogEntry(
+        provider=LLMProviderType.GEMINI,
+        display_name="Google Gemini",
+        default_model="gemini-2.5-flash",
+        default_fast_model="gemini-2.5-flash",
+        recommended_models=("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"),
+    ),
+    LLMProviderType.OPENAI.value: ProviderCatalogEntry(
+        provider=LLMProviderType.OPENAI,
+        display_name="OpenAI",
+        default_model="gpt-4o-mini",
+        default_fast_model="gpt-4o-mini",
+        recommended_models=("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"),
+    ),
+    LLMProviderType.ANTHROPIC.value: ProviderCatalogEntry(
+        provider=LLMProviderType.ANTHROPIC,
+        display_name="Anthropic",
+        default_model="claude-sonnet-4-20250514",
+        default_fast_model="claude-3-5-haiku-latest",
+        recommended_models=(
+            "claude-sonnet-4-20250514",
+            "claude-3-7-sonnet-latest",
+            "claude-3-5-haiku-latest",
+        ),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ResolvedLLMConfig:
+    """Immutable resolved LLM provider configuration for a pipeline or regeneration job."""
+
+    provider: str
+    model: str
+    fast_model: str
+    api_key: Optional[str] = field(default=None, repr=False)
+    is_user_key: bool = False
+    key_id: Optional[str] = None
+    strict_errors: bool = False
+
+    def resolve_for_tier(self, tier: ModelTier) -> Tuple[str, str, Optional[str]]:
+        """Return (provider, model, api_key) for the requested execution tier."""
+        chosen_model = self.fast_model if tier == ModelTier.FAST else self.model
+        return self.provider, chosen_model, self.api_key
 
 
 @dataclass(frozen=True)
@@ -49,6 +116,37 @@ class AgentRunTelemetry:
     retry_count: int = 0
     job_id: Optional[str] = None
     paper_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+
+class UsageWindow(str, Enum):
+    """Supported rolling and historical time windows for token usage and RPM aggregation."""
+
+    FIFTEEN_MINUTES = "15m"
+    ONE_HOUR = "1h"
+    TWENTY_FOUR_HOURS = "24h"
+    SEVEN_DAYS = "7d"
+    ALL_TIME = "all"
+
+    def cutoff_utc(self, now: datetime) -> Optional[datetime]:
+        """Return the naive UTC lower-bound timestamp for this window, or None for all time."""
+        deltas = {
+            UsageWindow.FIFTEEN_MINUTES: timedelta(minutes=15),
+            UsageWindow.ONE_HOUR: timedelta(hours=1),
+            UsageWindow.TWENTY_FOUR_HOURS: timedelta(hours=24),
+            UsageWindow.SEVEN_DAYS: timedelta(days=7),
+        }
+        delta = deltas.get(self)
+        return (now - delta) if delta is not None else None
+
+
+@dataclass(frozen=True)
+class RpmBucketVO:
+    """Immutable 1-minute aggregation bucket for RPM and token activity."""
+
+    minute_utc: str
+    requests: int
+    tokens: int
 
 
 @dataclass(frozen=True)

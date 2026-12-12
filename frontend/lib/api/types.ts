@@ -388,3 +388,112 @@ export interface PaperNote {
   created_at: string;
   updated_at: string;
 }
+
+export type UsageWindow = "15m" | "1h" | "24h" | "7d" | "all";
+
+export interface RpmBucket {
+  minute_utc: string;
+  requests: number;
+  tokens: number;
+}
+
+export interface AgentUsageBreakdown {
+  agent_name: string;
+  model_name: string;
+  request_count: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  avg_latency_seconds: number;
+}
+
+export interface RecentAgentRun {
+  id: string;
+  paper_id?: string | null;
+  paper_title?: string | null;
+  agent_name: string;
+  model_name: string;
+  thinking_mode: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  latency_seconds: number;
+  status: string;
+  retry_count: number;
+  created_at: string;
+}
+
+export interface UsageSummary {
+  window: UsageWindow;
+  paper_id?: string | null;
+  current_rpm: number;
+  peak_rpm: number;
+  average_rpm: number;
+  total_requests: number;
+  failed_requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  avg_latency_seconds: number;
+  daily_analyses_used: number;
+  daily_analyses_limit: number;
+  rpm_timeline: RpmBucket[];
+  breakdown_by_agent: AgentUsageBreakdown[];
+  recent_runs: RecentAgentRun[];
+  generated_at: string;
+}
+
+export type LLMProviderType = "gemini" | "openai" | "anthropic";
+
+export interface ProviderOption {
+  provider: LLMProviderType;
+  display_name: string;
+  default_model: string;
+  default_fast_model: string;
+  recommended_models: string[];
+}
+
+export interface UserApiKeyItem {
+  id: string;
+  provider: LLMProviderType;
+  key_hint: string;
+  model_name?: string | null;
+  fast_model_name?: string | null;
+  is_active: boolean;
+  validation_status: "unverified" | "valid" | "invalid";
+  last_validated_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserApiKeysSummary {
+  active_mode: "byok" | "system";
+  active_provider?: LLMProviderType | null;
+  active_model?: string | null;
+  system_default_provider: string;
+  system_default_model: string;
+  keys: UserApiKeyItem[];
+  supported_providers: ProviderOption[];
+}
+
+export interface UserApiKeyUpsertPayload {
+  provider: LLMProviderType;
+  api_key?: string | null;
+  model_name?: string | null;
+  fast_model_name?: string | null;
+  set_active?: boolean;
+}
+
+export interface UserApiKeyTestPayload {
+  provider: LLMProviderType;
+  api_key?: string | null;
+  model_name?: string | null;
+}
+
+export interface UserApiKeyTestResponse {
+  provider: LLMProviderType;
+  model: string;
+  valid: boolean;
+  message: string;
+  latency_ms: number;
+}

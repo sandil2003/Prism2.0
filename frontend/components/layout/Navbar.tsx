@@ -15,7 +15,12 @@ const LANDING_NAV_ITEMS = [
   { label: "Workflow", href: "#workflow", dotColor: "#38B6D8" },
 ];
 
-export default function Navbar() {
+interface NavbarProps {
+  onToggleUsagePanel?: () => void;
+  isUsagePanelOpen?: boolean;
+}
+
+export default function Navbar({ onToggleUsagePanel, isUsagePanelOpen = false }: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const paperContext = useOptionalPaperContext();
@@ -225,8 +230,30 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Home & User Menu */}
+        {/* Usage, Home & User Menu */}
         <div className="relative flex items-center gap-2.5 shrink-0">
+          {onToggleUsagePanel && (
+            <button
+              data-testid="navbar-usage-button"
+              type="button"
+              onClick={onToggleUsagePanel}
+              aria-expanded={isUsagePanelOpen}
+              aria-controls="usage-side-panel"
+              title="Token Usage & RPM"
+              className={`min-h-[42px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[14px] font-semibold transition-colors cursor-pointer ${
+                isUsagePanelOpen
+                  ? "bg-[#ECF8FC] border-[#B6E2EF] text-[#14667D]"
+                  : "border-[#E8E6DF] bg-[#FAF9F6] hover:bg-white hover:border-[#D5D2C8] text-[#161B26]"
+              }`}
+            >
+              <PrismIcon
+                name="activity"
+                size={17}
+                className={isUsagePanelOpen ? "text-[#248FAD]" : "text-[#4A5468]"}
+              />
+              <span className="hidden sm:inline">Usage</span>
+            </button>
+          )}
           <Link
             href="/"
             data-testid="navbar-home-button"

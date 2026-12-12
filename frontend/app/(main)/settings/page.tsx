@@ -8,6 +8,7 @@ import {
   type OnboardingPayload,
   type TemplateField,
 } from "@/lib/api";
+import ApiKeysSettingsPanel from "@/components/settings/ApiKeysSettingsPanel";
 import { useAuth } from "@/lib/context/AuthContext";
 
 function ProfileEditorForm({
@@ -166,7 +167,7 @@ function ProfileEditorForm({
 
 export default function SettingsPage() {
   const { profile, updateBackground } = useAuth();
-  const [tab, setTab] = useState<"profile" | "templates">("profile");
+  const [tab, setTab] = useState<"profile" | "api-keys" | "templates">("profile");
 
   const [templates, setTemplates] = useState<NoteTemplate[]>([]);
   const [tplName, setTplName] = useState("");
@@ -213,14 +214,14 @@ export default function SettingsPage() {
           <span>Studio Calibration</span>
         </div>
         <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] mb-2">
-          Profile &amp; Note Templates
+          Profile, AI Keys &amp; Note Templates
         </h1>
         <p className="text-[15px] text-[#4A5468] leading-relaxed">
-          Calibrate how Prism writes your 4–5 Section Comprehension Documents and manage custom structured note templates.
+          Calibrate how Prism writes your 4–5 Section Comprehension Documents, configure your own LLM API keys, and manage custom structured note templates.
         </p>
       </div>
 
-      <div className="inline-flex gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-full">
+      <div className="inline-flex flex-wrap gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-full">
         <button
           type="button"
           onClick={() => setTab("profile")}
@@ -229,6 +230,16 @@ export default function SettingsPage() {
           }`}
         >
           Background Profile
+        </button>
+        <button
+          type="button"
+          data-testid="settings-tab-api-keys"
+          onClick={() => setTab("api-keys")}
+          className={`min-h-[40px] px-5 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
+            tab === "api-keys" ? "bg-[#161B26] text-white" : "text-[#4A5468] hover:text-[#161B26]"
+          }`}
+        >
+          AI &amp; API Keys
         </button>
         <button
           type="button"
@@ -249,6 +260,8 @@ export default function SettingsPage() {
           profile={profile}
           onSave={updateBackground}
         />
+      ) : tab === "api-keys" ? (
+        <ApiKeysSettingsPanel />
       ) : (
         <div className="space-y-6">
           <form

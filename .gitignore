@@ -39,7 +39,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # Database & Storage
-storage/
+#storage/
 backend/storage/
 *.db
 *.sqlite3

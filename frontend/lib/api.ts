@@ -10,6 +10,8 @@ export {
   projectApi,
   tagApi,
   noteApi,
+  usageApi,
+  apiKeyApi,
   triggerBlobDownload,
 } from "./api/services";
 

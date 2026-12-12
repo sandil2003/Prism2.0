@@ -51,6 +51,16 @@ class IPaperService(ABC):
         pass
 
     @abstractmethod
+    async def confirm_presigned_upload(
+        self,
+        object_key: str,
+        filename: str,
+        user_id: str,
+        folder_id: Optional[str] = None,
+    ) -> AnalysisJob:
+        pass
+
+    @abstractmethod
     async def import_paper(self, source: str, user_id: str, folder_id: Optional[str] = None) -> AnalysisJob:
         pass
 
@@ -130,6 +140,48 @@ class PaperService(IPaperService):
         if folder.folder_type != "YEAR":
             raise ValueError("Papers can only be placed inside a Year subfolder or left Unfiled.")
 
+    async def _persist_paper_and_job(
+        self,
+        clean_filename: str,
+        file_path: str,
+        content_hash: str,
+        file_size_bytes: int,
+        user_id: Optional[str],
+        folder_id: Optional[str],
+        source_type: str,
+        source_url: Optional[str],
+        metadata_override: Optional[dict] = None,
+    ) -> AnalysisJob:
+        meta = metadata_override or {}
+        paper_title = meta.get("title") or clean_filename.replace(".pdf", "").replace("_", " ").title()
+        paper = Paper(
+            user_id=user_id,
+            folder_id=folder_id,
+            title=paper_title,
+            authors=meta.get("authors") or [],
+            abstract=meta.get("abstract") or "",
+            file_path=file_path,
+            content_sha256=content_hash,
+            file_size_bytes=file_size_bytes,
+            page_count=1,
+            publication_year=meta.get("publication_year"),
+            doi=meta.get("doi"),
+            venue=meta.get("venue"),
+            source_type=source_type,
+            source_url=source_url,
+        )
+        await self._paper_repo.add(paper)
+
+        job = AnalysisJob(
+            paper_id=paper.id,
+            status="UPLOADING",
+            current_step="Uploaded PDF file",
+            progress_percentage=5.0,
+        )
+        await self._job_repo.add(job)
+        logger.info(f"Initialized Paper ID {paper.id} (Job {job.id})")
+        return job
+
     async def upload_paper(
         self,
         filename: str,
@@ -154,36 +206,54 @@ class PaperService(IPaperService):
 
         clean_filename = filename or "paper.pdf"
         _, file_path = await self._storage_service.save_file(clean_filename, file_bytes)
-
-        meta = metadata_override or {}
-        paper_title = meta.get("title") or clean_filename.replace(".pdf", "").replace("_", " ").title()
-        paper = Paper(
+        return await self._persist_paper_and_job(
+            clean_filename=clean_filename,
+            file_path=file_path,
+            content_hash=content_hash,
+            file_size_bytes=len(file_bytes),
             user_id=user_id,
             folder_id=folder_id,
-            title=paper_title,
-            authors=meta.get("authors") or [],
-            abstract=meta.get("abstract") or "",
-            file_path=file_path,
-            content_sha256=content_hash,
-            file_size_bytes=len(file_bytes),
-            page_count=1,
-            publication_year=meta.get("publication_year"),
-            doi=meta.get("doi"),
-            venue=meta.get("venue"),
             source_type=source_type,
             source_url=source_url,
+            metadata_override=metadata_override,
         )
-        await self._paper_repo.add(paper)
 
-        job = AnalysisJob(
-            paper_id=paper.id,
-            status="UPLOADING",
-            current_step="Uploaded PDF file",
-            progress_percentage=5.0,
+    async def confirm_presigned_upload(
+        self,
+        object_key: str,
+        filename: str,
+        user_id: str,
+        folder_id: Optional[str] = None,
+    ) -> AnalysisJob:
+        """Verify tenant-scoped object in S3/Backblaze B2, check %PDF- & SHA-256 dedup, and enqueue job."""
+        expected_prefix = f"uploads/{user_id}/"
+        if not object_key.startswith(expected_prefix) or ".." in object_key:
+            raise ValueError("Invalid upload object key for current user.")
+
+        await self._validate_manual_folder(user_id, folder_id)
+        file_bytes = await self._storage_service.read_file(object_key)
+        if not validate_pdf_file("application/pdf", file_bytes):
+            await self._storage_service.delete_file(object_key)
+            raise ValueError("Uploaded object is not a valid PDF or exceeds 50MB limit.")
+
+        content_hash = compute_sha256(file_bytes)
+        existing = await self._paper_repo.get_by_sha256(user_id, content_hash)
+        if existing:
+            await self._storage_service.delete_file(object_key)
+            raise DuplicatePaperError(existing)
+
+        to_uri = getattr(self._storage_service, "to_uri", None)
+        stored_path = to_uri(object_key) if callable(to_uri) else object_key
+        return await self._persist_paper_and_job(
+            clean_filename=filename or "paper.pdf",
+            file_path=stored_path,
+            content_hash=content_hash,
+            file_size_bytes=len(file_bytes),
+            user_id=user_id,
+            folder_id=folder_id,
+            source_type="UPLOAD",
+            source_url=None,
         )
-        await self._job_repo.add(job)
-        logger.info(f"Initialized Paper ID {paper.id} (Job {job.id})")
-        return job
 
     async def import_paper(self, source: str, user_id: str, folder_id: Optional[str] = None) -> AnalysisJob:
         """Import an open-access PDF via arXiv ID/URL or DOI string/URL."""

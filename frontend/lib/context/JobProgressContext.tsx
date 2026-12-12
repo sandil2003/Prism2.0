@@ -122,6 +122,10 @@ export function useJobProgress() {
   return ctx;
 }
 
+export function useOptionalJobProgress() {
+  return useContext(JobProgressStateContext);
+}
+
 export function useJobProgressActions() {
   const ctx = useContext(JobProgressActionsContext);
   if (!ctx) throw new Error("useJobProgressActions must be used within JobProgressProvider");
