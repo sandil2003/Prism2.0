@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, bankApi, type DuplicatePaperDetail, type FolderTreeResponse } from "@/lib/api";
 import { usePaperContext } from "@/lib/context/PaperContext";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 interface UploadPaperModalProps {
   isOpen: boolean;
@@ -307,20 +308,18 @@ export default function UploadPaperModal({
               </label>
               <span className="text-[13px] font-medium text-[#14667D]">Manual placement</span>
             </div>
-            <select
+            <PrismSelect
               id="upload-folder-select"
-              data-testid="upload-folder-select"
+              testId="upload-folder-select"
               value={selectedFolderId}
-              onChange={(e) => setSelectedFolderId(e.target.value)}
-              className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26] focus:bg-white focus:outline-none focus:border-[#248FAD]"
-            >
-              <option value="">Unfiled (organize manually later)</option>
-              {yearOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedFolderId}
+              options={[
+                { value: "", label: "Unfiled (organize manually later)" },
+                ...yearOptions.map((opt) => ({ value: opt.id, label: opt.label })),
+              ]}
+              accent="cerulean"
+              size="lg"
+            />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">

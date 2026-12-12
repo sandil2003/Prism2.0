@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Paper, ProjectCollection } from "@/lib/api";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 interface LinkPaperModalProps {
   isOpen: boolean;
@@ -100,19 +101,17 @@ export default function LinkPaperModal({
             placeholder="Search your Paper Bank..."
             className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px]"
           />
-          <select
-            aria-label="Target sub-collection"
+          <PrismSelect
+            ariaLabel="Target sub-collection"
             value={collectionId}
-            onChange={(e) => setCollectionId(e.target.value)}
-            className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px]"
-          >
-            <option value="">Project Root (No Sub-collection)</option>
-            {collections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCollectionId}
+            options={[
+              { value: "", label: "Project Root (No Sub-collection)" },
+              ...collections.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+            accent="cerulean"
+            size="md"
+          />
         </div>
 
         <div className="max-h-72 overflow-y-auto divide-y divide-[#E8E6DF] border border-[#E8E6DF] rounded-2xl">

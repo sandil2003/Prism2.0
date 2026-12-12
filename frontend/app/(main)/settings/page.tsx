@@ -9,6 +9,7 @@ import {
   type TemplateField,
 } from "@/lib/api";
 import ApiKeysSettingsPanel from "@/components/settings/ApiKeysSettingsPanel";
+import PrismSelect from "@/components/ui/PrismSelect";
 import { useAuth } from "@/lib/context/AuthContext";
 
 function ProfileEditorForm({
@@ -70,20 +71,6 @@ function ProfileEditorForm({
       onSubmit={handleSaveProfile}
       className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9 space-y-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8E6DF]">
-        <span className="text-[14px] font-medium text-[#4A5468]">
-          Profile Calibration:{" "}
-          <code className="font-mono text-[13px] text-[#161B26] bg-[#FAF9F6] px-2.5 py-1 rounded-lg border border-[#E8E6DF]">
-            {profile?.profile_hash || "Active"}
-          </code>
-        </span>
-        {profileSaved && (
-          <span data-testid="settings-profile-saved" className="text-[13px] font-semibold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-4 py-1.5 rounded-full">
-            Profile updated!
-          </span>
-        )}
-      </div>
-
       {saveError && (
         <div
           data-testid="settings-profile-error"
@@ -110,19 +97,21 @@ function ProfileEditorForm({
           >
             Academic Level
           </label>
-          <select
+          <PrismSelect
             id="settings-academic-level"
-            data-testid="settings-academic-level"
+            testId="settings-academic-level"
             value={academicLevel}
-            onChange={(e) => setAcademicLevel(e.target.value)}
-            className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
-          >
-            <option value="Undergraduate">Undergraduate</option>
-            <option value="Master's">Master&apos;s</option>
-            <option value="PhD">PhD</option>
-            <option value="Researcher/Industry">Researcher / Industry</option>
-            <option value="Self-Learner">Self-Learner</option>
-          </select>
+            onChange={setAcademicLevel}
+            options={[
+              { value: "Undergraduate", label: "Undergraduate" },
+              { value: "Master's", label: "Master's" },
+              { value: "PhD", label: "PhD" },
+              { value: "Researcher/Industry", label: "Researcher / Industry" },
+              { value: "Self-Learner", label: "Self-Learner" },
+            ]}
+            accent="obsidian"
+            size="lg"
+          />
         </div>
 
         <div>
@@ -132,16 +121,18 @@ function ProfileEditorForm({
           >
             Domain Familiarity
           </label>
-          <select
+          <PrismSelect
             id="settings-domain-familiarity"
             value={domainFamiliarity}
-            onChange={(e) => setDomainFamiliarity(e.target.value)}
-            className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
-          >
-            <option value="Beginner">Beginner</option>
-            <option value="Intermediate">Intermediate</option>
-            <option value="Expert">Expert</option>
-          </select>
+            onChange={setDomainFamiliarity}
+            options={[
+              { value: "Beginner", label: "Beginner" },
+              { value: "Intermediate", label: "Intermediate" },
+              { value: "Expert", label: "Expert" },
+            ]}
+            accent="obsidian"
+            size="lg"
+          />
         </div>
 
         <div>
@@ -151,16 +142,18 @@ function ProfileEditorForm({
           >
             Math Comfort
           </label>
-          <select
+          <PrismSelect
             id="settings-math-comfort"
             value={mathComfort}
-            onChange={(e) => setMathComfort(e.target.value)}
-            className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
-          >
-            <option value="Conceptual">Conceptual / Minimal Math</option>
-            <option value="Applied">Applied Calculus &amp; Linear Algebra</option>
-            <option value="Formal">Formal Proofs &amp; Derivations</option>
-          </select>
+            onChange={setMathComfort}
+            options={[
+              { value: "Conceptual", label: "Conceptual / Minimal Math" },
+              { value: "Applied", label: "Applied Calculus & Linear Algebra" },
+              { value: "Formal", label: "Formal Proofs & Derivations" },
+            ]}
+            accent="obsidian"
+            size="lg"
+          />
         </div>
 
         <div>
@@ -170,16 +163,18 @@ function ProfileEditorForm({
           >
             Explanation Style
           </label>
-          <select
+          <PrismSelect
             id="settings-explanation-style"
             value={style}
-            onChange={(e) => setStyle(e.target.value)}
-            className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
-          >
-            <option value="Intuitive">Intuitive &amp; Analogy-Driven</option>
-            <option value="Balanced">Balanced Academic</option>
-            <option value="Concise">Concise &amp; Technical</option>
-          </select>
+            onChange={setStyle}
+            options={[
+              { value: "Intuitive", label: "Intuitive & Analogy-Driven" },
+              { value: "Balanced", label: "Balanced Academic" },
+              { value: "Concise", label: "Concise & Technical" },
+            ]}
+            accent="obsidian"
+            size="lg"
+          />
         </div>
 
         <div>
@@ -217,7 +212,7 @@ function ProfileEditorForm({
         </div>
       </div>
 
-      <div className="pt-2">
+      <div className="flex flex-wrap items-center gap-3 pt-2">
         <button
           data-testid="settings-save-profile-btn"
           type="submit"
@@ -226,6 +221,14 @@ function ProfileEditorForm({
         >
           {saving ? "Saving..." : "Save Background Profile"}
         </button>
+        {profileSaved && (
+          <span
+            data-testid="settings-profile-saved"
+            className="text-[13px] font-semibold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-4 py-1.5 rounded-full"
+          >
+            Profile updated!
+          </span>
+        )}
       </div>
     </form>
   );
@@ -312,10 +315,6 @@ export default function SettingsPage() {
   return (
     <div className="max-w-4xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
       <div>
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] mb-3">
-          <span className="w-2 h-2 rounded-full prism-hairline" />
-          <span>Studio Calibration</span>
-        </div>
         <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] mb-2">
           Profile, AI Keys &amp; Note Templates
         </h1>
@@ -445,23 +444,27 @@ export default function SettingsPage() {
                     placeholder="Helper prompt..."
                     className="sm:col-span-4 min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
                   />
-                  <select
-                    aria-label={`Field type for field ${idx + 1}`}
+                  <PrismSelect
+                    ariaLabel={`Field type for field ${idx + 1}`}
                     value={f.field_type}
-                    onChange={(e) => {
+                    onChange={(nextType) => {
                       const next = [...tplFields];
                       next[idx] = {
                         ...f,
-                        field_type: e.target.value as TemplateField["field_type"],
+                        field_type: nextType as TemplateField["field_type"],
                       };
                       setTplFields(next);
                     }}
-                    className="sm:col-span-3 min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
-                  >
-                    <option value="markdown">Markdown + KaTeX</option>
-                    <option value="bullet_list">Bullet List</option>
-                    <option value="rating">Rating</option>
-                  </select>
+                    options={[
+                      { value: "markdown", label: "Markdown + KaTeX" },
+                      { value: "bullet_list", label: "Bullet List" },
+                      { value: "rating", label: "Rating" },
+                    ]}
+                    accent="obsidian"
+                    size="md"
+                    className="sm:col-span-3"
+                    triggerClassName="bg-white border-[#E8E6DF] text-[#161B26] hover:border-[#CFCBC0]"
+                  />
                   <div className="sm:col-span-1 flex justify-end">
                     {tplFields.length > 1 && (
                       <button

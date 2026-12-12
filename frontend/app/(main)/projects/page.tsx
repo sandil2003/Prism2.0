@@ -16,6 +16,7 @@ import {
 import { usePaperContext } from "@/lib/context/PaperContext";
 import dynamic from "next/dynamic";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 const LinkPaperModal = dynamic(() => import("@/components/projects/LinkPaperModal"), {
   ssr: false,
@@ -111,10 +112,6 @@ export default function ResearchProjectsPage() {
     <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#248FAD]" />
-            <span>Cerulean Spectrum · Literature Workspace</span>
-          </div>
           <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
             Research Projects
           </h1>
@@ -327,7 +324,7 @@ export default function ResearchProjectsPage() {
                   setErrorMsg(err instanceof Error ? err.message : "Could not create tag.");
                 }
               }}
-              className="flex gap-2.5 mb-4"
+              className="flex items-center gap-2.5 mb-4"
             >
               <input
                 type="color"
@@ -346,9 +343,11 @@ export default function ResearchProjectsPage() {
               />
               <button
                 type="submit"
-                className="min-h-[42px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[14px] font-semibold hover:bg-[#248FAD] transition-colors cursor-pointer"
+                aria-label="Add tag"
+                title="Add tag"
+                className="w-[42px] h-[42px] shrink-0 inline-flex items-center justify-center rounded-2xl bg-[#161B26] text-white hover:bg-[#248FAD] transition-colors cursor-pointer"
               >
-                +
+                <PrismIcon name="add" size={18} />
               </button>
             </form>
             <div className="flex flex-wrap gap-2">
@@ -504,18 +503,21 @@ export default function ResearchProjectsPage() {
 
               {/* Filter Strip */}
               <div className="flex flex-wrap items-center gap-3 mb-5">
-                <select
-                  aria-label="Filter by reading status"
+                <PrismSelect
+                  ariaLabel="Filter by reading status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[13px] text-[#161B26]"
-                >
-                  <option value="">All Reading Statuses</option>
-                  <option value="TO_READ">To Read</option>
-                  <option value="READING">Reading</option>
-                  <option value="READ">Read</option>
-                  <option value="KEY_REF">Key Reference</option>
-                </select>
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: "", label: "All Reading Statuses" },
+                    { value: "TO_READ", label: "To Read" },
+                    { value: "READING", label: "Reading" },
+                    { value: "READ", label: "Read" },
+                    { value: "KEY_REF", label: "Key Reference" },
+                  ]}
+                  accent="cerulean"
+                  size="md"
+                  className="min-w-[190px]"
+                />
                 {tagFilter && (
                   <button
                     type="button"
@@ -581,14 +583,14 @@ export default function ResearchProjectsPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <select
-                          aria-label={`Reading status for ${pp.paper_title}`}
+                        <PrismSelect
+                          ariaLabel={`Reading status for ${pp.paper_title}`}
                           value={pp.reading_status}
-                          onChange={async (e) => {
+                          onChange={async (nextStatus) => {
                             setErrorMsg(null);
                             try {
                               await projectApi.updatePaper(activeProject.id, pp.paper_id, {
-                                reading_status: e.target.value as ReadingStatus,
+                                reading_status: nextStatus as ReadingStatus,
                               });
                               await loadProjectDetail();
                             } catch (err: unknown) {
@@ -597,24 +599,28 @@ export default function ResearchProjectsPage() {
                               );
                             }
                           }}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-[13px] font-semibold ${
-                            STATUS_BADGE[pp.reading_status]
-                          }`}
-                        >
-                          <option value="TO_READ">To Read</option>
-                          <option value="READING">Reading</option>
-                          <option value="READ">Read</option>
-                          <option value="KEY_REF">Key Ref</option>
-                        </select>
+                          options={[
+                            { value: "TO_READ", label: "To Read" },
+                            { value: "READING", label: "Reading" },
+                            { value: "READ", label: "Read" },
+                            { value: "KEY_REF", label: "Key Ref" },
+                          ]}
+                          accent="cerulean"
+                          size="sm"
+                          pill={true}
+                          align="right"
+                          menuMinWidth={150}
+                          triggerClassName={`font-semibold ${STATUS_BADGE[pp.reading_status]}`}
+                        />
 
-                        <select
-                          aria-label={`Priority for ${pp.paper_title}`}
+                        <PrismSelect
+                          ariaLabel={`Priority for ${pp.paper_title}`}
                           value={pp.priority}
-                          onChange={async (e) => {
+                          onChange={async (nextPriority) => {
                             setErrorMsg(null);
                             try {
                               await projectApi.updatePaper(activeProject.id, pp.paper_id, {
-                                priority: e.target.value as PriorityLevel,
+                                priority: nextPriority as PriorityLevel,
                               });
                               await loadProjectDetail();
                             } catch (err: unknown) {
@@ -623,12 +629,16 @@ export default function ResearchProjectsPage() {
                               );
                             }
                           }}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] text-[#161B26]"
-                        >
-                          <option value="LOW">Low</option>
-                          <option value="MEDIUM">Medium</option>
-                          <option value="HIGH">High</option>
-                        </select>
+                          options={[
+                            { value: "LOW", label: "Low" },
+                            { value: "MEDIUM", label: "Medium" },
+                            { value: "HIGH", label: "High" },
+                          ]}
+                          accent="cerulean"
+                          size="sm"
+                          align="right"
+                          menuMinWidth={130}
+                        />
 
                         <button
                           type="button"

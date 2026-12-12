@@ -113,23 +113,25 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
         />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#4A5468]">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9E7] border border-[#F6DF98] font-semibold text-[#925305]">
-              <span className="w-2 h-2 rounded-full bg-[#D89617]" />
-              <span>
-                {compDoc ? `${compDoc.sections.length}-Section Comprehension` : "Comprehension Reader"}
-              </span>
-            </span>
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#4A5468]">
             {profile && (
-              <span>
-                {profile.academic_level} · {profile.math_comfort_level}
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] text-[#4A5468]">
+                <span className="font-semibold text-[#161B26]">{profile.academic_level}</span>
+                <span aria-hidden="true" className="text-[#CFCBC0]">·</span>
+                <span>{profile.math_comfort_level}</span>
               </span>
             )}
             {result?.thinking_mode && result.thinking_mode !== "off" && (
-              <span className="font-mono text-[#596377]">thinking:{result.thinking_mode}</span>
+              <span className="px-3 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E8E6DF] font-mono text-[12px] text-[#596377]">
+                thinking:{result.thinking_mode}
+              </span>
             )}
-            <Link href="/settings" className="text-[#161B26] font-semibold hover:underline ml-1">
-              Calibrate
+            <Link
+              href="/settings"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E8E6DF] text-[13px] font-semibold text-[#161B26] hover:bg-[#FAF9F6] hover:border-[#CFCBC0] transition-colors"
+            >
+              <PrismIcon name="tune" size={14} className="text-[#4A5468]" />
+              <span>Calibrate</span>
             </Link>
           </div>
 
