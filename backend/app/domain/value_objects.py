@@ -1,5 +1,6 @@
 import hashlib
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
@@ -49,6 +50,37 @@ class AgentRunTelemetry:
     retry_count: int = 0
     job_id: Optional[str] = None
     paper_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+
+class UsageWindow(str, Enum):
+    """Supported rolling and historical time windows for token usage and RPM aggregation."""
+
+    FIFTEEN_MINUTES = "15m"
+    ONE_HOUR = "1h"
+    TWENTY_FOUR_HOURS = "24h"
+    SEVEN_DAYS = "7d"
+    ALL_TIME = "all"
+
+    def cutoff_utc(self, now: datetime) -> Optional[datetime]:
+        """Return the naive UTC lower-bound timestamp for this window, or None for all time."""
+        deltas = {
+            UsageWindow.FIFTEEN_MINUTES: timedelta(minutes=15),
+            UsageWindow.ONE_HOUR: timedelta(hours=1),
+            UsageWindow.TWENTY_FOUR_HOURS: timedelta(hours=24),
+            UsageWindow.SEVEN_DAYS: timedelta(days=7),
+        }
+        delta = deltas.get(self)
+        return (now - delta) if delta is not None else None
+
+
+@dataclass(frozen=True)
+class RpmBucketVO:
+    """Immutable 1-minute aggregation bucket for RPM and token activity."""
+
+    minute_utc: str
+    requests: int
+    tokens: int
 
 
 @dataclass(frozen=True)

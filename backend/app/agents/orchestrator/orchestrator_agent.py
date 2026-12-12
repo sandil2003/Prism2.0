@@ -71,6 +71,7 @@ class OrchestratorAgent:
         images: Optional[List[ImagePayload]] = None,
         thinking_mode: str = settings.LLM_THINKING_MODE,
         db: Optional[AsyncSession] = None,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Phase 1 (Critical Path): Synthesize and deterministically validate the flagship
@@ -97,6 +98,7 @@ class OrchestratorAgent:
             thinking_mode=thinking_mode,
             job_id=job_id,
             paper_id=paper_id,
+            user_id=user_id,
             retry_count=0,
             persist_run=False,
             telemetry_sink=telemetry_runs,
@@ -129,6 +131,7 @@ class OrchestratorAgent:
                 thinking_mode=thinking_mode,
                 job_id=job_id,
                 paper_id=paper_id,
+                user_id=user_id,
                 validation_issues=validation_res.issues,
                 suggested_corrections=validation_res.suggested_corrections,
                 retry_count=1,
@@ -166,6 +169,7 @@ class OrchestratorAgent:
         doc: ParsedDocument,
         job_id: Optional[str] = None,
         db: Optional[AsyncSession] = None,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Phase 2 (Async Enrichment): Run MathVisualAgent and RelatedWorksGapsAgent on the FAST tier
@@ -184,6 +188,7 @@ class OrchestratorAgent:
                 doc.equations,
                 job_id=job_id,
                 paper_id=paper_id,
+                user_id=user_id,
                 thinking_mode="off",
                 persist_run=False,
                 telemetry_sink=telemetry_runs,
@@ -194,6 +199,7 @@ class OrchestratorAgent:
                 doc.citations,
                 job_id=job_id,
                 paper_id=paper_id,
+                user_id=user_id,
                 thinking_mode="off",
                 persist_run=False,
                 telemetry_sink=telemetry_runs,
@@ -224,6 +230,7 @@ class OrchestratorAgent:
         images: Optional[List[ImagePayload]] = None,
         thinking_mode: str = settings.LLM_THINKING_MODE,
         run_enrichment: bool = False,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Run Phase 1 comprehension (and optionally Phase 2 enrichment synchronously if requested)."""
         phase1 = await self.run_phase1_comprehension(
@@ -234,9 +241,15 @@ class OrchestratorAgent:
             profile=profile,
             images=images,
             thinking_mode=thinking_mode,
+            user_id=user_id,
         )
         if run_enrichment:
-            phase2 = await self.run_phase2_enrichment(paper_id=paper_id, doc=doc, job_id=job_id)
+            phase2 = await self.run_phase2_enrichment(
+                paper_id=paper_id,
+                doc=doc,
+                job_id=job_id,
+                user_id=user_id,
+            )
             phase1["math_visuals"] = phase2["math_visuals"]
             phase1["related_research"] = phase2["related_research"]
         return phase1

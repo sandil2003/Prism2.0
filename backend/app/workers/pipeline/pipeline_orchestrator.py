@@ -95,6 +95,7 @@ class PaperAnalysisPipeline:
         job_id: str,
         session_maker: async_sessionmaker[AsyncSession],
         orchestrator: Optional[OrchestratorAgent] = None,
+        user_id: Optional[str] = None,
     ) -> None:
         """
         Phase 2 Async Enrichment: runs FAST-tier MathVisualAgent & RelatedWorksGapsAgent,
@@ -107,6 +108,7 @@ class PaperAnalysisPipeline:
                     paper_id=paper_id,
                     doc=parsed_doc,
                     job_id=job_id,
+                    user_id=user_id,
                 )
 
                 bg_ctx = PipelineContext(
@@ -211,6 +213,7 @@ class PaperAnalysisPipeline:
                         parsed_doc=context.parsed_doc,
                         job_id=job.id,
                         session_maker=session_maker,
+                        user_id=paper.user_id,
                     )
                 )
             if await_background:

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.database.models  # noqa: F401 - register all ORM models before create_all
 from app.api.dependencies import get_cache, get_db_session
-from app.api.routes import auth, bank, internal_jobs, jobs, notes, papers, profile, projects, results, tags
+from app.api.routes import auth, bank, internal_jobs, jobs, notes, papers, profile, projects, results, tags, usage
 from app.core.cache import ICacheService
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
@@ -58,6 +58,14 @@ async def lifespan(app: FastAPI):
             "ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS model_used VARCHAR;",
             "ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS comprehension_document JSON;",
             "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS thinking_mode VARCHAR DEFAULT 'off';",
+            "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS user_id VARCHAR;",
+            "CREATE INDEX IF NOT EXISTS ix_agent_runs_user_id ON agent_runs (user_id);",
+            "CREATE INDEX IF NOT EXISTS ix_agent_runs_paper_id ON agent_runs (paper_id);",
+            "UPDATE agent_runs SET user_id = papers.user_id FROM papers WHERE agent_runs.paper_id = papers.id AND agent_runs.user_id IS NULL;",
+            "ALTER TABLE agent_runs DROP CONSTRAINT IF EXISTS agent_runs_paper_id_fkey;",
+            "ALTER TABLE agent_runs ADD CONSTRAINT agent_runs_paper_id_fkey FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE SET NULL;",
+            "ALTER TABLE agent_runs DROP CONSTRAINT IF EXISTS agent_runs_job_id_fkey;",
+            "ALTER TABLE agent_runs ADD CONSTRAINT agent_runs_job_id_fkey FOREIGN KEY (job_id) REFERENCES analysis_jobs(id) ON DELETE SET NULL;",
         ]
         for sql in migrations:
             try:
@@ -99,6 +107,7 @@ app.include_router(results.router, prefix=settings.API_V1_STR)
 app.include_router(projects.router, prefix=settings.API_V1_STR)
 app.include_router(tags.router, prefix=settings.API_V1_STR)
 app.include_router(notes.router, prefix=settings.API_V1_STR)
+app.include_router(usage.router, prefix=settings.API_V1_STR)
 app.include_router(internal_jobs.router, prefix=settings.API_V1_STR)
 
 

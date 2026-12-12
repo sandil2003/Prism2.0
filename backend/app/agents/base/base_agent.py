@@ -57,6 +57,7 @@ class BaseAgent(ABC):
     def telemetry_to_orm(telemetry: AgentRunTelemetry) -> AgentRun:
         """Convert an immutable AgentRunTelemetry record into an AgentRun ORM entity."""
         return AgentRun(
+            user_id=telemetry.user_id,
             job_id=telemetry.job_id,
             paper_id=telemetry.paper_id,
             agent_name=telemetry.agent_name,
@@ -77,6 +78,7 @@ class BaseAgent(ABC):
         system_prompt: Optional[str] = None,
         job_id: Optional[str] = None,
         paper_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         images: Optional[List[ImagePayload]] = None,
         thinking_mode: str = "off",
         temperature: float = 0.1,
@@ -120,6 +122,7 @@ class BaseAgent(ABC):
                 retry_count=retry_count,
                 job_id=job_id,
                 paper_id=paper_id,
+                user_id=user_id,
             )
             self._last_telemetry = telemetry
             if telemetry_sink is not None:

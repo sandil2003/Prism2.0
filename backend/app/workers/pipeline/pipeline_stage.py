@@ -237,6 +237,7 @@ class MultiAgentAnalysisStage(IPipelineStage):
             images=context.filtered_figures,
             thinking_mode=context.thinking_mode,
             db=context.session,
+            user_id=context.paper.user_id if context.paper else None,
         )
         context.analysis_results = results
         logger.info(f"Completed Phase-1 MultiAgentAnalysisStage for Paper {context.paper_id}")

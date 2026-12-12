@@ -18,6 +18,7 @@ from app.repositories.job_repository import IJobRepository, SqlAlchemyJobReposit
 from app.repositories.note_repository import INoteRepository, SqlAlchemyNoteRepository
 from app.repositories.paper_repository import IPaperRepository, SqlAlchemyPaperRepository
 from app.repositories.project_repository import IProjectRepository, SqlAlchemyProjectRepository
+from app.repositories.usage_repository import IUsageRepository, SqlAlchemyUsageRepository
 from app.repositories.user_repository import IUserRepository, SqlAlchemyUserRepository
 from app.services.auth_service import AuthService, IAuthService, IOAuthProvider, StubOAuthProvider
 from app.services.bank_service import BankService, IBankService
@@ -27,6 +28,7 @@ from app.services.profile_service import IProfileService, ProfileService
 from app.services.project_service import IProjectService, ProjectService
 from app.services.results_service import AnalysisResultsService, IAnalysisResultsService
 from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
+from app.services.usage_service import IUsageService, UsageService
 from app.workers.dispatcher import IJobDispatcher, build_job_dispatcher
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -94,6 +96,10 @@ def get_note_repository(db: AsyncSession = Depends(get_db_session)) -> INoteRepo
     return SqlAlchemyNoteRepository(db)
 
 
+def get_usage_repository(db: AsyncSession = Depends(get_db_session)) -> IUsageRepository:
+    return SqlAlchemyUsageRepository(db)
+
+
 def get_auth_service(
     user_repo: IUserRepository = Depends(get_user_repository),
     cache: ICacheService = Depends(get_cache),
@@ -159,6 +165,13 @@ def get_note_service(
     project_repo: IProjectRepository = Depends(get_project_repository),
 ) -> INoteService:
     return NoteService(note_repo=note_repo, paper_repo=paper_repo, project_repo=project_repo)
+
+
+def get_usage_service(
+    usage_repo: IUsageRepository = Depends(get_usage_repository),
+    cache: ICacheService = Depends(get_cache),
+) -> IUsageService:
+    return UsageService(usage_repo=usage_repo, cache=cache)
 
 
 async def get_current_user(

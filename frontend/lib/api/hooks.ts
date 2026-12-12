@@ -7,6 +7,7 @@ import {
   projectApi,
   resultsApi,
   tagApi,
+  usageApi,
 } from "./services";
 import type {
   CitationItem,
@@ -15,6 +16,8 @@ import type {
   Paper,
   ResearchProject,
   Tag,
+  UsageSummary,
+  UsageWindow,
 } from "./types";
 
 export const SWR_KEYS = {
@@ -25,6 +28,8 @@ export const SWR_KEYS = {
   folderTree: "/bank/folders",
   projects: "/projects",
   tags: "/tags",
+  usageSummary: (window: UsageWindow, paperId?: string | null) =>
+    paperId ? `/usage/summary?window=${window}&paper_id=${paperId}` : `/usage/summary?window=${window}`,
 } as const;
 
 export function usePapers(enabled = true) {
@@ -69,4 +74,16 @@ export function useProjects(enabled = true) {
 
 export function useTags(enabled = true) {
   return useSWR<Tag[]>(enabled ? SWR_KEYS.tags : null, () => tagApi.list());
+}
+
+export function useUsageSummary(
+  window: UsageWindow,
+  paperId: string | null | undefined,
+  enabled = true
+) {
+  return useSWR<UsageSummary>(
+    enabled ? SWR_KEYS.usageSummary(window, paperId) : null,
+    () => usageApi.getSummary(window, paperId),
+    { refreshInterval: enabled ? 10_000 : 0 }
+  );
 }

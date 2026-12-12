@@ -38,6 +38,7 @@ class User(Base):
     tags = relationship("Tag", back_populates="user", cascade="all, delete-orphan")
     note_templates = relationship("NoteTemplate", back_populates="user", cascade="all, delete-orphan")
     notes = relationship("PaperNote", back_populates="user", cascade="all, delete-orphan")
+    agent_runs = relationship("AgentRun", back_populates="user", cascade="all, delete-orphan")
 
 
 class Paper(Base):
@@ -215,8 +216,9 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    job_id = Column(String, ForeignKey("analysis_jobs.id", ondelete="CASCADE"), nullable=True)
-    paper_id = Column(String, ForeignKey("papers.id", ondelete="CASCADE"), nullable=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    job_id = Column(String, ForeignKey("analysis_jobs.id", ondelete="SET NULL"), nullable=True)
+    paper_id = Column(String, ForeignKey("papers.id", ondelete="SET NULL"), nullable=True, index=True)
     agent_name = Column(String, nullable=False)
     model_name = Column(String, nullable=False)
     thinking_mode = Column(String, default="off")
@@ -227,6 +229,8 @@ class AgentRun(Base):
     error_log = Column(Text, nullable=True)
     retry_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User", back_populates="agent_runs")
 
 
 class Visualization(Base):

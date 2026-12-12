@@ -402,6 +402,7 @@ class AnalysisResultsService(IAnalysisResultsService):
                     profile=profile,
                     images=loaded_images,
                     thinking_mode=settings.LLM_THINKING_MODE,
+                    user_id=paper.user_id,
                 )
 
                 baseline = await results_repo.get_by_paper_id(paper_id)
@@ -493,6 +494,7 @@ class AnalysisResultsService(IAnalysisResultsService):
             profile=profile,
             images=loaded_images,
             thinking_mode=settings.LLM_THINKING_MODE,
+            user_id=user_id,
         )
 
         baseline = await self._results_repo.get_by_paper_id(paper_id)

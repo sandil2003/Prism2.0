@@ -22,6 +22,8 @@ import type {
   ResearchProject,
   Tag,
   TemplateField,
+  UsageSummary,
+  UsageWindow,
   UserLoginData,
   UserRegistrationData,
 } from "./types";
@@ -507,6 +509,14 @@ export const noteApi = {
 
   exportNote(noteId: string, format: "md" | "pdf"): Promise<{ blob: Blob; filename: string }> {
     return apiClient.downloadBlob(`/notes/${noteId}/export?format=${format}`);
+  },
+};
+
+export const usageApi = {
+  getSummary(window: UsageWindow = "24h", paperId?: string | null): Promise<UsageSummary> {
+    const params = new URLSearchParams({ window });
+    if (paperId) params.set("paper_id", paperId);
+    return apiClient.request<UsageSummary>(`/usage/summary?${params.toString()}`);
   },
 };
 

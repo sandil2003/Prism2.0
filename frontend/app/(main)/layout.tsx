@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Navbar from "@/components/layout/Navbar";
@@ -8,9 +9,14 @@ import { JobProgressProvider } from "@/lib/context/JobProgressContext";
 import { PaperProvider } from "@/lib/context/PaperContext";
 import { useAuth } from "@/lib/context/AuthContext";
 
+const UsageSidePanel = dynamic(() => import("@/components/usage/UsageSidePanel"), {
+  ssr: false,
+});
+
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, isAuthLoading } = useAuth();
+  const [isUsageOpen, setIsUsageOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -38,11 +44,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     <JobProgressProvider>
       <PaperProvider>
         <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
-          <Navbar />
+          <Navbar
+            onToggleUsagePanel={() => setIsUsageOpen((open) => !open)}
+            isUsagePanelOpen={isUsageOpen}
+          />
           <Sidebar />
           <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
             {children}
           </main>
+          {isUsageOpen && (
+            <UsageSidePanel isOpen={isUsageOpen} onClose={() => setIsUsageOpen(false)} />
+          )}
         </div>
       </PaperProvider>
     </JobProgressProvider>
