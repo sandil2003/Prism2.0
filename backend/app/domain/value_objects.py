@@ -207,6 +207,35 @@ class ImagePayload:
 
 
 @dataclass(frozen=True)
+class ExtractedCitation:
+    """Immutable value object representing a parsed bibliographic citation."""
+
+    citation_key: str
+    title: str
+    authors: Tuple[str, ...] = ()
+    year: Optional[int] = None
+    venue: Optional[str] = None
+    doi: Optional[str] = None
+    url: Optional[str] = None
+    raw_reference: str = ""
+    citation_context: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize into a dictionary compatible with ParsedDocument.citations."""
+        return {
+            "citation_key": self.citation_key,
+            "title": self.title,
+            "authors": list(self.authors),
+            "year": self.year,
+            "venue": self.venue,
+            "doi": self.doi,
+            "url": self.url,
+            "raw_reference": self.raw_reference,
+            "citation_context": self.citation_context,
+        }
+
+
+@dataclass(frozen=True)
 class ParsedDocument:
     """Immutable value object representing a completely parsed academic paper."""
 

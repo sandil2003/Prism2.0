@@ -42,7 +42,10 @@ class Settings(BaseSettings):
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
     DOCLING_ENABLED: bool = True
     DOCLING_DO_OCR: bool = False
+    DOCLING_DO_FORMULA_ENRICHMENT: bool = True
     DOCLING_IMAGES_SCALE: float = 2.0
+    DOCLING_MAX_NUM_PAGES: int = 200
+    MAX_EXTRACTED_CITATIONS: int = 500
     MAX_LLM_FIGURES: int = 10
     MAX_FIGURE_EDGE_PX: int = 1024
     MIN_FIGURE_EDGE_PX: int = 150

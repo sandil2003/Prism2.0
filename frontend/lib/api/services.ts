@@ -218,6 +218,12 @@ export const paperApi = {
   getCitations(paperId: string): Promise<CitationItem[]> {
     return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations`);
   },
+
+  reextractCitations(paperId: string): Promise<CitationItem[]> {
+    return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations/reextract`, {
+      method: "POST",
+    });
+  },
 };
 
 export const jobApi = {

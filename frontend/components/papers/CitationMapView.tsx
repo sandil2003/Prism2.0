@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePaper, usePaperCitations } from "@/lib/api/hooks";
+import { useSWRConfig } from "swr";
+import { ApiError, paperApi } from "@/lib/api";
+import { SWR_KEYS, usePaper, usePaperCitations } from "@/lib/api/hooks";
+import type { CitationItem } from "@/lib/api/types";
 import { usePaperContext } from "@/lib/context/PaperContext";
 import { prismSpectrum } from "@/lib/theme/prismSpectrum";
 import EmptyPaperState from "@/components/ui/EmptyPaperState";
@@ -12,7 +15,61 @@ interface CitationMapViewProps {
   paperId: string;
 }
 
+interface ConstellationNode {
+  citation: CitationItem;
+  index: number;
+  ring: number;
+  radius: number;
+  x: number;
+  y: number;
+}
+
+interface ConstellationLayout {
+  nodes: ConstellationNode[];
+  rings: number[];
+  ringRadii: number[];
+  halfSpan: number;
+}
+
+function computeConstellationLayout(items: CitationItem[]): ConstellationLayout {
+  const nodes: ConstellationNode[] = [];
+  const ringRadii: number[] = [];
+  let cursor = 0;
+  let ring = 0;
+
+  while (cursor < items.length) {
+    const capacity = 10 + ring * 8;
+    const count = Math.min(capacity, items.length - cursor);
+    const radius = 130 + ring * 92;
+    const angleOffset = ring % 2 === 1 ? Math.PI / count : 0;
+    ringRadii.push(radius);
+
+    for (let slot = 0; slot < count; slot++) {
+      const idx = cursor + slot;
+      const angle = (slot / count) * 2 * Math.PI - Math.PI / 2 + angleOffset;
+      nodes.push({
+        citation: items[idx],
+        index: idx,
+        ring,
+        radius,
+        x: radius * Math.cos(angle),
+        y: radius * Math.sin(angle),
+      });
+    }
+
+    cursor += count;
+    ring += 1;
+  }
+
+  const maxRadius = ringRadii.length > 0 ? ringRadii[ringRadii.length - 1] : 130;
+  const halfSpan = Math.max(240, maxRadius + 68);
+  const rings = ringRadii.map((_, idx) => idx);
+
+  return { nodes, rings, ringRadii, halfSpan };
+}
+
 export default function CitationMapView({ paperId }: CitationMapViewProps) {
+  const { mutate } = useSWRConfig();
   const { papers, selectedPaperId, selectPaper } = usePaperContext();
   const cachedPaper = useMemo(() => papers.find((p) => p.id === paperId) ?? null, [papers, paperId]);
   const { data: paper, isLoading: paperLoading } = usePaper(paperId, cachedPaper);
@@ -22,6 +79,10 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
   const [viewMode, setViewMode] = useState<"list" | "network">("list");
   const [selectedCitationId, setSelectedCitationId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeRing, setActiveRing] = useState<number | "all">("all");
+  const [zoom, setZoom] = useState(1);
+  const [reextracting, setReextracting] = useState(false);
+  const [reextractError, setReextractError] = useState<string | null>(null);
 
   useEffect(() => {
     if (paperId && paperId !== selectedPaperId) {
@@ -30,16 +91,57 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
   }, [paperId, selectedPaperId, selectPaper]);
 
   const filteredCitations = useMemo(() => {
-    if (!searchQuery) return citations;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return citations;
     return citations.filter(
       (c) =>
         c.title.toLowerCase().includes(q) ||
+        (c.citation_key && c.citation_key.toLowerCase().includes(q)) ||
+        (c.year && String(c.year).includes(q)) ||
         (c.authors && c.authors.some((a) => a.toLowerCase().includes(q))) ||
         (c.venue && c.venue.toLowerCase().includes(q)) ||
+        (c.raw_reference && c.raw_reference.toLowerCase().includes(q)) ||
         (c.citation_context && c.citation_context.toLowerCase().includes(q))
     );
   }, [citations, searchQuery]);
+
+  const constellation = useMemo(() => computeConstellationLayout(filteredCitations), [filteredCitations]);
+
+  const effectiveRing: number | "all" =
+    activeRing !== "all" && !constellation.rings.includes(activeRing) ? "all" : activeRing;
+
+  const visibleNodes = useMemo(() => {
+    if (effectiveRing === "all") return constellation.nodes;
+    return constellation.nodes.filter((n) => n.ring === effectiveRing);
+  }, [constellation.nodes, effectiveRing]);
+
+  const visibleHalfSpan = useMemo(() => {
+    if (effectiveRing === "all") return constellation.halfSpan;
+    const focusedRadius = constellation.ringRadii[effectiveRing] ?? 130;
+    return Math.max(220, focusedRadius + 68);
+  }, [constellation.halfSpan, constellation.ringRadii, effectiveRing]);
+
+  const handleReextract = async () => {
+    if (!paperId || reextracting) return;
+    setReextracting(true);
+    setReextractError(null);
+    try {
+      const updated = await paperApi.reextractCitations(paperId);
+      await mutate(SWR_KEYS.citations(paperId), updated, false);
+      setActiveRing("all");
+      setSelectedCitationId(updated[0]?.id ?? null);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setReextractError(err.message);
+      } else if (err instanceof Error) {
+        setReextractError(err.message);
+      } else {
+        setReextractError("Unable to re-extract references from this paper.");
+      }
+    } finally {
+      setReextracting(false);
+    }
+  };
 
   if (paperLoading && !paper) {
     return (
@@ -58,7 +160,12 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
     );
   }
 
-  const activeCitation = citations.find((c) => c.id === selectedCitationId) || citations[0];
+  const activeCitation =
+    filteredCitations.find((c) => c.id === selectedCitationId) ||
+    filteredCitations[0] ||
+    citations[0];
+
+  const isFiltered = searchQuery.trim().length > 0;
 
   return (
     <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
@@ -89,7 +196,7 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
         </p>
       </header>
 
-      <div className="bg-white border border-[#E8E6DF] rounded-[24px] p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E8E6DF] rounded-[24px] p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="inline-flex items-center bg-[#FAF9F6] border border-[#E8E6DF] p-1.5 rounded-full self-start">
           <button
             type="button"
@@ -120,7 +227,23 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
           <span className="text-[13px] text-[#4A5468] font-mono hidden md:inline">
             {searchQuery.trim() ? `${filteredCitations.length} of ${citations.length}` : citations.length} references
           </span>
-          <div className="relative w-full sm:w-72">
+
+          <button
+            type="button"
+            onClick={handleReextract}
+            disabled={reextracting}
+            data-testid="reextract-citations-btn"
+            className="btn-prism-ghost min-h-[40px] px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+          >
+            <PrismIcon
+              name="refresh"
+              size={15}
+              className={reextracting ? "animate-spin" : ""}
+            />
+            <span>{reextracting ? "Re-extracting..." : "Re-extract References"}</span>
+          </button>
+
+          <div className="relative w-full sm:w-64">
             <PrismIcon
               name="search"
               size={18}
@@ -150,6 +273,13 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
         </div>
       </div>
 
+      {reextractError && (
+        <div className="bg-[#FDF1F4] border border-[#F5C2CF] text-[#9B163B] rounded-2xl px-4 py-3 text-[14px] flex items-center gap-2.5">
+          <PrismIcon name="error" size={18} />
+          <span>{reextractError}</span>
+        </div>
+      )}
+
       {citationsLoading && !fetchedCitations ? (
         <div className="space-y-4 animate-pulse">
           {[1, 2, 3].map((i) => (
@@ -157,12 +287,30 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
           ))}
         </div>
       ) : citations.length === 0 ? (
-        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center">
+        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center space-y-4">
           <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
             No citations extracted
           </h3>
+          <p className="text-[14px] text-[#4A5468]">
+            This paper did not have a standard references section detected yet.
+          </p>
+          <button
+            type="button"
+            onClick={handleReextract}
+            disabled={reextracting}
+            className="btn-prism min-h-[42px] px-5 py-2 text-[14px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <PrismIcon name="refresh" size={16} className={reextracting ? "animate-spin" : ""} />
+            <span>{reextracting ? "Re-extracting..." : "Re-extract References"}</span>
+          </button>
+        </div>
+      ) : filteredCitations.length === 0 ? (
+        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center">
+          <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+            No matching citations
+          </h3>
           <p className="text-[14px] text-[#4A5468] mt-1.5">
-            This paper did not have a standard references section detected.
+            Try clearing or adjusting your search query across {citations.length} extracted references.
           </p>
         </div>
       ) : viewMode === "list" ? (
@@ -189,6 +337,7 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
         <div className="space-y-4">
           {filteredCitations.map((cit, idx) => {
             const facet = prismSpectrum.getFacetByIndex(idx);
+            const hasMetaLine = (cit.authors && cit.authors.length > 0) || cit.year || cit.venue;
             return (
               <div
                 key={cit.id}
@@ -211,11 +360,25 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                       {cit.title}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#4A5468] mb-4">
-                      <span>{cit.authors?.join(", ") || "Authors"}</span>
-                      {cit.year && <span className="font-mono text-[#161B26]">· {cit.year}</span>}
-                      {cit.venue && <span>· {cit.venue}</span>}
-                    </div>
+                    {hasMetaLine && (
+                      <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#4A5468] mb-3.5">
+                        {cit.authors && cit.authors.length > 0 && (
+                          <span>{cit.authors.join(", ")}</span>
+                        )}
+                        {cit.year && (
+                          <span className="font-mono text-[#161B26]">
+                            {cit.authors && cit.authors.length > 0 ? `· ${cit.year}` : cit.year}
+                          </span>
+                        )}
+                        {cit.venue && <span>· {cit.venue}</span>}
+                      </div>
+                    )}
+
+                    {cit.raw_reference && (
+                      <p className="text-[13px] text-[#5C667A] leading-relaxed mb-3.5">
+                        {cit.raw_reference}
+                      </p>
+                    )}
 
                     {cit.citation_context && (
                       <div className="bg-[#ECF8FC]/65 border-l-3 border-[#248FAD] p-4 rounded-r-2xl mb-4">
@@ -228,30 +391,32 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-5 text-[13px] pt-3 border-t border-[#E8E6DF] font-mono">
-                      {cit.doi && (
-                        <a
-                          href={cit.doi.startsWith("http") ? cit.doi : `https://doi.org/${cit.doi}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[#14667D] hover:underline flex items-center gap-1.5 font-semibold"
-                        >
-                          <PrismIcon name="link" size={16} />
-                          <span>DOI: {cit.doi.replace("https://doi.org/", "")}</span>
-                        </a>
-                      )}
-                      {cit.url && (
-                        <a
-                          href={cit.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[#161B26] hover:underline flex items-center gap-1.5 font-semibold"
-                        >
-                          <PrismIcon name="open_in_new" size={16} />
-                          <span>Source</span>
-                        </a>
-                      )}
-                    </div>
+                    {(cit.doi || cit.url) && (
+                      <div className="flex flex-wrap items-center gap-5 text-[13px] pt-3 border-t border-[#E8E6DF] font-mono">
+                        {cit.doi && (
+                          <a
+                            href={cit.doi.startsWith("http") ? cit.doi : `https://doi.org/${cit.doi}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#14667D] hover:underline flex items-center gap-1.5 font-semibold"
+                          >
+                            <PrismIcon name="link" size={16} />
+                            <span>DOI: {cit.doi.replace("https://doi.org/", "")}</span>
+                          </a>
+                        )}
+                        {cit.url && (
+                          <a
+                            href={cit.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#161B26] hover:underline flex items-center gap-1.5 font-semibold"
+                          >
+                            <PrismIcon name="open_in_new" size={16} />
+                            <span>Source</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -261,40 +426,127 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
         )
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col justify-between overflow-hidden">
-            <div className="flex justify-between items-center mb-4 text-[14px]">
-              <span className="font-semibold text-[#161B26]">Click any node to inspect</span>
-              <span className="text-[#4A5468] font-mono text-[13px]">Center: Current Paper</span>
+          <div className="lg:col-span-8 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col justify-between overflow-hidden gap-4">
+            <div className="flex flex-wrap justify-between items-center gap-3 text-[14px]">
+              <div className="flex items-center gap-2.5">
+                <span className="font-semibold text-[#161B26]">Click any node to inspect</span>
+                <span className="text-[#4A5468] font-mono text-[12px]">
+                  ({visibleNodes.length} shown)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(1))))}
+                  aria-label="Zoom out constellation"
+                  className="px-2.5 py-1 rounded-lg border border-[#E8E6DF] bg-[#FAF9F6] text-[12px] font-mono text-[#161B26] hover:border-[#248FAD] cursor-pointer"
+                >
+                  -
+                </button>
+                <span className="px-2 text-[12px] font-mono text-[#4A5468]">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.2).toFixed(1))))}
+                  aria-label="Zoom in constellation"
+                  className="px-2.5 py-1 rounded-lg border border-[#E8E6DF] bg-[#FAF9F6] text-[12px] font-mono text-[#161B26] hover:border-[#248FAD] cursor-pointer"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  className="px-2.5 py-1 rounded-lg border border-[#E8E6DF] bg-[#FAF9F6] text-[12px] font-medium text-[#4A5468] hover:text-[#161B26] cursor-pointer"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
 
-            <div className="relative w-full aspect-[16/10] bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl overflow-hidden flex items-center justify-center">
-              <svg viewBox="0 0 640 400" className="w-full h-full">
-                {citations.slice(0, 8).map((cit, idx) => {
-                  const angle = (idx / Math.min(citations.length, 8)) * 2 * Math.PI - Math.PI / 2;
-                  const radius = 142;
-                  const x = 320 + radius * Math.cos(angle);
-                  const y = 200 + radius * Math.sin(angle);
-                  const isSelected = activeCitation?.id === cit.id;
-                  const facet = prismSpectrum.getFacetByIndex(idx);
+            {constellation.rings.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveRing("all")}
+                  className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                    effectiveRing === "all"
+                      ? "bg-[#248FAD] border-[#248FAD] text-white"
+                      : "bg-[#FAF9F6] border-[#E8E6DF] text-[#4A5468] hover:text-[#161B26]"
+                  }`}
+                >
+                  All ({filteredCitations.length})
+                </button>
+                {constellation.rings.map((ringIdx) => {
+                  const ringCount = constellation.nodes.filter((n) => n.ring === ringIdx).length;
+                  return (
+                    <button
+                      key={ringIdx}
+                      type="button"
+                      onClick={() => setActiveRing(ringIdx)}
+                      className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                        effectiveRing === ringIdx
+                          ? "bg-[#248FAD] border-[#248FAD] text-white"
+                          : "bg-[#FAF9F6] border-[#E8E6DF] text-[#4A5468] hover:text-[#161B26]"
+                      }`}
+                    >
+                      Ring {ringIdx + 1} ({ringCount})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
+            <div className="relative w-full h-[460px] bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl overflow-auto flex items-center justify-center">
+              <svg
+                viewBox={`${-visibleHalfSpan} ${-visibleHalfSpan} ${visibleHalfSpan * 2} ${visibleHalfSpan * 2}`}
+                style={{
+                  width: `${Math.round(zoom * 100)}%`,
+                  height: `${Math.round(zoom * 100)}%`,
+                  minWidth: "100%",
+                  minHeight: "100%",
+                }}
+                className="block"
+              >
+                {constellation.ringRadii.map((radius, ringIdx) => {
+                  if (effectiveRing !== "all" && effectiveRing !== ringIdx) return null;
+                  return (
+                    <circle
+                      key={`ring-${ringIdx}`}
+                      cx="0"
+                      cy="0"
+                      r={radius}
+                      fill="none"
+                      stroke="#E8E6DF"
+                      strokeDasharray="4 4"
+                      strokeWidth="1"
+                    />
+                  );
+                })}
+
+                {visibleNodes.map((node) => {
+                  const isSelected = activeCitation?.id === node.citation.id;
+                  const facet = prismSpectrum.getFacetByIndex(node.index);
                   return (
                     <line
-                      key={cit.id}
-                      x1="320"
-                      y1="200"
-                      x2={x}
-                      y2={y}
+                      key={`edge-${node.citation.id}`}
+                      x1="0"
+                      y1="0"
+                      x2={node.x}
+                      y2={node.y}
                       stroke={isSelected ? facet.base : facet.borderTint}
-                      strokeWidth={isSelected ? "3" : "1.8"}
+                      strokeOpacity={isSelected ? 1 : 0.65}
+                      strokeWidth={isSelected ? "2.6" : "1.4"}
                     />
                   );
                 })}
 
                 <g>
-                  <circle cx="320" cy="200" r="42" fill="#161B26" />
+                  <circle cx="0" cy="0" r="38" fill="#161B26" />
                   <text
-                    x="320"
-                    y="196"
+                    x="0"
+                    y="-4"
                     textAnchor="middle"
                     fill="#FFFFFF"
                     fontSize="12"
@@ -304,22 +556,19 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                     Paper
                   </text>
                   <text
-                    x="320"
-                    y="214"
+                    x="0"
+                    y="14"
                     textAnchor="middle"
                     fill="#F6BE32"
-                    fontSize="12"
+                    fontSize="11"
                     fontFamily="monospace"
                   >
                     {paper.publication_year || "PDF"}
                   </text>
                 </g>
 
-                {citations.slice(0, 8).map((cit, idx) => {
-                  const angle = (idx / Math.min(citations.length, 8)) * 2 * Math.PI - Math.PI / 2;
-                  const radius = 142;
-                  const x = 320 + radius * Math.cos(angle);
-                  const y = 200 + radius * Math.sin(angle);
+                {visibleNodes.map((node) => {
+                  const cit = node.citation;
                   const isSelected = activeCitation?.id === cit.id;
                   const facet = prismSpectrum.getFacetByIndex(idx);
                   const shortTitle =
@@ -340,20 +589,21 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                       }}
                       className="cursor-pointer focus:outline-none"
                     >
+                      <title>{`${keyLabel} — ${cit.title}`}</title>
                       <circle
-                        cx={x}
-                        cy={y}
-                        r="26"
+                        cx={node.x}
+                        cy={node.y}
+                        r={nodeRadius}
                         fill={isSelected ? facet.base : "#FFFFFF"}
                         stroke={facet.base}
-                        strokeWidth="2.5"
+                        strokeWidth={isSelected ? "3" : "2.2"}
                       />
                       <text
-                        x={x}
-                        y={y + 4}
+                        x={node.x}
+                        y={node.y + 4}
                         textAnchor="middle"
                         fill={isSelected ? "#FFFFFF" : "#161B26"}
-                        fontSize="12"
+                        fontSize={keyLabel.length > 5 ? "9.5" : "11"}
                         fontWeight="bold"
                         fontFamily="monospace"
                       >
@@ -369,6 +619,18 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                       >
                         {shortTitle}
                       </text>
+                      {showCaption && (
+                        <text
+                          x={node.x}
+                          y={node.y + nodeRadius + 14}
+                          textAnchor="middle"
+                          fill="#4A5468"
+                          fontSize="11"
+                          fontFamily="sans-serif"
+                        >
+                          {cit.title.length > 16 ? `${cit.title.slice(0, 14)}...` : cit.title}
+                        </text>
+                      )}
                     </g>
                   );
                 })}
@@ -392,9 +654,21 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                   {activeCitation.title}
                 </h3>
 
-                <p className="text-[14px] text-[#4A5468] mb-5">
-                  {activeCitation.authors?.join(", ")}
-                </p>
+                {activeCitation.authors && activeCitation.authors.length > 0 && (
+                  <p className="text-[14px] text-[#4A5468] mb-3">
+                    {activeCitation.authors.join(", ")}
+                  </p>
+                )}
+
+                {activeCitation.venue && (
+                  <p className="text-[13px] text-[#6E788C] mb-4">{activeCitation.venue}</p>
+                )}
+
+                {activeCitation.raw_reference && (
+                  <p className="text-[13px] text-[#5C667A] leading-relaxed mb-4">
+                    {activeCitation.raw_reference}
+                  </p>
+                )}
 
                 {activeCitation.citation_context && (
                   <div className="bg-[#ECF8FC]/70 border-l-3 border-[#248FAD] p-4 rounded-r-2xl mb-5">

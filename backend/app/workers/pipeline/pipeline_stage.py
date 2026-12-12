@@ -37,8 +37,8 @@ class DoclingParsingStage(IPipelineStage):
         parser: Optional[IDocumentParser] = None,
         storage: Optional[IFileStorageService] = None,
     ) -> None:
-        self._parser = parser or build_document_parser()
-        self._storage = storage or build_file_storage_service()
+        self._parser = parser
+        self._storage = storage
 
     async def process(self, context: PipelineContext) -> None:
         await context.report_progress("DOCLING_PARSING", "Parsing PDF layout, tables & figures...", 15.0)
@@ -46,15 +46,18 @@ class DoclingParsingStage(IPipelineStage):
         if not paper:
             raise ValueError("Paper entity missing from pipeline context")
 
+        parser = self._parser or build_document_parser()
+        storage = self._storage or build_file_storage_service()
+
         if paper.file_path.startswith("s3://") or not os.path.exists(paper.file_path):
-            pdf_bytes = await self._storage.read_file(paper.file_path)
+            pdf_bytes = await storage.read_file(paper.file_path)
             with tempfile.TemporaryDirectory() as tmp_dir:
                 tmp_pdf = os.path.join(tmp_dir, "input.pdf")
                 with open(tmp_pdf, "wb") as f:
                     f.write(pdf_bytes)
-                doc = await asyncio.to_thread(self._parser.parse, tmp_pdf)
+                doc = await asyncio.to_thread(parser.parse, tmp_pdf)
         else:
-            doc = await asyncio.to_thread(self._parser.parse, paper.file_path)
+            doc = await asyncio.to_thread(parser.parse, paper.file_path)
         context.parsed_doc = doc
 
         if not paper.title or paper.title == "Untitled Paper":
@@ -97,6 +100,12 @@ class DoclingParsingStage(IPipelineStage):
                     paper_id=paper.id,
                     citation_key=cit.get("citation_key"),
                     title=cit.get("title", "Cited Reference"),
+                    authors=cit.get("authors") or [],
+                    year=cit.get("year"),
+                    venue=cit.get("venue"),
+                    doi=cit.get("doi"),
+                    url=cit.get("url"),
+                    citation_context=cit.get("citation_context"),
                     raw_reference=cit.get("raw_reference", ""),
                 )
             )
@@ -104,7 +113,8 @@ class DoclingParsingStage(IPipelineStage):
         await context.session.commit()
         logger.info(
             f"Completed DoclingParsingStage for Paper {paper.id}: "
-            f"{len(doc.sections)} sections, {len(doc.figures)} figures (ocr={doc.ocr_applied})"
+            f"{len(doc.sections)} sections, {len(doc.citations)} citations, "
+            f"{len(doc.figures)} figures (ocr={doc.ocr_applied})"
         )
 
 

@@ -48,7 +48,9 @@ class RelatedWorksGapsAgent(BaseAgent):
         )
 
         cit_text = "\n".join(
-            f"{c.get('citation_key')}: {c.get('title')}" for c in extracted_citations[:6]
+            f"{c.get('citation_key')}: {c.get('title')}"
+            + (f" ({c['year']})" if c.get("year") else "")
+            for c in extracted_citations[:25]
         ) or "No explicit citations pre-extracted."
         ext_text = "\n".join(
             f"- {r['title']} ({r.get('year', 'N/A')})" for r in external_refs

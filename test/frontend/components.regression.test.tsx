@@ -4,6 +4,7 @@ import MathMarkdown from "@/components/ui/MathMarkdown";
 import SafeDeleteFolderModal from "@/components/bank/SafeDeleteFolderModal";
 import UploadPaperModal from "@/components/ui/UploadPaperModal";
 import NotesDrawer from "@/components/notes/NotesDrawer";
+import CitationMapView from "@/components/papers/CitationMapView";
 
 const mockPush = vi.fn();
 const mockUploadPaper = vi.fn();
@@ -14,13 +15,35 @@ const mockListTemplates = vi.fn();
 const mockListPaperNotes = vi.fn();
 const mockUpdateNote = vi.fn();
 const mockCreateNote = vi.fn();
+const mockReextractCitations = vi.fn();
+const mockUsePaper = vi.fn();
+const mockUsePaperCitations = vi.fn();
+const mockMutate = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+vi.mock("swr", async () => {
+  const actual = await vi.importActual<typeof import("swr")>("swr");
+  return {
+    ...actual,
+    useSWRConfig: () => ({ mutate: mockMutate }),
+  };
+});
+
+vi.mock("@/lib/api/hooks", () => ({
+  SWR_KEYS: {
+    citations: (id: string) => `/papers/${id}/citations`,
+  },
+  usePaper: (...args: unknown[]) => mockUsePaper(...args),
+  usePaperCitations: (...args: unknown[]) => mockUsePaperCitations(...args),
+}));
+
 vi.mock("@/lib/context/PaperContext", () => ({
   usePaperContext: () => ({
+    papers: [],
+    selectedPaperId: "p1",
     uploadPaper: mockUploadPaper,
     importPaper: mockImportPaper,
     selectPaper: mockSelectPaper,
@@ -52,6 +75,7 @@ vi.mock("@/lib/api", async () => {
     },
     paperApi: {
       getSections: vi.fn().mockResolvedValue([]),
+      reextractCitations: (...args: unknown[]) => mockReextractCitations(...args),
     },
     projectApi: {
       list: vi.fn().mockResolvedValue([]),
@@ -239,5 +263,75 @@ describe("NotesDrawer Regression", () => {
       await vi.advanceTimersByTimeAsync(1300);
     });
     expect(screen.getByTestId("note-save-state")).toHaveTextContent("Conflict");
+  });
+});
+
+describe("CitationMapView Regression", () => {
+  const sampleCitations = Array.from({ length: 24 }, (_, idx) => ({
+    id: `c-${idx + 1}`,
+    paper_id: "p1",
+    citation_key: `[${idx + 1}]`,
+    title: `Referenced Paper Number ${idx + 1}`,
+    authors: [`Author ${idx + 1}`],
+    year: 2001 + idx,
+    venue: "NeurIPS",
+    doi: `10.1000/ref-${idx + 1}`,
+    url: `https://example.org/ref-${idx + 1}`,
+    raw_reference: `[${idx + 1}] Author ${idx + 1}. Referenced Paper Number ${idx + 1}. NeurIPS, ${2001 + idx}.`,
+    citation_context: `Discussed in relation to method [${idx + 1}].`,
+  }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUsePaper.mockReturnValue({
+      data: {
+        id: "p1",
+        title: "Attention Is All You Need",
+        authors: ["Ashish Vaswani"],
+        file_size_bytes: 1024,
+        page_count: 15,
+        publication_year: 2017,
+        venue: "NeurIPS",
+        created_at: "2026-01-01T00:00:00Z",
+      },
+      isLoading: false,
+    });
+    mockUsePaperCitations.mockReturnValue({
+      data: sampleCitations,
+      isLoading: false,
+    });
+    mockReextractCitations.mockResolvedValue(sampleCitations);
+  });
+
+  it("renders all 24 citations in both list and multi-ring constellation without an 8-node cap", () => {
+    render(<CitationMapView paperId="p1" />);
+    expect(screen.getByTestId("citations-count")).toHaveTextContent("24 references");
+    expect(screen.getByText("Referenced Paper Number 24")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Lineage Constellation/i }));
+    const node20 = screen.getByTestId("constellation-node-19");
+    expect(node20).toBeInTheDocument();
+
+    fireEvent.click(node20);
+    expect(screen.getByRole("heading", { name: "Referenced Paper Number 20" })).toBeInTheDocument();
+  });
+
+  it("filters constellation and list via search and invokes re-extract endpoint", async () => {
+    render(<CitationMapView paperId="p1" />);
+    const searchInput = screen.getByPlaceholderText("Search citations...");
+    fireEvent.change(searchInput, { target: { value: "Number 22" } });
+
+    expect(screen.getByTestId("citations-count")).toHaveTextContent("Showing 1 of 24 references");
+    expect(screen.getByText("Referenced Paper Number 22")).toBeInTheDocument();
+    expect(screen.queryByText("Referenced Paper Number 1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Lineage Constellation/i }));
+    expect(screen.getByTestId("constellation-node-0")).toHaveTextContent("[22]");
+
+    fireEvent.click(screen.getByTestId("reextract-citations-btn"));
+    await waitFor(() => {
+      expect(mockReextractCitations).toHaveBeenCalledWith("p1");
+      expect(mockMutate).toHaveBeenCalledWith("/papers/p1/citations", sampleCitations, false);
+    });
   });
 });
