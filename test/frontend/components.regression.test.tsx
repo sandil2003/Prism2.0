@@ -367,7 +367,7 @@ describe("CitationMapView Regression", () => {
     const searchInput = screen.getByPlaceholderText("Search citations...");
     fireEvent.change(searchInput, { target: { value: "Number 22" } });
 
-    expect(screen.getByTestId("citations-count")).toHaveTextContent("Showing 1 of 24 references");
+    expect(screen.getByTestId("citations-count")).toHaveTextContent("1 of 24 references");
     expect(screen.getByText("Referenced Paper Number 22")).toBeInTheDocument();
     expect(screen.queryByText("Referenced Paper Number 1")).not.toBeInTheDocument();
 

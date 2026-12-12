@@ -249,8 +249,6 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
     filteredCitations[0] ||
     citations[0];
 
-  const isFiltered = searchQuery.trim().length > 0;
-
   return (
     <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-7">
       <header>
@@ -308,7 +306,10 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
         </div>
 
         <div className="flex items-center gap-3.5">
-          <span className="text-[13px] text-[#4A5468] font-mono hidden md:inline">
+          <span
+            data-testid="citations-count"
+            className="text-[13px] text-[#4A5468] font-mono hidden md:inline"
+          >
             {searchQuery.trim() ? `${filteredCitations.length} of ${citations.length}` : citations.length} references
           </span>
 
@@ -389,35 +390,25 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
           </button>
         </div>
       ) : filteredCitations.length === 0 ? (
-        <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center">
+        <div
+          data-testid="citation-empty-search"
+          className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center"
+        >
           <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
             No matching citations
           </h3>
-          <p className="text-[14px] text-[#4A5468] mt-1.5">
-            Try clearing or adjusting your search query across {citations.length} extracted references.
+          <p className="text-[14px] text-[#4A5468] mt-1.5 mb-5">
+            No references matched &ldquo;{searchQuery}&rdquo; across {citations.length} extracted references.
           </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="btn-prism-ghost min-h-[40px] px-5 py-2 text-[13px] cursor-pointer"
+          >
+            Clear search
+          </button>
         </div>
       ) : viewMode === "list" ? (
-        filteredCitations.length === 0 ? (
-          <div
-            data-testid="citation-empty-search"
-            className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center"
-          >
-            <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
-              No matching citations
-            </h3>
-            <p className="text-[14px] text-[#4A5468] mt-1.5 mb-5">
-              No references matched &ldquo;{searchQuery}&rdquo;.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="btn-prism-ghost min-h-[40px] px-5 py-2 text-[13px] cursor-pointer"
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
         <div className="space-y-4">
           {filteredCitations.map((cit, idx) => {
             const facet = prismSpectrum.getFacetByIndex(idx);
@@ -507,7 +498,6 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
             );
           })}
         </div>
-        )
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col justify-between overflow-hidden gap-4">
@@ -653,14 +643,19 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
 
                 {visibleNodes.map((node) => {
                   const cit = node.citation;
+                  const idx = node.index;
                   const isSelected = activeCitation?.id === cit.id;
                   const facet = prismSpectrum.getFacetByIndex(idx);
+                  const keyLabel = cit.citation_key || `[${idx + 1}]`;
+                  const nodeRadius = isSelected ? 22 : visibleNodes.length > 24 ? 17 : 20;
+                  const showCaption = isSelected || visibleNodes.length <= 16;
                   const shortTitle =
                     cit.title.length > 14 ? `${cit.title.slice(0, 14)}...` : cit.title;
 
                   return (
                     <g
                       key={cit.id}
+                      data-testid={`constellation-node-${idx}`}
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect citation ${cit.citation_key || idx + 1}: ${cit.title}`}
@@ -691,17 +686,7 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
                         fontWeight="bold"
                         fontFamily="monospace"
                       >
-                        {cit.citation_key || `[${idx + 1}]`}
-                      </text>
-                      <text
-                        x={x}
-                        y={y + 40}
-                        textAnchor="middle"
-                        fill="#4A5468"
-                        fontSize="12"
-                        fontFamily="sans-serif"
-                      >
-                        {shortTitle}
+                        {keyLabel}
                       </text>
                       {showCaption && (
                         <text
@@ -712,7 +697,7 @@ export default function CitationMapView({ paperId, forceEnabled = false }: Citat
                           fontSize="11"
                           fontFamily="sans-serif"
                         >
-                          {cit.title.length > 16 ? `${cit.title.slice(0, 14)}...` : cit.title}
+                          {shortTitle}
                         </text>
                       )}
                     </g>

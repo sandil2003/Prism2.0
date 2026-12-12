@@ -406,44 +406,30 @@ describe("Agent UI Fixes Regression (#30-#40)", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("#32: keeps Softmax Scaling Factor marker on Gaussian curve, supports heatmap click, and resets equation index per paper", async () => {
-    const twoEquationsResult = {
-      paper_id: "p1",
-      title: "Paper 1",
-      section_count: 1,
+  it("#32: renders all paper equations without hardcoded Transformer demos and updates cleanly per paper", async () => {
+    const makeResult = (paperId: string, eqs: Array<{ id: string; num: string; meaning: string }>) => ({
+      paper_id: paperId,
+      title: `Paper ${paperId}`,
+      section_count: 4,
       profile_mismatch: false,
       thinking_mode: "off",
       figures: [],
-      section_overview: { paper_title: "Paper 1", high_level_summary: "", sections: [] },
+      section_overview: { paper_title: `Paper ${paperId}`, high_level_summary: "", sections: [] },
       math_visuals: {
         overall_mathematical_intuition: "Overview",
         visualizations: [],
-        equations: [
-          {
-            equation_id: "e1",
-            equation_number: "Eq. 1",
-            latex: "x=1",
-            meaning: "First equation",
-            variables: [],
-            what_it_calculates: "A",
-            why_used: "B",
-            mathematical_intuition: "C",
-            parameter_effects: "D",
-            methodology_connection: "E",
-          },
-          {
-            equation_id: "e2",
-            equation_number: "Eq. 2",
-            latex: "y=2",
-            meaning: "Second equation",
-            variables: [],
-            what_it_calculates: "A2",
-            why_used: "B2",
-            mathematical_intuition: "C2",
-            parameter_effects: "D2",
-            methodology_connection: "E2",
-          },
-        ],
+        equations: eqs.map((e) => ({
+          equation_id: e.id,
+          equation_number: e.num,
+          latex: "x=1",
+          meaning: e.meaning,
+          variables: [],
+          what_it_calculates: "A",
+          why_used: "B",
+          mathematical_intuition: "C",
+          parameter_effects: "D",
+          methodology_connection: "E",
+        })),
       },
       related_research: {
         related_works: [],
@@ -453,41 +439,29 @@ describe("Agent UI Fixes Regression (#30-#40)", () => {
       },
       validation_status: { passed: true, confidence: 1, issues: [] },
       created_at: "2026-12-12T00:00:00Z",
-    };
+    });
 
-    mockResultsGet.mockResolvedValue(twoEquationsResult);
+    mockResultsGet.mockImplementation(async (id: string) =>
+      id === "p2"
+        ? makeResult("p2", [{ id: "e3", num: "Eq. 1", meaning: "Second paper equation" }])
+        : makeResult("p1", [
+            { id: "e1", num: "Eq. 1", meaning: "First equation" },
+            { id: "e2", num: "Eq. 2", meaning: "Second equation" },
+          ])
+    );
 
     const { rerender } = renderWithSWR(<MathIntuitionView paperId="p1" />);
-    await waitFor(() => expect(screen.getByText("Eq. 2")).toBeInTheDocument());
-
-    const expectedY = (x: number) => Number((120 - 95 * Math.exp(-Math.pow((x - 140) / 48, 2))).toFixed(2));
-
-    const marker = screen.getByTestId("softmax-curve-marker");
-    expect(Number(marker.getAttribute("cx"))).toBe(140);
-    expect(Number(marker.getAttribute("cy"))).toBe(25);
-
-    const slider = screen.getByLabelText("Scaling (√d_k):");
-    fireEvent.change(slider, { target: { value: "1" } });
-    expect(Number(marker.getAttribute("cx"))).toBe(238);
-    expect(Number(marker.getAttribute("cy"))).toBe(expectedY(238));
-
-    fireEvent.change(slider, { target: { value: "16" } });
-    expect(Number(marker.getAttribute("cx"))).toBe(28);
-    expect(Number(marker.getAttribute("cy"))).toBe(expectedY(28));
-
-    const cell = screen.getByRole("button", { name: "Attention from it to animal: 64%" });
-    fireEvent.click(cell);
-    expect(screen.getByText("64.0%")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Eq. 2"));
-    expect(screen.getByText("Second equation")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Second equation")).toBeInTheDocument());
+    expect(screen.getByText("First equation")).toBeInTheDocument();
+    expect(screen.queryByTestId("softmax-curve-marker")).not.toBeInTheDocument();
 
     rerender(
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <MathIntuitionView paperId="p2" />
       </SWRConfig>
     );
-    await waitFor(() => expect(screen.getByText("First equation")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Second paper equation")).toBeInTheDocument());
+    expect(screen.queryByText("Second equation")).not.toBeInTheDocument();
   });
 
   it("#33: renders _italic_, *italic*, ### headings, ordered lists, and bullet_list preview without corrupting snake_case or KaTeX", async () => {
@@ -747,7 +721,7 @@ describe("Agent UI Fixes Regression (#30-#40)", () => {
       },
     ]);
 
-    renderWithSWR(<CitationMapView paperId="p1" />);
+    renderWithSWR(<CitationMapView paperId="p1" forceEnabled />);
     await waitFor(() => expect(screen.getByText("ResNet")).toBeInTheDocument());
 
     fireEvent.change(screen.getByTestId("citation-search-input"), {
@@ -813,9 +787,9 @@ describe("Agent UI Fixes Regression (#30-#40)", () => {
 
     const { unmount: unmountReader } = renderWithSWR(<ComprehensionReaderView paperId="p1" />);
     await waitFor(() =>
-      expect(screen.getByText("Synthesize 4–5 Section Document")).toBeInTheDocument()
+      expect(screen.getByText("Generate Summary")).toBeInTheDocument()
     );
-    fireEvent.click(screen.getByText("Synthesize 4–5 Section Document"));
+    fireEvent.click(screen.getByText("Generate Summary"));
     await waitFor(() =>
       expect(screen.getByTestId("comprehension-error")).toHaveTextContent(
         "Missing active API key"
