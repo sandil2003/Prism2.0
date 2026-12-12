@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     DOCLING_IMAGES_SCALE: float = 2.0
     DOCLING_MAX_NUM_PAGES: int = 200
     MAX_EXTRACTED_CITATIONS: int = 500
+    MAX_EXTRACTED_EQUATIONS: int = 10
     MAX_LLM_FIGURES: int = 10
     MAX_FIGURE_EDGE_PX: int = 1024
     MIN_FIGURE_EDGE_PX: int = 150

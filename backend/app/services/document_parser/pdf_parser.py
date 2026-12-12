@@ -15,47 +15,6 @@ class IEquationExtractor(ABC):
         pass
 
 
-class RegexEquationExtractor(IEquationExtractor):
-    """Concrete equation extractor operating on Docling Markdown text."""
-
-    def __init__(self, max_equations: int = 10) -> None:
-        self._max_equations = max_equations
-        self._patterns = [
-            r"(\$\$.+?\$\$)",
-            r"(\\\[.+?\\\])",
-            r"(\\begin\{equation\}.+?\\end\{equation\})",
-            r"(?:Eq(?:uation)?\.?\s*\(?(\d+)\)?\s*[:=]?\s*([^\n]{5,100}))",
-            r"([A-Za-z_\{\}]+\s*=\s*[-+\*/A-Za-z0-9_\{\}\\\(\)\s]{5,80})",
-        ]
-
-    def extract(self, text: str) -> List[Dict[str, Any]]:
-        equations: List[Dict[str, Any]] = []
-        seen: set[str] = set()
-        count = 1
-
-        for pattern in self._patterns:
-            matches = re.finditer(pattern, text, re.DOTALL)
-            for m in matches:
-                eq_text = m.group(0).strip()
-                if not (6 < len(eq_text) < 300) or eq_text in seen:
-                    continue
-                seen.add(eq_text)
-                cleaned = eq_text.strip("$").strip()
-                equations.append({
-                    "equation_number": f"Eq. {count}",
-                    "raw_text": eq_text,
-                    "latex": cleaned if ("\\" in cleaned or eq_text.startswith("$")) else f"\\text{{{cleaned}}}",
-                    "page_number": 1,
-                })
-                count += 1
-                if count > self._max_equations:
-                    break
-            if len(equations) >= 8:
-                break
-
-        return equations
-
-
 class RegexCitationExtractor(AcademicCitationExtractor):
     """Backward-compatible alias delegating to AcademicCitationExtractor without the legacy 15-item cap."""
 
@@ -218,6 +177,5 @@ __all__ = [
     "MarkdownStructureExtractor",
     "PDFParser",
     "RegexCitationExtractor",
-    "RegexEquationExtractor",
     "build_document_parser",
 ]

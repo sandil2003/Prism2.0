@@ -13,7 +13,6 @@ from app.services.document_parser.pdf_parser import (
     IDocumentParser,
     IEquationExtractor,
     MarkdownStructureExtractor,
-    RegexEquationExtractor,
 )
 
 
@@ -40,7 +39,7 @@ class DoclingDocumentParser(IDocumentParser):
         structure_extractor: Optional[MarkdownStructureExtractor] = None,
         converter_factory: Optional[Callable[[bool], Any]] = None,
     ) -> None:
-        self._equation_extractor = equation_extractor or RegexEquationExtractor()
+        self._equation_extractor = equation_extractor
         self._citation_extractor = citation_extractor or AcademicCitationExtractor()
         self._structure_extractor = structure_extractor or MarkdownStructureExtractor()
         self._converter_factory = converter_factory
@@ -201,10 +200,16 @@ class DoclingDocumentParser(IDocumentParser):
 
     def _extract_native_formulas(self, dl_doc: Any) -> List[Dict[str, Any]]:
         formulas: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        max_eq = max(1, int(settings.MAX_EXTRACTED_EQUATIONS))
         for item in getattr(dl_doc, "texts", None) or []:
             label = str(getattr(item, "label", "")).lower()
             text = str(getattr(item, "text", "") or "").strip()
             if "formula" in label and text:
+                norm_key = " ".join(text.split())
+                if norm_key in seen:
+                    continue
+                seen.add(norm_key)
                 prov = (getattr(item, "prov", None) or [None])[0]
                 page_no = getattr(prov, "page_no", 1) if prov else 1
                 formulas.append({
@@ -213,6 +218,8 @@ class DoclingDocumentParser(IDocumentParser):
                     "latex": text,
                     "page_number": page_no,
                 })
+                if len(formulas) >= max_eq:
+                    break
         return formulas
 
     @staticmethod
@@ -278,14 +285,16 @@ class DoclingDocumentParser(IDocumentParser):
     ) -> ParsedDocument:
         title, authors, abstract, sections = self._structure_extractor.extract_all(markdown)
 
-        native_equations = self._extract_native_formulas(dl_doc)
-        regex_equations = self._equation_extractor.extract(markdown)
-        seen_eq = {e["raw_text"] for e in native_equations}
-        equations = list(native_equations)
-        for eq in regex_equations:
-            if eq["raw_text"] not in seen_eq:
-                equations.append(eq)
-                seen_eq.add(eq["raw_text"])
+        equations = self._extract_native_formulas(dl_doc)
+        if self._equation_extractor is not None:
+            max_eq = max(1, int(settings.MAX_EXTRACTED_EQUATIONS))
+            seen_eq = {e["raw_text"] for e in equations}
+            for eq in self._equation_extractor.extract(markdown):
+                if len(equations) >= max_eq:
+                    break
+                if eq.get("raw_text") not in seen_eq:
+                    equations.append(eq)
+                    seen_eq.add(eq.get("raw_text", ""))
 
         markdown_citations = self._citation_extractor.extract(markdown)
         docling_text = self._build_docling_citation_text(dl_doc)
