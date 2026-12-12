@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { PLATFORM_CAPABILITIES } from "./constants";
 import PrismIcon from "@/components/ui/PrismIcon";
+import MathFormula from "@/components/ui/MathFormula";
 
 export default function PlatformCapabilities() {
   const readerCap = PLATFORM_CAPABILITIES.find((c) => c.id === "summary") || PLATFORM_CAPABILITIES[0];
@@ -15,22 +16,16 @@ export default function PlatformCapabilities() {
   return (
     <section
       id="capabilities"
-      className="py-24 md:py-32 px-6 sm:px-10 lg:px-16 bg-[#FFFFFF] border-t border-[#E8E6DF]"
+      className="py-14 md:py-32 px-4 sm:px-10 lg:px-16 bg-[#FFFFFF] border-t border-[#E8E6DF]"
     >
       <div className="max-w-7xl mx-auto">
         {/* Editorial Section Header */}
-        <div className="max-w-3xl mb-14 md:mb-16">
-          <div className="inline-flex items-center gap-2.5 mb-4">
-            <span className="w-8 h-[3px] rounded-full prism-hairline" />
-            <span className="text-[14px] font-semibold text-[#4A5468]">
-              Inside the Workspace
-            </span>
-          </div>
-          <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[52px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.1] mb-5">
+        <div className="max-w-3xl mb-10 sm:mb-14 md:mb-16">
+          <h2 className="font-editorial text-3xl sm:text-5xl lg:text-[52px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-4 sm:mb-5">
             Five luminous rooms for{" "}
             <span className="italic font-normal text-[#BF1E4B]">understanding</span> a paper.
           </h2>
-          <p className="text-lg text-[#4A5468] leading-[1.68]">
+          <p className="text-base sm:text-lg text-[#4A5468] leading-[1.68]">
             Each part of Prism carries a color from the prism itself—guiding you smoothly from your personal library to deep mathematical intuition and living citations.
           </p>
         </div>
@@ -38,7 +33,7 @@ export default function PlatformCapabilities() {
         {/* Asymmetric Prism Atelier Bento */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-7">
           {/* Tile 1 (7 cols): Gold Facet — 4–5 Section Comprehension */}
-          <div className="lg:col-span-7 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#FEF9E7] via-[#FFFDF7] to-[#FFFFFF] border border-[#F6DF98] flex flex-col justify-between gap-8">
+          <div className="lg:col-span-7 relative overflow-hidden rounded-[24px] sm:rounded-[30px] p-5 sm:p-8 md:p-10 bg-gradient-to-br from-[#FEF9E7] via-[#FFFDF7] to-[#FFFFFF] border border-[#F6DF98] flex flex-col justify-between gap-6 sm:gap-8">
             <div
               aria-hidden="true"
               className="absolute -right-16 -top-16 w-64 h-64 rounded-full blur-3xl opacity-45 pointer-events-none"
@@ -46,7 +41,7 @@ export default function PlatformCapabilities() {
             />
 
             <div className="relative z-10">
-              <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F6DF98] text-[13px] font-semibold text-[#925305]">
                   <PrismIcon name={readerCap.icon} size={18} className="text-[#D89617]" />
                   <span>{readerCap.badge}</span>
@@ -92,14 +87,14 @@ export default function PlatformCapabilities() {
                 href={readerCap.route}
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#D89617] hover:bg-[#B26707] text-white text-[14px] font-semibold transition-colors"
               >
-                <span>Open Comprehension Reader</span>
+                <span>Open Summary</span>
                 <PrismIcon name="arrow_outward" size={17} />
               </Link>
             </div>
           </div>
 
           {/* Tile 2 (5 cols): Ruby Facet — Manual Paper Bank */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#FDF1F5] via-[#FFF9FB] to-[#FFFFFF] border border-[#F3C4D3] flex flex-col justify-between gap-8">
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[24px] sm:rounded-[30px] p-5 sm:p-8 md:p-10 bg-gradient-to-br from-[#FDF1F5] via-[#FFF9FB] to-[#FFFFFF] border border-[#F3C4D3] flex flex-col justify-between gap-6 sm:gap-8">
             <div
               aria-hidden="true"
               className="absolute -right-12 -bottom-12 w-56 h-56 rounded-full blur-3xl opacity-40 pointer-events-none"
@@ -107,7 +102,7 @@ export default function PlatformCapabilities() {
             />
 
             <div className="relative z-10">
-              <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F3C4D3] text-[13px] font-semibold text-[#931338]">
                   <PrismIcon name={bankCap.icon} size={18} className="text-[#BF1E4B]" />
                   <span>{bankCap.badge}</span>
@@ -157,7 +152,7 @@ export default function PlatformCapabilities() {
           </div>
 
           {/* Tile 3 (5 cols): Emerald Facet — Mathematical Intuition */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#EDFBF3] via-[#F7FEFA] to-[#FFFFFF] border border-[#B6EBD0] flex flex-col justify-between gap-8">
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[24px] sm:rounded-[30px] p-5 sm:p-8 md:p-10 bg-gradient-to-br from-[#EDFBF3] via-[#F7FEFA] to-[#FFFFFF] border border-[#B6EBD0] flex flex-col justify-between gap-6 sm:gap-8">
             <div
               aria-hidden="true"
               className="absolute -left-12 -bottom-12 w-56 h-56 rounded-full blur-3xl opacity-40 pointer-events-none"
@@ -165,7 +160,7 @@ export default function PlatformCapabilities() {
             />
 
             <div className="relative z-10">
-              <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-5">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B6EBD0] text-[13px] font-semibold text-[#0A5C36]">
                   <PrismIcon name={mathCap.icon} size={18} className="text-[#1EB36E]" />
                   <span>{mathCap.badge}</span>
@@ -182,12 +177,20 @@ export default function PlatformCapabilities() {
                 {mathCap.description}
               </p>
 
-              <div className="bg-white/90 border border-[#B6EBD0] rounded-2xl p-5 text-center">
-                <p className="font-mono text-[14px] font-medium text-[#161B26] mb-2">
-                  Attention(Q, K, V) = softmax(QKᵀ / √d_k) V
-                </p>
+              <div className="bg-white/90 border border-[#B6EBD0] rounded-2xl px-3 sm:px-4 lg:px-3 xl:px-4 py-5 text-center overflow-x-auto">
+                <div className="text-[#161B26] text-[10.5px] sm:text-[14px] lg:text-[10.5px] xl:text-[15px] mb-2.5 [&_.katex-display]:my-0 [&_.katex]:text-[1.02em] xl:[&_.katex]:text-[1.05em]">
+                  <MathFormula
+                    math="\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V"
+                    block={true}
+                  />
+                </div>
                 <p className="text-[13px] text-[#0F7E4A]">
-                  Dividing by √d_k keeps gradients bright and stable.
+                  Dividing by{" "}
+                  <MathFormula
+                    math="\sqrt{d_k}"
+                    className="text-[#0A5C36] [&_.katex]:text-[1.05em]"
+                  />{" "}
+                  keeps gradients bright and stable.
                 </p>
               </div>
             </div>
@@ -204,7 +207,7 @@ export default function PlatformCapabilities() {
           </div>
 
           {/* Tile 4 (7 cols): Cerulean + Spectrum — Citation Lineage & Research Projects */}
-          <div className="lg:col-span-7 relative overflow-hidden rounded-[30px] p-8 md:p-10 bg-gradient-to-br from-[#ECF8FC] via-[#F7FCFE] to-[#FFFFFF] border border-[#B6E2EF] flex flex-col justify-between gap-8">
+          <div className="lg:col-span-7 relative overflow-hidden rounded-[24px] sm:rounded-[30px] p-5 sm:p-8 md:p-10 bg-gradient-to-br from-[#ECF8FC] via-[#F7FCFE] to-[#FFFFFF] border border-[#B6E2EF] flex flex-col justify-between gap-6 sm:gap-8">
             <div
               aria-hidden="true"
               className="absolute -right-14 -bottom-14 w-64 h-64 rounded-full blur-3xl opacity-45 pointer-events-none"

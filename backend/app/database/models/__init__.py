@@ -17,6 +17,7 @@ from app.database.models.auth_models import (
     RefreshToken,
     OAuthAccount,
     OneTimeToken,
+    UserApiKey,
 )
 from app.database.models.bank_models import BankFolder
 from app.database.models.project_models import (
@@ -45,6 +46,7 @@ __all__ = [
     "RefreshToken",
     "OAuthAccount",
     "OneTimeToken",
+    "UserApiKey",
     "BankFolder",
     "ResearchProject",
     "ProjectCollection",

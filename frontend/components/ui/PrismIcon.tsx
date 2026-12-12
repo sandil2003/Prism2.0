@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import {
+  Activity,
   AlertCircle,
   AlertTriangle,
   ArrowDown,
@@ -13,8 +14,10 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
+  Clock,
   CloudUpload,
   Compass,
+  Cpu,
   ExternalLink,
   Eye,
   EyeOff,
@@ -23,6 +26,7 @@ import {
   FileUp,
   Folder,
   FolderOpen,
+  Gauge,
   GitFork,
   Home,
   Inbox,
@@ -31,9 +35,12 @@ import {
   Link2,
   ListOrdered,
   LogOut,
+  Menu,
   NotebookPen,
   Pause,
   Play,
+  Plus,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -46,14 +53,18 @@ import {
 
 export type PrismIconName =
   | "account_tree"
+  | "activity"
+  | "add"
   | "arrow_back"
   | "arrow_forward"
   | "arrow_outward"
   | "auto_awesome"
   | "calculate"
   | "check_circle"
+  | "clock"
   | "close"
   | "cloud_upload"
+  | "cpu"
   | "delete"
   | "description"
   | "document_scanner"
@@ -64,16 +75,19 @@ export type PrismIconName =
   | "folder"
   | "folder_open"
   | "format_list_numbered"
+  | "gauge"
   | "grid_view"
   | "home"
   | "inbox"
   | "library_books"
   | "link"
   | "logout"
+  | "menu"
   | "open_in_new"
   | "pause"
   | "play_arrow"
   | "radio_button_unchecked"
+  | "refresh"
   | "search"
   | "south"
   | "tune"
@@ -87,14 +101,18 @@ export type PrismIconName =
 
 const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   account_tree: GitFork,
+  activity: Activity,
+  add: Plus,
   arrow_back: ArrowLeft,
   arrow_forward: ArrowRight,
   arrow_outward: ArrowUpRight,
   auto_awesome: Sparkles,
   calculate: Calculator,
   check_circle: CheckCircle2,
+  clock: Clock,
   close: X,
   cloud_upload: CloudUpload,
+  cpu: Cpu,
   delete: Trash2,
   description: FileText,
   document_scanner: FileScan,
@@ -105,16 +123,19 @@ const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   folder: Folder,
   folder_open: FolderOpen,
   format_list_numbered: ListOrdered,
+  gauge: Gauge,
   grid_view: LayoutGrid,
   home: Home,
   inbox: Inbox,
   library_books: BookOpen,
   link: Link2,
   logout: LogOut,
+  menu: Menu,
   open_in_new: ExternalLink,
   pause: Pause,
   play_arrow: Play,
   radio_button_unchecked: Circle,
+  refresh: RefreshCw,
   search: Search,
   south: ArrowDown,
   tune: SlidersHorizontal,

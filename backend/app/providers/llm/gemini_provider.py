@@ -1,10 +1,12 @@
+import os
 from typing import Any, List, Optional, Type, TypeVar
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.encryption import SecretSanitizer
 from app.core.logging import logger
 from app.domain.value_objects import ImagePayload, TokenUsage
-from app.providers.llm.base import BaseLLMProvider, StructuredResponse
+from app.providers.llm.base import BaseLLMProvider, LLMInferenceError, LLMProviderAuthError, StructuredResponse
 from app.providers.llm.mock_provider import MockLLMProvider
 
 T = TypeVar("T", bound=BaseModel)
@@ -20,14 +22,66 @@ _THINKING_BUDGETS = {
 class GeminiMultimodalProvider(BaseLLMProvider):
     """Official google-genai SDK provider with native multimodal images, ThinkingConfig, and real usage telemetry."""
 
-    def __init__(self, model: str = settings.LLM_MODEL, api_key: Optional[str] = settings.LLM_API_KEY) -> None:
+    _PLACEHOLDER_KEYS = {"", "mock_key", "your_llm_api_key_here", "your_gemini_api_key_here"}
+
+    def __init__(
+        self,
+        model: str = settings.LLM_MODEL,
+        api_key: Optional[str] = settings.LLM_API_KEY,
+        strict_errors: bool = False,
+        use_gateway: bool = True,
+    ) -> None:
         self.model_name = model
-        self._api_key = api_key
+        self._strict_errors = strict_errors
+        self._use_gateway = use_gateway
+        resolved_key = (api_key or "").strip()
+        if resolved_key.lower() in self._PLACEHOLDER_KEYS:
+            if strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
+            env_key = os.getenv("GEMINI_API_KEY", "").strip()
+            resolved_key = env_key if env_key.lower() not in self._PLACEHOLDER_KEYS else ""
+
+        self._api_key = resolved_key or None
         self._fallback = MockLLMProvider()
         self._client = None
-        if api_key and api_key != "mock_key":
+        if self._api_key:
             from google import genai
-            self._client = genai.Client(api_key=api_key)
+            from google.genai import types
+
+            client_kwargs: dict[str, Any] = {"api_key": self._api_key}
+            if self._use_gateway and settings.AI_GATEWAY_BASE_URL:
+                client_kwargs["http_options"] = types.HttpOptions(base_url=settings.AI_GATEWAY_BASE_URL)
+            self._client = genai.Client(**client_kwargs)
+        elif strict_errors:
+            raise LLMProviderAuthError("Invalid or missing Gemini API key.")
+        else:
+            logger.warning(
+                "GeminiMultimodalProvider initialized without a valid LLM_API_KEY (or GEMINI_API_KEY); "
+                "falling back to MockLLMProvider."
+            )
+
+    @classmethod
+    def _strip_unsupported_schema_keys(cls, node: Any, *, preserve_dict_keys: bool = False) -> Any:
+        if isinstance(node, list):
+            return [cls._strip_unsupported_schema_keys(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+
+        cleaned: dict[str, Any] = {}
+        for key, value in node.items():
+            if not preserve_dict_keys and key == "default":
+                continue
+            if not preserve_dict_keys and key in ("properties", "$defs") and isinstance(value, dict):
+                cleaned[key] = cls._strip_unsupported_schema_keys(value, preserve_dict_keys=True)
+            else:
+                cleaned[key] = cls._strip_unsupported_schema_keys(value, preserve_dict_keys=False)
+        return cleaned
+
+    @classmethod
+    def _build_gemini_json_schema(cls, response_model: Type[BaseModel]) -> dict[str, Any]:
+        """Build a Gemini-compatible JSON Schema from a Pydantic model without unsupported 'default' keys."""
+        raw_schema = response_model.model_json_schema()
+        return cls._strip_unsupported_schema_keys(raw_schema)
 
     def _build_contents(self, prompt: str, images: Optional[List[ImagePayload]]) -> list:
         from google.genai import types
@@ -57,7 +111,7 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         }
         if response_model is not None:
             cfg_kwargs["response_mime_type"] = "application/json"
-            cfg_kwargs["response_schema"] = response_model
+            cfg_kwargs["response_json_schema"] = self._build_gemini_json_schema(response_model)
         return types.GenerateContentConfig(**cfg_kwargs)
 
     @staticmethod
@@ -87,6 +141,8 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         thinking_mode: str = "off",
     ) -> str:
         if not self._client:
+            if self._strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
             return await self._fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
         try:
             resp = await self._client.aio.models.generate_content(
@@ -96,6 +152,10 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             )
             return resp.text or ""
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self._api_key])
+                logger.error(f"Gemini strict generate error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"Gemini generate error: {exc}. Falling back to MockLLMProvider.")
             return await self._fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
 
@@ -109,6 +169,8 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         thinking_mode: str = "off",
     ) -> StructuredResponse[T]:
         if not self._client:
+            if self._strict_errors:
+                raise LLMProviderAuthError("Invalid or missing Gemini API key.")
             return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode
             )
@@ -125,6 +187,10 @@ class GeminiMultimodalProvider(BaseLLMProvider):
             usage = self.extract_usage(resp) or self._estimate_usage(prompt, system_prompt, data, images)
             return StructuredResponse(data=data, usage=usage, model_name=self.model_name)
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self._api_key])
+                logger.error(f"Gemini strict structured error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"Gemini structured error: {exc}. Falling back to MockLLMProvider.")
             return await self._fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode

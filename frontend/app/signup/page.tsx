@@ -86,7 +86,7 @@ export default function SignUpPage() {
             <span className="italic font-normal text-[#3DD68C]">your perspective.</span>
           </h2>
           <p className="text-[15px] text-white/75 leading-[1.7] max-w-md">
-            Start with four quick questions so every 4–5 section paper guide matches your mathematical comfort and domain background.
+            Start with four quick questions so every Summary matches your mathematical comfort and domain background.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function SignUpPage() {
       <div className="lg:col-span-7 flex flex-col min-h-screen">
         <div className="h-[3px] w-full prism-hairline lg:hidden" />
 
-        <header className="px-6 sm:px-12 py-6 flex justify-between items-center">
+        <header className="px-4 sm:px-12 py-5 sm:py-6 flex justify-between items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 lg:invisible">
             <Image src="/logo.svg" alt="Prism Logo" width={26} height={26} priority />
             <span className="font-editorial text-xl font-semibold text-[#161B26]">Prism</span>
@@ -122,7 +122,7 @@ export default function SignUpPage() {
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-6 sm:px-12 py-8">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-12 py-6 sm:py-8">
           <div className="w-full max-w-[500px]">
             <div className="mb-8">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9E7] border border-[#F6DF98] text-[13px] font-semibold text-[#925305] mb-4">
@@ -138,7 +138,11 @@ export default function SignUpPage() {
             </div>
 
             {errorMessage && (
-              <div data-testid="signup-error" className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
+              <div
+                data-testid="signup-error"
+                role="alert"
+                className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5"
+              >
                 <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -146,12 +150,17 @@ export default function SignUpPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-1.5">
+                <label
+                  htmlFor="signup-name"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-1.5"
+                >
                   Full Name
                 </label>
                 <input
+                  id="signup-name"
                   data-testid="signup-name"
                   type="text"
+                  autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -161,12 +170,17 @@ export default function SignUpPage() {
               </div>
 
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-1.5"
+                >
                   Email Address
                 </label>
                 <input
+                  id="signup-email"
                   data-testid="signup-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -177,11 +191,16 @@ export default function SignUpPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[14px] font-semibold text-[#161B26] mb-1.5">
+                  <label
+                    htmlFor="signup-affiliation"
+                    className="block text-[14px] font-semibold text-[#161B26] mb-1.5"
+                  >
                     Affiliation <span className="text-[#6E788C] font-normal">(Optional)</span>
                   </label>
                   <input
+                    id="signup-affiliation"
                     type="text"
+                    autoComplete="organization"
                     value={affiliation}
                     onChange={(e) => setAffiliation(e.target.value)}
                     placeholder="MIT / AI Lab"
@@ -189,10 +208,14 @@ export default function SignUpPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[14px] font-semibold text-[#161B26] mb-1.5">
+                  <label
+                    htmlFor="signup-primary-field"
+                    className="block text-[14px] font-semibold text-[#161B26] mb-1.5"
+                  >
                     Primary Field <span className="text-[#6E788C] font-normal">(Optional)</span>
                   </label>
                   <input
+                    id="signup-primary-field"
                     type="text"
                     value={primaryField}
                     onChange={(e) => setPrimaryField(e.target.value)}
@@ -203,13 +226,18 @@ export default function SignUpPage() {
               </div>
 
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-1.5">
+                <label
+                  htmlFor="signup-password"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-1.5"
+                >
                   Password
                 </label>
                 <div className="relative">
                   <input
+                    id="signup-password"
                     data-testid="signup-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

@@ -7,9 +7,12 @@ from sqlalchemy.future import select
 
 from app.agents.orchestrator.orchestrator_agent import OrchestratorAgent
 from app.core.cache import ICacheService, get_cache_service
+from app.core.encryption import SecretSanitizer, build_secret_cipher
 from app.core.logging import logger
 from app.database.models.models import AnalysisJob, AnalysisResult, Paper
-from app.domain.value_objects import ParsedDocument
+from app.domain.value_objects import ParsedDocument, ResolvedLLMConfig
+from app.repositories.api_key_repository import SqlAlchemyUserApiKeyRepository
+from app.services.api_key_service import UserApiKeyService
 from app.workers.pipeline.pipeline_context import PipelineContext
 from app.workers.pipeline.pipeline_stage import (
     ChunkingStage,
@@ -95,6 +98,8 @@ class PaperAnalysisPipeline:
         job_id: str,
         session_maker: async_sessionmaker[AsyncSession],
         orchestrator: Optional[OrchestratorAgent] = None,
+        user_id: Optional[str] = None,
+        llm_config: Optional[ResolvedLLMConfig] = None,
     ) -> None:
         """
         Phase 2 Async Enrichment: runs FAST-tier MathVisualAgent & RelatedWorksGapsAgent,
@@ -102,11 +107,18 @@ class PaperAnalysisPipeline:
         """
         try:
             async with session_maker() as bg_session:
-                orch = orchestrator or OrchestratorAgent(bg_session)
+                resolved_cfg = llm_config
+                if resolved_cfg is None and user_id and orchestrator is None:
+                    resolved_cfg = await UserApiKeyService(
+                        SqlAlchemyUserApiKeyRepository(bg_session),
+                        build_secret_cipher(),
+                    ).resolve_active_llm_config(user_id)
+                orch = orchestrator or OrchestratorAgent(bg_session, llm_config=resolved_cfg)
                 enrichment = await orch.run_phase2_enrichment(
                     paper_id=paper_id,
                     doc=parsed_doc,
                     job_id=job_id,
+                    user_id=user_id,
                 )
 
                 bg_ctx = PipelineContext(
@@ -134,7 +146,7 @@ class PaperAnalysisPipeline:
         except Exception as exc:
             logger.warning(f"Phase-2 enrichment failed for Paper {paper_id}: {exc}", exc_info=True)
 
-    async def execute(self, job_id: str, db: AsyncSession) -> None:
+    async def execute(self, job_id: str, db: AsyncSession, await_background: bool = False) -> None:
         job_res = await db.execute(select(AnalysisJob).where(AnalysisJob.id == job_id))
         job = job_res.scalar_one_or_none()
         if not job:
@@ -165,12 +177,18 @@ class PaperAnalysisPipeline:
                 }),
             )
 
+        resolved_llm_config = await UserApiKeyService(
+            SqlAlchemyUserApiKeyRepository(db),
+            build_secret_cipher(),
+        ).resolve_active_llm_config(paper.user_id)
+
         context = PipelineContext(
             session=db,
             paper_id=paper.id,
             job_id=job.id,
             paper=paper,
             job=job,
+            llm_config=resolved_llm_config,
             update_progress=update_status,
         )
 
@@ -211,12 +229,18 @@ class PaperAnalysisPipeline:
                         parsed_doc=context.parsed_doc,
                         job_id=job.id,
                         session_maker=session_maker,
+                        user_id=paper.user_id,
+                        llm_config=context.llm_config,
                     )
                 )
+            if await_background:
+                await self.wait_for_background_tasks()
         except Exception as exc:
-            logger.error(f"Pipeline failed for Job {job.id}: {exc}", exc_info=True)
+            secrets_to_scrub = (context.llm_config.api_key,) if context.llm_config else ()
+            safe_error = SecretSanitizer.sanitize_error(exc, secrets_to_scrub) if context.llm_config else str(exc)
+            logger.error(f"Pipeline failed for Job {job.id}: {safe_error}")
             job.status = "FAILED"
-            job.error_message = str(exc)
+            job.error_message = safe_error
             job.completed_at = datetime.utcnow()
             await db.commit()
             await self._cache.publish(
@@ -225,6 +249,6 @@ class PaperAnalysisPipeline:
                     "job_id": job.id,
                     "status": "FAILED",
                     "current_step": "Failed",
-                    "error_message": str(exc),
+                    "error_message": safe_error,
                 }),
             )

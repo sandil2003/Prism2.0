@@ -1,0 +1,55 @@
+name: Prism 2.0 CI & Regression Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install pip-audit
+      - name: Run unified backend regression suite (test/backend/)
+        run: pytest -v
+      - name: Audit Python dependencies (advisory)
+        continue-on-error: true
+        run: pip-audit -r backend/requirements.txt
+
+  frontend-regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Run unified frontend regression tests (test/frontend/)
+        run: npm run test:regression
+      - name: Run ESLint
+        run: npm run lint
+      - name: Build Next.js production bundle
+        run: npm run build
+      - name: Audit npm dependencies (advisory)
+        continue-on-error: true
+        run: npm audit --audit-level=high

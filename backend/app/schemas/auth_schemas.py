@@ -10,11 +10,13 @@ class SignupRequest(BaseModel):
     affiliation: Optional[str] = None
     primary_field: Optional[str] = None
     newsletter_subscribed: Optional[bool] = True
+    turnstile_token: Optional[str] = None
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+    turnstile_token: Optional[str] = None
 
 
 class RefreshTokenRequest(BaseModel):

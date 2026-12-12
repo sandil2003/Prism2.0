@@ -8,6 +8,14 @@ from app.domain.value_objects import ImagePayload, TokenUsage
 T = TypeVar("T", bound=BaseModel)
 
 
+class LLMInferenceError(RuntimeError):
+    """Raised when strict BYOK inference fails and fallback to mock is disallowed."""
+
+
+class LLMProviderAuthError(LLMInferenceError):
+    """Raised when a required provider API key is missing, invalid, or rejected."""
+
+
 @dataclass(frozen=True)
 class StructuredResponse(Generic[T]):
     """Immutable structured LLM response paired with real provider token accounting."""

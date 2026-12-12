@@ -5,11 +5,13 @@ import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import jwt
+import httpx
 from argon2 import PasswordHasher as Argon2Hasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
+from fastapi import HTTPException, status
 
 from app.core.config import settings
 
@@ -142,3 +144,47 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return _default_hasher.verify(plain_password, hashed_password)
+
+
+async def verify_turnstile_token(token: Optional[str], remote_ip: Optional[str] = None) -> bool:
+    """Verify Cloudflare Turnstile response when TURNSTILE_SECRET_KEY is configured."""
+    secret = settings.TURNSTILE_SECRET_KEY
+    if not secret:
+        return True
+    if not token:
+        return False
+
+    payload: Dict[str, Any] = {"secret": secret, "response": token}
+    if remote_ip:
+        payload["remoteip"] = remote_ip
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.post(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                data=payload,
+            )
+            if resp.status_code != 200:
+                return False
+            return bool(resp.json().get("success"))
+    except Exception:
+        return False
+
+
+async def enforce_daily_analysis_quota(user_id: str, cache: Any) -> int:
+    """
+    Host-side Denial-of-Wallet (DoW) guard enforcing a per-user daily LLM analysis cap.
+    Uses ICacheService counters keyed by UTC date so each user is bounded independently.
+    """
+    limit = settings.DAILY_ANALYSIS_LIMIT_PER_USER
+    if limit <= 0:
+        return 0
+    utc_day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    key = f"quota:analysis:{user_id}:{utc_day}"
+    count = await cache.incr(key, ttl_seconds=86400)
+    if count > limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Daily analysis limit ({limit} papers/day) reached. Please try again tomorrow.",
+        )
+    return count

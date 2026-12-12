@@ -3,9 +3,10 @@ from typing import Any, Dict, List, Optional, Tuple, Type, TypeVar
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.encryption import SecretSanitizer
 from app.core.logging import logger
 from app.domain.value_objects import ImagePayload, TokenUsage
-from app.providers.llm.base import BaseLLMProvider, StructuredResponse
+from app.providers.llm.base import BaseLLMProvider, LLMInferenceError, LLMProviderAuthError, StructuredResponse
 from app.providers.llm.mock_provider import MockLLMProvider
 
 T = TypeVar("T", bound=BaseModel)
@@ -31,12 +32,16 @@ class LangChainLLMProvider(BaseLLMProvider):
         provider: str = settings.LLM_PROVIDER,
         model: str = settings.LLM_MODEL,
         api_key: Optional[str] = settings.LLM_API_KEY,
+        strict_errors: bool = False,
     ) -> None:
         self.provider = provider.lower()
         self.model_name = model
         self.api_key = api_key
+        self._strict_errors = strict_errors
         self.mock_fallback = MockLLMProvider()
         self._client_cache: Dict[Tuple[float, str], Any] = {}
+        if self._strict_errors and (not self.api_key or self.api_key.strip().lower() in ("", "mock_key")):
+            raise LLMProviderAuthError(f"Invalid or missing {self.provider} API key.")
         self.client = self._create_chat_client(temperature=0.1, thinking_mode="off")
 
     def build_model_kwargs(self, temperature: float, thinking_mode: str) -> Dict[str, Any]:
@@ -141,6 +146,8 @@ class LangChainLLMProvider(BaseLLMProvider):
     ) -> str:
         client = self._create_chat_client(temperature=temperature, thinking_mode=thinking_mode)
         if not client:
+            if self._strict_errors:
+                raise LLMProviderAuthError(f"Invalid or missing {self.provider} API key.")
             return await self.mock_fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
         try:
             from langchain_core.messages import HumanMessage, SystemMessage
@@ -151,6 +158,10 @@ class LangChainLLMProvider(BaseLLMProvider):
             response = await client.ainvoke(messages)
             return str(response.content)
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self.api_key])
+                logger.error(f"LangChain strict LLM error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"LangChain LLM Error: {exc}. Falling back to mock response.")
             return await self.mock_fallback.generate(prompt, system_prompt, temperature, images, thinking_mode)
 
@@ -165,6 +176,8 @@ class LangChainLLMProvider(BaseLLMProvider):
     ) -> StructuredResponse[T]:
         client = self._create_chat_client(temperature=temperature, thinking_mode=thinking_mode)
         if not client:
+            if self._strict_errors:
+                raise LLMProviderAuthError(f"Invalid or missing {self.provider} API key.")
             return await self.mock_fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode
             )
@@ -192,6 +205,10 @@ class LangChainLLMProvider(BaseLLMProvider):
             usage = self._estimate_usage(prompt, system_prompt, parsed, images)
             return StructuredResponse(data=parsed, usage=usage, model_name=self.model_name)
         except Exception as exc:
+            if self._strict_errors:
+                safe_msg = SecretSanitizer.sanitize_error(exc, [self.api_key])
+                logger.error(f"LangChain strict structured error: {safe_msg}")
+                raise LLMInferenceError(safe_msg) from exc
             logger.error(f"LangChain Structured Output Error: {exc}. Falling back to mock structured response.")
             return await self.mock_fallback.generate_structured_with_usage(
                 prompt, response_model, system_prompt, temperature, images, thinking_mode

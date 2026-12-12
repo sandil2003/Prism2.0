@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.domain.value_objects import ParsedDocument, ParsedSection
+from app.services.document_parser.citation_extractor import AcademicCitationExtractor, ICitationExtractor
 
 
 class IEquationExtractor(ABC):
@@ -14,77 +15,11 @@ class IEquationExtractor(ABC):
         pass
 
 
-class ICitationExtractor(ABC):
-    """Abstract interface for extracting bibliographic citations from document text."""
+class RegexCitationExtractor(AcademicCitationExtractor):
+    """Backward-compatible alias delegating to AcademicCitationExtractor without the legacy 15-item cap."""
 
-    @abstractmethod
-    def extract(self, text: str) -> List[Dict[str, Any]]:
-        """Extract citations as dictionary items with citation_key, title, and raw_reference."""
-        pass
-
-
-class RegexEquationExtractor(IEquationExtractor):
-    """Concrete equation extractor operating on Docling Markdown text."""
-
-    def __init__(self, max_equations: int = 10) -> None:
-        self._max_equations = max_equations
-        self._patterns = [
-            r"(\$\$.+?\$\$)",
-            r"(\\\[.+?\\\])",
-            r"(\\begin\{equation\}.+?\\end\{equation\})",
-            r"(?:Eq(?:uation)?\.?\s*\(?(\d+)\)?\s*[:=]?\s*([^\n]{5,100}))",
-            r"([A-Za-z_\{\}]+\s*=\s*[-+\*/A-Za-z0-9_\{\}\\\(\)\s]{5,80})",
-        ]
-
-    def extract(self, text: str) -> List[Dict[str, Any]]:
-        equations: List[Dict[str, Any]] = []
-        seen: set[str] = set()
-        count = 1
-
-        for pattern in self._patterns:
-            matches = re.finditer(pattern, text, re.DOTALL)
-            for m in matches:
-                eq_text = m.group(0).strip()
-                if not (6 < len(eq_text) < 300) or eq_text in seen:
-                    continue
-                seen.add(eq_text)
-                cleaned = eq_text.strip("$").strip()
-                equations.append({
-                    "equation_number": f"Eq. {count}",
-                    "raw_text": eq_text,
-                    "latex": cleaned if ("\\" in cleaned or eq_text.startswith("$")) else f"\\text{{{cleaned}}}",
-                    "page_number": 1,
-                })
-                count += 1
-                if count > self._max_equations:
-                    break
-            if len(equations) >= 8:
-                break
-
-        return equations
-
-
-class RegexCitationExtractor(ICitationExtractor):
-    """Concrete citation extractor parsing reference sections from Docling Markdown."""
-
-    def __init__(self, max_citations: int = 15) -> None:
-        self._max_citations = max_citations
-
-    def extract(self, text: str) -> List[Dict[str, Any]]:
-        citations: List[Dict[str, Any]] = []
-        ref_match = re.search(r"(?i)(?:^|\n)#*\s*(?:references|bibliography)\s*\n(.*)", text, re.DOTALL)
-        if ref_match:
-            ref_text = ref_match.group(1)
-            ref_lines = [r.strip() for r in re.split(r"\n{2,}|\n(?=\[\d+\]|\d+\.\s)", ref_text) if r.strip()]
-            for idx, line in enumerate(ref_lines[: self._max_citations]):
-                title_match = re.search(r'"([^"]+)"|“([^”]+)”|([A-Z][^.]+?\.)', line)
-                title = title_match.group(0) if title_match else f"Cited Reference {idx + 1}"
-                citations.append({
-                    "citation_key": f"[{idx + 1}]",
-                    "title": title.strip('". '),
-                    "raw_reference": line[:300],
-                })
-        return citations
+    def __init__(self, max_citations: Optional[int] = None) -> None:
+        super().__init__(max_citations=max_citations)
 
 
 class MarkdownStructureExtractor:
@@ -219,11 +154,28 @@ class IDocumentParser(ABC):
         pass
 
 
+def build_document_parser() -> IDocumentParser:
+    """Build the Docling-only academic PDF document parser."""
+    from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+    return DoclingDocumentParser()
+
+
 class PDFParser:
-    """Backward-compatible facade delegating PDF parsing to DoclingDocumentParser (PyMuPDF removed)."""
+    """Backward-compatible facade delegating PDF parsing to DoclingDocumentParser."""
 
     @staticmethod
     def parse_pdf(file_path: str) -> ParsedDocument:
-        from app.services.document_parser.docling_parser import DoclingDocumentParser
+        return build_document_parser().parse(file_path)
 
-        return DoclingDocumentParser().parse(file_path)
+
+__all__ = [
+    "AcademicCitationExtractor",
+    "ICitationExtractor",
+    "IDocumentParser",
+    "IEquationExtractor",
+    "MarkdownStructureExtractor",
+    "PDFParser",
+    "RegexCitationExtractor",
+    "build_document_parser",
+]

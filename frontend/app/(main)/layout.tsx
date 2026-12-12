@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Navbar from "@/components/layout/Navbar";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import { JobProgressProvider } from "@/lib/context/JobProgressContext";
 import { PaperProvider } from "@/lib/context/PaperContext";
 import { useAuth } from "@/lib/context/AuthContext";
 
+const UsageSidePanel = dynamic(() => import("@/components/usage/UsageSidePanel"), {
+  ssr: false,
+});
+
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, isAuthLoading } = useAuth();
+  const [isUsageOpen, setIsUsageOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -38,11 +46,29 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     <JobProgressProvider>
       <PaperProvider>
         <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
-          <Navbar />
-          <Sidebar />
-          <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
+          <Navbar
+            onToggleUsagePanel={() => {
+              setIsMobileNavOpen(false);
+              setIsUsageOpen((open) => !open);
+            }}
+            isUsagePanelOpen={isUsageOpen}
+            onToggleMobileNav={() => {
+              setIsUsageOpen(false);
+              setIsMobileNavOpen((open) => !open);
+            }}
+            isMobileNavOpen={isMobileNavOpen}
+          />
+          <Sidebar
+            isMobileOpen={isMobileNavOpen}
+            onCloseMobile={() => setIsMobileNavOpen(false)}
+          />
+          <main className="w-full md:ml-[280px] pt-[72px] pb-24 md:pb-0 min-h-screen overflow-y-auto">
             {children}
           </main>
+          <MobileBottomNav />
+          {isUsageOpen && (
+            <UsageSidePanel isOpen={isUsageOpen} onClose={() => setIsUsageOpen(false)} />
+          )}
         </div>
       </PaperProvider>
     </JobProgressProvider>

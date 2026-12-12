@@ -120,8 +120,19 @@ class SqlAlchemyPaperRepository(SqlAlchemyBaseRepository[Paper], IPaperRepositor
         job_ids_subq = select(AnalysisJob.id).where(AnalysisJob.paper_id == entity_id)
         pp_ids_subq = select(ProjectPaper.id).where(ProjectPaper.paper_id == entity_id)
 
+        if paper.user_id is not None:
+            await self._session.execute(
+                sa_update(AgentRun)
+                .where(
+                    or_(AgentRun.paper_id == entity_id, AgentRun.job_id.in_(job_ids_subq)),
+                    AgentRun.user_id.is_(None),
+                )
+                .values(user_id=paper.user_id)
+            )
         await self._session.execute(
-            sa_delete(AgentRun).where(or_(AgentRun.paper_id == entity_id, AgentRun.job_id.in_(job_ids_subq)))
+            sa_update(AgentRun)
+            .where(or_(AgentRun.paper_id == entity_id, AgentRun.job_id.in_(job_ids_subq)))
+            .values(paper_id=None, job_id=None)
         )
         await self._session.execute(sa_delete(Visualization).where(Visualization.paper_id == entity_id))
         await self._session.execute(sa_delete(RelatedPaper).where(RelatedPaper.paper_id == entity_id))

@@ -32,6 +32,7 @@ class RelatedWorksGapsAgent(BaseAgent):
         extracted_citations: List[Dict[str, Any]],
         job_id: Optional[str] = None,
         paper_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         thinking_mode: str = "off",
         persist_run: bool = True,
         telemetry_sink: Optional[List[AgentRunTelemetry]] = None,
@@ -47,7 +48,9 @@ class RelatedWorksGapsAgent(BaseAgent):
         )
 
         cit_text = "\n".join(
-            f"{c.get('citation_key')}: {c.get('title')}" for c in extracted_citations[:6]
+            f"{c.get('citation_key')}: {c.get('title')}"
+            + (f" ({c['year']})" if c.get("year") else "")
+            for c in extracted_citations[:25]
         ) or "No explicit citations pre-extracted."
         ext_text = "\n".join(
             f"- {r['title']} ({r.get('year', 'N/A')})" for r in external_refs
@@ -69,6 +72,7 @@ class RelatedWorksGapsAgent(BaseAgent):
             system_prompt=system_prompt,
             job_id=job_id,
             paper_id=paper_id,
+            user_id=user_id,
             thinking_mode=thinking_mode,
             persist_run=persist_run,
             telemetry_sink=telemetry_sink,

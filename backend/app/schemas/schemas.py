@@ -167,6 +167,24 @@ class PaperImportRequest(BaseModel):
     folder_id: Optional[str] = None
 
 
+class PresignedUploadUrlRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_type: str = "application/pdf"
+    file_size_bytes: int = Field(..., ge=1)
+
+
+class PresignedUploadUrlResponse(BaseModel):
+    upload_url: str
+    object_key: str
+    expires_in_seconds: int
+
+
+class ConfirmUploadRequest(BaseModel):
+    object_key: str = Field(..., min_length=3, max_length=512)
+    filename: str = Field(..., min_length=1, max_length=255)
+    folder_id: Optional[str] = None
+
+
 class PaperSectionResponse(BaseModel):
     id: str
     section_number: Optional[str] = None

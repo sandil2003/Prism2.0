@@ -8,6 +8,9 @@ interface MathMarkdownProps {
   className?: string;
 }
 
+const INLINE_TOKEN_RE =
+  /(\$\$[^$]+\$\$|\$[^$\n]+\$|\*\*[^*\n]+\*\*|`[^`\n]+`|\*(?!\s)[^*\n]+?(?<!\s)\*|(?:^|(?<=[\s(\[{"']))_(?!\s)[^_\n]+?(?<!\s)_(?=$|[\s.,;:!?)\]}"']))/g;
+
 /**
  * Lightweight Markdown + KaTeX ($...$ / $$...$$) renderer
  * tuned for comfortable editorial reading and structured academic notes.
@@ -16,7 +19,7 @@ export default function MathMarkdown({ content, className = "" }: MathMarkdownPr
   if (!content) return null;
 
   const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
-    const tokens = text.split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|\*\*[^*]+\*\*|`[^`]+`)/g);
+    const tokens = text.split(INLINE_TOKEN_RE);
     return tokens.map((tok, i) => {
       const k = `${keyPrefix}-${i}`;
       if (tok.startsWith("$$") && tok.endsWith("$$")) {
@@ -42,6 +45,16 @@ export default function MathMarkdown({ content, className = "" }: MathMarkdownPr
           </code>
         );
       }
+      if (
+        ((tok.startsWith("*") && tok.endsWith("*")) || (tok.startsWith("_") && tok.endsWith("_"))) &&
+        tok.length > 2
+      ) {
+        return (
+          <em key={k} className="italic">
+            {tok.slice(1, -1)}
+          </em>
+        );
+      }
       return <React.Fragment key={k}>{tok}</React.Fragment>;
     });
   };
@@ -62,17 +75,13 @@ export default function MathMarkdown({ content, className = "" }: MathMarkdownPr
           );
         }
 
-        const lines = trimmed.split("\n");
-        if (lines.every((l) => l.trim().startsWith("- ") || l.trim().startsWith("* "))) {
+        if (trimmed.startsWith("### ")) {
           return (
-            <ul key={bIdx} className="list-disc pl-6 space-y-2">
-              {lines.map((l, lIdx) => (
-                <li key={lIdx}>{renderInline(l.trim().slice(2), `${bIdx}-${lIdx}`)}</li>
-              ))}
-            </ul>
+            <h5 key={bIdx} className="font-editorial text-base font-semibold text-[#161B26] pt-1.5">
+              {renderInline(trimmed.slice(4), `${bIdx}-h3`)}
+            </h5>
           );
         }
-
         if (trimmed.startsWith("## ")) {
           return (
             <h4 key={bIdx} className="font-editorial text-lg font-semibold text-[#161B26] pt-2">
@@ -88,7 +97,80 @@ export default function MathMarkdown({ content, className = "" }: MathMarkdownPr
           );
         }
 
-        return <p key={bIdx}>{renderInline(trimmed, `${bIdx}-p`)}</p>;
+        const lines = trimmed.split("\n");
+        const isBullet = (line: string) => line.trim().startsWith("- ") || line.trim().startsWith("* ");
+        const isOrdered = (line: string) => /^\d+\.\s+/.test(line.trim());
+
+        if (lines.every(isBullet)) {
+          return (
+            <ul key={bIdx} className="list-disc pl-6 space-y-2">
+              {lines.map((l, lIdx) => (
+                <li key={lIdx}>{renderInline(l.trim().slice(2), `${bIdx}-${lIdx}`)}</li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (lines.every(isOrdered)) {
+          return (
+            <ol key={bIdx} className="list-decimal pl-6 space-y-2">
+              {lines.map((l, lIdx) => (
+                <li key={lIdx}>
+                  {renderInline(l.trim().replace(/^\d+\.\s+/, ""), `${bIdx}-${lIdx}`)}
+                </li>
+              ))}
+            </ol>
+          );
+        }
+
+        const runs: Array<{ kind: "ul" | "ol" | "p"; items: string[] }> = [];
+        for (const line of lines) {
+          const kind: "ul" | "ol" | "p" = isBullet(line) ? "ul" : isOrdered(line) ? "ol" : "p";
+          const last = runs[runs.length - 1];
+          if (last && last.kind === kind) {
+            last.items.push(line);
+          } else {
+            runs.push({ kind, items: [line] });
+          }
+        }
+
+        if (runs.length === 1 && runs[0].kind === "p") {
+          return <p key={bIdx}>{renderInline(trimmed, `${bIdx}-p`)}</p>;
+        }
+
+        return (
+          <div key={bIdx} className="space-y-3">
+            {runs.map((run, rIdx) => {
+              if (run.kind === "ul") {
+                return (
+                  <ul key={`${bIdx}-${rIdx}`} className="list-disc pl-6 space-y-2">
+                    {run.items.map((l, lIdx) => (
+                      <li key={lIdx}>
+                        {renderInline(l.trim().slice(2), `${bIdx}-${rIdx}-${lIdx}`)}
+                      </li>
+                    ))}
+                  </ul>
+                );
+              }
+              if (run.kind === "ol") {
+                return (
+                  <ol key={`${bIdx}-${rIdx}`} className="list-decimal pl-6 space-y-2">
+                    {run.items.map((l, lIdx) => (
+                      <li key={lIdx}>
+                        {renderInline(l.trim().replace(/^\d+\.\s+/, ""), `${bIdx}-${rIdx}-${lIdx}`)}
+                      </li>
+                    ))}
+                  </ol>
+                );
+              }
+              return (
+                <p key={`${bIdx}-${rIdx}`}>
+                  {renderInline(run.items.join("\n"), `${bIdx}-${rIdx}-p`)}
+                </p>
+              );
+            })}
+          </div>
+        );
       })}
     </div>
   );

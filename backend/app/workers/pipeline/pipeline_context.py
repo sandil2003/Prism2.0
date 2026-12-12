@@ -4,7 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.database.models.models import AnalysisJob, Paper
-from app.domain.value_objects import BackgroundProfileVO, Chunk, ImagePayload, ParsedDocument
+from app.domain.value_objects import (
+    BackgroundProfileVO,
+    Chunk,
+    ImagePayload,
+    ParsedDocument,
+    ResolvedLLMConfig,
+)
 
 
 @dataclass
@@ -19,6 +25,7 @@ class PipelineContext:
     parsed_doc: Optional[ParsedDocument] = None
     filtered_figures: List[ImagePayload] = field(default_factory=list)
     user_profile: Optional[BackgroundProfileVO] = None
+    llm_config: Optional[ResolvedLLMConfig] = None
     thinking_mode: str = settings.LLM_THINKING_MODE
     chunks: List[Chunk] = field(default_factory=list)
     analysis_results: Dict[str, Any] = field(default_factory=dict)

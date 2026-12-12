@@ -9,6 +9,7 @@ import type {
   FolderResponse,
   FolderTreeResponse,
   FullAnalysisResult,
+  LLMProviderType,
   NoteTemplate,
   OnboardingPayload,
   Paper,
@@ -22,6 +23,13 @@ import type {
   ResearchProject,
   Tag,
   TemplateField,
+  UsageSummary,
+  UsageWindow,
+  UserApiKeyItem,
+  UserApiKeysSummary,
+  UserApiKeyTestPayload,
+  UserApiKeyTestResponse,
+  UserApiKeyUpsertPayload,
   UserLoginData,
   UserRegistrationData,
 } from "./types";
@@ -130,7 +138,40 @@ export const paperApi = {
     return apiClient.request<Paper>(`/papers/${paperId}`);
   },
 
-  upload(file: File, folderId?: string | null): Promise<AnalysisJob> {
+  async upload(file: File, folderId?: string | null): Promise<AnalysisJob> {
+    if (process.env.NEXT_PUBLIC_DIRECT_UPLOAD === "true") {
+      const presigned = await apiClient.request<{
+        upload_url: string;
+        object_key: string;
+        expires_in_seconds: number;
+      }>("/papers/upload-url", {
+        method: "POST",
+        body: JSON.stringify({
+          filename: file.name || "paper.pdf",
+          content_type: file.type || "application/pdf",
+          file_size_bytes: file.size,
+        }),
+      });
+
+      const putRes = await fetch(presigned.upload_url, {
+        method: "PUT",
+        headers: { "Content-Type": file.type || "application/pdf" },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Direct upload failed with status ${putRes.status}`);
+      }
+
+      return apiClient.request<AnalysisJob>("/papers/confirm-upload", {
+        method: "POST",
+        body: JSON.stringify({
+          object_key: presigned.object_key,
+          filename: file.name || "paper.pdf",
+          folder_id: folderId || null,
+        }),
+      });
+    }
+
     const formData = new FormData();
     formData.append("file", file);
     if (folderId) {
@@ -177,9 +218,19 @@ export const paperApi = {
   getCitations(paperId: string): Promise<CitationItem[]> {
     return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations`);
   },
+
+  reextractCitations(paperId: string): Promise<CitationItem[]> {
+    return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations/reextract`, {
+      method: "POST",
+    });
+  },
 };
 
 export const jobApi = {
+  getActive(): Promise<AnalysisJob | null> {
+    return apiClient.request<AnalysisJob | null>("/jobs/active");
+  },
+
   getStatus(jobId: string): Promise<AnalysisJob> {
     return apiClient.request<AnalysisJob>(`/jobs/${jobId}`);
   },
@@ -474,6 +525,52 @@ export const noteApi = {
 
   exportNote(noteId: string, format: "md" | "pdf"): Promise<{ blob: Blob; filename: string }> {
     return apiClient.downloadBlob(`/notes/${noteId}/export?format=${format}`);
+  },
+};
+
+export const usageApi = {
+  getSummary(window: UsageWindow = "24h", paperId?: string | null): Promise<UsageSummary> {
+    const params = new URLSearchParams({ window });
+    if (paperId) params.set("paper_id", paperId);
+    return apiClient.request<UsageSummary>(`/usage/summary?${params.toString()}`);
+  },
+};
+
+export const apiKeyApi = {
+  getSettings(): Promise<UserApiKeysSummary> {
+    return apiClient.request<UserApiKeysSummary>("/settings/api-keys/");
+  },
+
+  saveKey(payload: UserApiKeyUpsertPayload): Promise<UserApiKeyItem> {
+    return apiClient.request<UserApiKeyItem>("/settings/api-keys/", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  activateProvider(provider: LLMProviderType): Promise<UserApiKeyItem> {
+    return apiClient.request<UserApiKeyItem>(`/settings/api-keys/${provider}/activate`, {
+      method: "POST",
+    });
+  },
+
+  useSystemDefault(): Promise<UserApiKeysSummary> {
+    return apiClient.request<UserApiKeysSummary>("/settings/api-keys/use-system", {
+      method: "POST",
+    });
+  },
+
+  deleteKey(provider: LLMProviderType): Promise<void> {
+    return apiClient.request<void>(`/settings/api-keys/${provider}`, {
+      method: "DELETE",
+    });
+  },
+
+  testKey(payload: UserApiKeyTestPayload): Promise<UserApiKeyTestResponse> {
+    return apiClient.request<UserApiKeyTestResponse>("/settings/api-keys/test", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 };
 

@@ -64,7 +64,7 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
 
   if (paperLoading && !paper) {
     return (
-      <div className="max-w-5xl mx-auto px-6 sm:px-10 py-12 text-[15px] text-[#4A5468]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-10 py-8 sm:py-12 text-[15px] text-[#4A5468]">
         Loading research gaps &amp; future work...
       </div>
     );
@@ -80,28 +80,21 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-10 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <header>
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] font-semibold text-[#931338]">
-            <span className="w-2 h-2 rounded-full bg-[#BF1E4B]" />
-            <span>
-              Ruby Horizon · {paper.venue || "Academic Paper"} · {paper.publication_year || "Paper"}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-2.5">
+          <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
+            Future Work &amp; Research Gaps
+          </h1>
 
           <Link
             href={`/papers/${paper.id}/citations`}
-            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5"
+            className="btn-prism-ghost min-h-[40px] text-[13px] px-4 py-2 inline-flex items-center gap-1.5 shrink-0"
           >
             <PrismIcon name="account_tree" size={16} />
             <span>View Citation Lineage</span>
           </Link>
         </div>
-
-        <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15] mb-2.5">
-          Future Work &amp; Research Gaps
-        </h1>
         <p className="text-[15px] text-[#4A5468] max-w-3xl leading-relaxed">
           Limitations, open questions, and follow-up directions extracted from{" "}
           <strong className="text-[#161B26] font-semibold">{paper.title}</strong>.
@@ -146,7 +139,7 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
         </div>
       </div>
 
-      <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-full">
+      <div className="flex overflow-x-auto no-scrollbar sm:inline-flex items-center gap-1.5 p-1.5 bg-white border border-[#E8E6DF] rounded-2xl sm:rounded-full max-w-full">
         {[
           { key: "all" as const, label: `All (${futureDirections.length})` },
           { key: "author" as const, label: "Author-Stated" },
@@ -157,7 +150,7 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
-            className={`min-h-[38px] text-[13px] font-semibold px-4 py-1.5 rounded-full transition-colors cursor-pointer ${
+            className={`min-h-[38px] text-[13px] font-semibold px-4 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeTab === tab.key
                 ? "bg-[#BF1E4B] text-white"
                 : "text-[#4A5468] hover:text-[#161B26]"
@@ -186,7 +179,7 @@ export default function FutureWorkView({ paperId }: FutureWorkViewProps) {
       ) : (
         <div className="space-y-6">
           {filteredDirections.map((dir, idx) => (
-            <div key={idx} className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-9">
+            <div key={idx} className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 md:p-9">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3 text-[13px]">
                 <span className="px-3.5 py-1 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] font-semibold">
                   Direction {idx + 1} · {getConfidenceLabel(dir.confidence_level ?? undefined)}
