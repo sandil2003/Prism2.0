@@ -1,3 +1,4 @@
+import os
 from typing import Any, List, Optional, Type, TypeVar
 from pydantic import BaseModel
 
@@ -20,19 +21,54 @@ _THINKING_BUDGETS = {
 class GeminiMultimodalProvider(BaseLLMProvider):
     """Official google-genai SDK provider with native multimodal images, ThinkingConfig, and real usage telemetry."""
 
+    _PLACEHOLDER_KEYS = {"", "mock_key", "your_llm_api_key_here", "your_gemini_api_key_here"}
+
     def __init__(self, model: str = settings.LLM_MODEL, api_key: Optional[str] = settings.LLM_API_KEY) -> None:
         self.model_name = model
-        self._api_key = api_key
+        resolved_key = (api_key or "").strip()
+        if resolved_key.lower() in self._PLACEHOLDER_KEYS:
+            env_key = os.getenv("GEMINI_API_KEY", "").strip()
+            resolved_key = env_key if env_key.lower() not in self._PLACEHOLDER_KEYS else ""
+
+        self._api_key = resolved_key or None
         self._fallback = MockLLMProvider()
         self._client = None
-        if api_key and api_key != "mock_key":
+        if self._api_key:
             from google import genai
             from google.genai import types
 
-            client_kwargs: dict[str, Any] = {"api_key": api_key}
+            client_kwargs: dict[str, Any] = {"api_key": self._api_key}
             if settings.AI_GATEWAY_BASE_URL:
                 client_kwargs["http_options"] = types.HttpOptions(base_url=settings.AI_GATEWAY_BASE_URL)
             self._client = genai.Client(**client_kwargs)
+        else:
+            logger.warning(
+                "GeminiMultimodalProvider initialized without a valid LLM_API_KEY (or GEMINI_API_KEY); "
+                "falling back to MockLLMProvider."
+            )
+
+    @classmethod
+    def _strip_unsupported_schema_keys(cls, node: Any, *, preserve_dict_keys: bool = False) -> Any:
+        if isinstance(node, list):
+            return [cls._strip_unsupported_schema_keys(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+
+        cleaned: dict[str, Any] = {}
+        for key, value in node.items():
+            if not preserve_dict_keys and key == "default":
+                continue
+            if not preserve_dict_keys and key in ("properties", "$defs") and isinstance(value, dict):
+                cleaned[key] = cls._strip_unsupported_schema_keys(value, preserve_dict_keys=True)
+            else:
+                cleaned[key] = cls._strip_unsupported_schema_keys(value, preserve_dict_keys=False)
+        return cleaned
+
+    @classmethod
+    def _build_gemini_json_schema(cls, response_model: Type[BaseModel]) -> dict[str, Any]:
+        """Build a Gemini-compatible JSON Schema from a Pydantic model without unsupported 'default' keys."""
+        raw_schema = response_model.model_json_schema()
+        return cls._strip_unsupported_schema_keys(raw_schema)
 
     def _build_contents(self, prompt: str, images: Optional[List[ImagePayload]]) -> list:
         from google.genai import types
@@ -62,7 +98,7 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         }
         if response_model is not None:
             cfg_kwargs["response_mime_type"] = "application/json"
-            cfg_kwargs["response_schema"] = response_model
+            cfg_kwargs["response_json_schema"] = self._build_gemini_json_schema(response_model)
         return types.GenerateContentConfig(**cfg_kwargs)
 
     @staticmethod

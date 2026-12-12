@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, Tuple
@@ -16,6 +17,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+
+# Keep the regression suite hermetic even when .env is configured for live Gemini testing.
+os.environ["LLM_PROVIDER"] = "mock"
+os.environ["LLM_FAST_PROVIDER"] = "mock"
+os.environ["LLM_API_KEY"] = "mock_key"
+os.environ["EMBEDDING_PROVIDER"] = "mock"
 
 import app.database.models  # noqa: E402, F401 - register all ORM models before create_all
 from app.api.dependencies import (  # noqa: E402
