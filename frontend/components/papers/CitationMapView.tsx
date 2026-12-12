@@ -223,11 +223,9 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[13px] text-[#4A5468] font-mono" data-testid="citations-count">
-            {isFiltered
-              ? `Showing ${filteredCitations.length} of ${citations.length} references`
-              : `${citations.length} references`}
+        <div className="flex items-center gap-3.5">
+          <span className="text-[13px] text-[#4A5468] font-mono hidden md:inline">
+            {searchQuery.trim() ? `${filteredCitations.length} of ${citations.length}` : citations.length} references
           </span>
 
           <button
@@ -252,12 +250,25 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6E788C]"
             />
             <input
+              data-testid="citation-search-input"
+              aria-label="Search citations"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search citations..."
-              className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+              className="w-full min-h-[42px] pl-10 pr-9 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-full text-[14px] text-[#161B26] placeholder:text-[#6E788C] focus:bg-white focus:outline-none focus:border-[#248FAD]"
             />
+            {searchQuery && (
+              <button
+                data-testid="citation-search-clear"
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear citation search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#6E788C] hover:text-[#161B26] hover:bg-white cursor-pointer"
+              >
+                <PrismIcon name="close" size={15} />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -303,6 +314,26 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
           </p>
         </div>
       ) : viewMode === "list" ? (
+        filteredCitations.length === 0 ? (
+          <div
+            data-testid="citation-empty-search"
+            className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center"
+          >
+            <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+              No matching citations
+            </h3>
+            <p className="text-[14px] text-[#4A5468] mt-1.5 mb-5">
+              No references matched &ldquo;{searchQuery}&rdquo;.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="btn-prism-ghost min-h-[40px] px-5 py-2 text-[13px] cursor-pointer"
+            >
+              Clear search
+            </button>
+          </div>
+        ) : (
         <div className="space-y-4">
           {filteredCitations.map((cit, idx) => {
             const facet = prismSpectrum.getFacetByIndex(idx);
@@ -392,6 +423,7 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
             );
           })}
         </div>
+        )
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7 flex flex-col justify-between overflow-hidden gap-4">
@@ -538,17 +570,24 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                 {visibleNodes.map((node) => {
                   const cit = node.citation;
                   const isSelected = activeCitation?.id === cit.id;
-                  const facet = prismSpectrum.getFacetByIndex(node.index);
-                  const nodeRadius = visibleNodes.length > 35 ? 19 : 24;
-                  const showCaption = visibleNodes.length <= 20 || isSelected;
-                  const keyLabel = cit.citation_key || `[${node.index + 1}]`;
+                  const facet = prismSpectrum.getFacetByIndex(idx);
+                  const shortTitle =
+                    cit.title.length > 14 ? `${cit.title.slice(0, 14)}...` : cit.title;
 
                   return (
                     <g
                       key={cit.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Inspect citation ${cit.citation_key || idx + 1}: ${cit.title}`}
                       onClick={() => setSelectedCitationId(cit.id)}
-                      className="cursor-pointer"
-                      data-testid={`constellation-node-${node.index}`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedCitationId(cit.id);
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none"
                     >
                       <title>{`${keyLabel} — ${cit.title}`}</title>
                       <circle
@@ -568,7 +607,17 @@ export default function CitationMapView({ paperId }: CitationMapViewProps) {
                         fontWeight="bold"
                         fontFamily="monospace"
                       >
-                        {keyLabel}
+                        {cit.citation_key || `[${idx + 1}]`}
+                      </text>
+                      <text
+                        x={x}
+                        y={y + 40}
+                        textAnchor="middle"
+                        fill="#4A5468"
+                        fontSize="12"
+                        fontFamily="sans-serif"
+                      >
+                        {shortTitle}
                       </text>
                       {showCaption && (
                         <text

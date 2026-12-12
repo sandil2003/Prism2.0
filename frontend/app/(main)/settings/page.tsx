@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   noteApi,
   type BackgroundProfile,
@@ -30,20 +30,39 @@ function ProfileEditorForm({
   const [style, setStyle] = useState(profile?.preferred_explanation_style || "Intuitive");
   const [affiliation, setAffiliation] = useState(profile?.affiliation || "");
   const [primaryField, setPrimaryField] = useState(profile?.primary_field || "");
+  const [saving, setSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSave({
-      academic_level: academicLevel,
-      domain_familiarity: domainFamiliarity,
-      math_comfort_level: mathComfort,
-      preferred_explanation_style: style,
-      affiliation: affiliation || null,
-      primary_field: primaryField || null,
-    });
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 2500);
+    setSaving(true);
+    setSaveError(null);
+    setProfileSaved(false);
+    try {
+      await onSave({
+        academic_level: academicLevel,
+        domain_familiarity: domainFamiliarity,
+        math_comfort_level: mathComfort,
+        preferred_explanation_style: style,
+        affiliation: affiliation || null,
+        primary_field: primaryField || null,
+      });
+      setProfileSaved(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setProfileSaved(false), 2500);
+    } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : "Could not update background profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -65,12 +84,34 @@ function ProfileEditorForm({
         )}
       </div>
 
+      {saveError && (
+        <div
+          data-testid="settings-profile-error"
+          role="alert"
+          className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[13px] text-[#931338] flex items-center justify-between gap-3"
+        >
+          <span>{saveError}</span>
+          <button
+            type="button"
+            aria-label="Dismiss profile error"
+            onClick={() => setSaveError(null)}
+            className="text-[#BF1E4B] font-bold px-2 py-0.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-academic-level"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Academic Level
           </label>
           <select
+            id="settings-academic-level"
             data-testid="settings-academic-level"
             value={academicLevel}
             onChange={(e) => setAcademicLevel(e.target.value)}
@@ -85,10 +126,14 @@ function ProfileEditorForm({
         </div>
 
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-domain-familiarity"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Domain Familiarity
           </label>
           <select
+            id="settings-domain-familiarity"
             value={domainFamiliarity}
             onChange={(e) => setDomainFamiliarity(e.target.value)}
             className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
@@ -100,10 +145,14 @@ function ProfileEditorForm({
         </div>
 
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-math-comfort"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Math Comfort
           </label>
           <select
+            id="settings-math-comfort"
             value={mathComfort}
             onChange={(e) => setMathComfort(e.target.value)}
             className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
@@ -115,10 +164,14 @@ function ProfileEditorForm({
         </div>
 
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-explanation-style"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Explanation Style
           </label>
           <select
+            id="settings-explanation-style"
             value={style}
             onChange={(e) => setStyle(e.target.value)}
             className="w-full min-h-[46px] px-4 py-2.5 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[15px] text-[#161B26]"
@@ -130,10 +183,14 @@ function ProfileEditorForm({
         </div>
 
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-affiliation"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Affiliation
           </label>
           <input
+            id="settings-affiliation"
             type="text"
             value={affiliation}
             onChange={(e) => setAffiliation(e.target.value)}
@@ -143,10 +200,14 @@ function ProfileEditorForm({
         </div>
 
         <div>
-          <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+          <label
+            htmlFor="settings-primary-field"
+            className="block text-[14px] font-semibold text-[#161B26] mb-2"
+          >
             Primary Field
           </label>
           <input
+            id="settings-primary-field"
             type="text"
             value={primaryField}
             onChange={(e) => setPrimaryField(e.target.value)}
@@ -157,8 +218,13 @@ function ProfileEditorForm({
       </div>
 
       <div className="pt-2">
-        <button data-testid="settings-save-profile-btn" type="submit" className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer">
-          Save Background Profile
+        <button
+          data-testid="settings-save-profile-btn"
+          type="submit"
+          disabled={saving}
+          className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer disabled:opacity-60"
+        >
+          {saving ? "Saving..." : "Save Background Profile"}
         </button>
       </div>
     </form>
@@ -180,6 +246,12 @@ export default function SettingsPage() {
       required: true,
     },
   ]);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [deletingTemplateId, setDeletingTemplateId] = useState<string | null>(null);
+  const [templateStatus, setTemplateStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const loadTemplates = () => {
     noteApi.listTemplates().then(setTemplates).catch(() => null);
@@ -192,18 +264,49 @@ export default function SettingsPage() {
   const handleCreateTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tplName.trim() || tplFields.length === 0) return;
-    await noteApi.createTemplate({ name: tplName.trim(), fields_schema: tplFields });
-    setTplName("");
-    setTplFields([
-      {
-        field_id: "core_idea",
-        label: "Core Idea",
-        helper_prompt: "",
-        field_type: "markdown",
-        required: true,
-      },
-    ]);
-    loadTemplates();
+
+    const usedIds = new Set<string>();
+    const normalizedFields = tplFields.map((f, idx) => {
+      const base =
+        f.label
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "") || `field_${idx + 1}`;
+      let candidate = base;
+      let suffix = 2;
+      while (usedIds.has(candidate)) {
+        candidate = `${base}_${suffix}`;
+        suffix += 1;
+      }
+      usedIds.add(candidate);
+      return { ...f, field_id: candidate };
+    });
+
+    setSavingTemplate(true);
+    setTemplateStatus(null);
+    try {
+      await noteApi.createTemplate({ name: tplName.trim(), fields_schema: normalizedFields });
+      setTplName("");
+      setTplFields([
+        {
+          field_id: "core_idea",
+          label: "Core Idea",
+          helper_prompt: "",
+          field_type: "markdown",
+          required: true,
+        },
+      ]);
+      loadTemplates();
+      setTemplateStatus({ type: "success", text: "Custom note template saved." });
+    } catch (err: unknown) {
+      setTemplateStatus({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not save custom template.",
+      });
+    } finally {
+      setSavingTemplate(false);
+    }
   };
 
   return (
@@ -243,6 +346,7 @@ export default function SettingsPage() {
         </button>
         <button
           type="button"
+          data-testid="settings-tab-templates"
           onClick={() => setTab("templates")}
           className={`min-h-[40px] px-5 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${
             tab === "templates"
@@ -271,8 +375,32 @@ export default function SettingsPage() {
             <h2 className="font-editorial text-2xl font-semibold text-[#161B26]">
               Create Custom Note Template
             </h2>
+
+            {templateStatus && (
+              <div
+                data-testid="template-status-banner"
+                role={templateStatus.type === "error" ? "alert" : "status"}
+                className={`p-4 rounded-2xl border text-[13px] flex items-center justify-between gap-3 ${
+                  templateStatus.type === "success"
+                    ? "bg-[#EDFBF3] border-[#B6EBD0] text-[#0A5C36]"
+                    : "bg-[#FDF1F5] border-[#F3C4D3] text-[#931338]"
+                }`}
+              >
+                <span>{templateStatus.text}</span>
+                <button
+                  type="button"
+                  aria-label="Dismiss template notice"
+                  onClick={() => setTemplateStatus(null)}
+                  className="font-bold px-2 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             <input
               type="text"
+              aria-label="Template name"
               required
               value={tplName}
               onChange={(e) => setTplName(e.target.value)}
@@ -284,10 +412,12 @@ export default function SettingsPage() {
               {tplFields.map((f, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[#FAF9F6] rounded-2xl border border-[#E8E6DF]"
+                  data-testid={`template-field-row-${idx}`}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 bg-[#FAF9F6] rounded-2xl border border-[#E8E6DF] items-center"
                 >
                   <input
                     type="text"
+                    aria-label={`Section label for field ${idx + 1}`}
                     value={f.label}
                     onChange={(e) => {
                       const next = [...tplFields];
@@ -301,10 +431,11 @@ export default function SettingsPage() {
                       setTplFields(next);
                     }}
                     placeholder="Section Label"
-                    className="min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
+                    className="sm:col-span-4 min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
                   />
                   <input
                     type="text"
+                    aria-label={`Helper prompt for field ${idx + 1}`}
                     value={f.helper_prompt}
                     onChange={(e) => {
                       const next = [...tplFields];
@@ -312,9 +443,10 @@ export default function SettingsPage() {
                       setTplFields(next);
                     }}
                     placeholder="Helper prompt..."
-                    className="min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
+                    className="sm:col-span-4 min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
                   />
                   <select
+                    aria-label={`Field type for field ${idx + 1}`}
                     value={f.field_type}
                     onChange={(e) => {
                       const next = [...tplFields];
@@ -324,12 +456,27 @@ export default function SettingsPage() {
                       };
                       setTplFields(next);
                     }}
-                    className="min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
+                    className="sm:col-span-3 min-h-[42px] px-3.5 py-2 bg-white border border-[#E8E6DF] rounded-xl text-[14px]"
                   >
                     <option value="markdown">Markdown + KaTeX</option>
                     <option value="bullet_list">Bullet List</option>
                     <option value="rating">Rating</option>
                   </select>
+                  <div className="sm:col-span-1 flex justify-end">
+                    {tplFields.length > 1 && (
+                      <button
+                        type="button"
+                        data-testid={`remove-template-field-${idx}`}
+                        aria-label={`Remove field ${f.label || idx + 1}`}
+                        onClick={() =>
+                          setTplFields((prev) => prev.filter((_, fieldIdx) => fieldIdx !== idx))
+                        }
+                        className="min-h-[38px] px-2.5 py-1 rounded-xl text-[12px] font-semibold text-[#BF1E4B] hover:bg-[#FDF1F5] transition-colors cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -337,6 +484,7 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button
                 type="button"
+                data-testid="add-template-field-btn"
                 onClick={() =>
                   setTplFields((prev) => [
                     ...prev,
@@ -355,9 +503,10 @@ export default function SettingsPage() {
               </button>
               <button
                 type="submit"
-                className="btn-prism min-h-[44px] px-6 py-2 text-[14px] cursor-pointer"
+                disabled={savingTemplate}
+                className="btn-prism min-h-[44px] px-6 py-2 text-[14px] cursor-pointer disabled:opacity-60"
               >
-                Save Custom Template
+                {savingTemplate ? "Saving Template..." : "Save Custom Template"}
               </button>
             </div>
           </form>
@@ -390,13 +539,26 @@ export default function SettingsPage() {
                   {!t.is_system_preset && (
                     <button
                       type="button"
+                      disabled={deletingTemplateId === t.id}
                       onClick={async () => {
-                        await noteApi.deleteTemplate(t.id);
-                        loadTemplates();
+                        setDeletingTemplateId(t.id);
+                        setTemplateStatus(null);
+                        try {
+                          await noteApi.deleteTemplate(t.id);
+                          loadTemplates();
+                          setTemplateStatus({ type: "success", text: `Deleted template "${t.name}".` });
+                        } catch (err: unknown) {
+                          setTemplateStatus({
+                            type: "error",
+                            text: err instanceof Error ? err.message : "Could not delete template.",
+                          });
+                        } finally {
+                          setDeletingTemplateId(null);
+                        }
                       }}
-                      className="text-[13px] text-[#BF1E4B] font-semibold hover:underline cursor-pointer"
+                      className="text-[13px] text-[#BF1E4B] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                     >
-                      Delete
+                      {deletingTemplateId === t.id ? "Deleting..." : "Delete"}
                     </button>
                   )}
                 </div>

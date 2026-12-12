@@ -17,10 +17,10 @@ export default function InteractiveLogoStory() {
     <section
       id="story"
       ref={containerRef}
-      className="relative w-full h-[330vh] bg-[#FAF9F6] text-[#161B26] select-none"
+      className="relative w-full min-h-[260vh] lg:h-[330vh] bg-[#FAF9F6] text-[#161B26] select-none"
     >
       {/* Sticky Prism Refraction Gallery */}
-      <div className="sticky top-[76px] h-[calc(100vh-76px)] w-full flex flex-col justify-center items-center py-8 px-6 sm:px-10 lg:px-16 overflow-hidden">
+      <div className="sticky top-[76px] min-h-[calc(100vh-76px)] lg:h-[calc(100vh-76px)] w-full flex flex-col justify-center items-center py-5 sm:py-6 lg:py-8 px-6 sm:px-10 lg:px-16 overflow-y-auto lg:overflow-hidden">
         {/* Soft cross-fading ambient facet wash */}
         <div
           aria-hidden="true"
@@ -33,9 +33,9 @@ export default function InteractiveLogoStory() {
         {/* Delicate top spectrum divider */}
         <div className="absolute top-0 inset-x-0 h-[1px] bg-[#E8E6DF]" />
 
-        <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-16">
+        <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-5 sm:gap-8 lg:gap-16">
           {/* Left: Sculptural Animated Prism Emblem */}
-          <div className="relative flex flex-col items-center justify-center shrink-0 w-[220px] sm:w-[300px] md:w-[350px] lg:w-[420px]">
+          <div className="relative flex flex-col items-center justify-center shrink-0 w-[160px] sm:w-[240px] md:w-[300px] lg:w-[400px]">
             <InteractiveResearchLogo
               transforms={state.transforms}
               activeAnchorPoint={activeCharacteristic.anchorPoint}

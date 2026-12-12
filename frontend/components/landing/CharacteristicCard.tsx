@@ -20,9 +20,9 @@ export default function CharacteristicCard({
   return (
     <div className="relative w-full max-w-xl transition-all duration-500 ease-out">
       {/* Open, borderless editorial typography — no boxed card chrome */}
-      <div className="py-4 md:py-6">
+      <div className="py-2 lg:py-6">
         <div
-          className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[13px] font-semibold mb-5 border"
+          className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[13px] font-semibold mb-3 lg:mb-5 border"
           style={{
             backgroundColor: facetPalette.softWash,
             borderColor: facetPalette.borderTint,
@@ -36,24 +36,24 @@ export default function CharacteristicCard({
           <span>{characteristic.badge}</span>
         </div>
 
-        <h3 className="font-editorial text-3xl sm:text-4xl lg:text-[46px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-2">
+        <h3 className="font-editorial text-2xl sm:text-4xl lg:text-[46px] font-semibold text-[#161B26] tracking-[-0.025em] leading-[1.12] mb-1.5 lg:mb-2">
           {characteristic.title}
         </h3>
 
         <p
-          className="font-editorial italic text-lg md:text-xl mb-5"
+          className="font-editorial italic text-base sm:text-lg md:text-xl mb-3 lg:mb-5"
           style={{ color: facetPalette.base }}
         >
           {characteristic.subtitle}
         </p>
 
-        <p className="text-base md:text-[17px] text-[#4A5468] leading-[1.72] mb-8">
+        <p className="text-sm sm:text-base md:text-[17px] text-[#4A5468] leading-[1.65] lg:leading-[1.72] mb-5 lg:mb-8">
           {characteristic.description}
         </p>
 
-        <div className="space-y-3.5 mb-9">
+        <div className="space-y-2.5 lg:space-y-3.5 mb-5 lg:mb-9">
           {characteristic.keyFeatures.map((feat, idx) => (
-            <div key={idx} className="flex items-start gap-3.5 text-[15px] text-[#161B26]">
+            <div key={idx} className="flex items-start gap-3.5 text-[14px] sm:text-[15px] text-[#161B26]">
               <span
                 aria-hidden="true"
                 className="w-2.5 h-2.5 rotate-45 mt-2 shrink-0 rounded-[2px]"

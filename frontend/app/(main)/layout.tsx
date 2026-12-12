@@ -17,6 +17,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const { isAuthenticated, isAuthLoading } = useAuth();
   const [isUsageOpen, setIsUsageOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -45,10 +46,21 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <PaperProvider>
         <div className="flex min-h-screen bg-[#FAF9F6] text-[#161B26] font-sans antialiased">
           <Navbar
-            onToggleUsagePanel={() => setIsUsageOpen((open) => !open)}
+            onToggleUsagePanel={() => {
+              setIsMobileNavOpen(false);
+              setIsUsageOpen((open) => !open);
+            }}
             isUsagePanelOpen={isUsageOpen}
+            onToggleMobileNav={() => {
+              setIsUsageOpen(false);
+              setIsMobileNavOpen((open) => !open);
+            }}
+            isMobileNavOpen={isMobileNavOpen}
           />
-          <Sidebar />
+          <Sidebar
+            isMobileOpen={isMobileNavOpen}
+            onCloseMobile={() => setIsMobileNavOpen(false)}
+          />
           <main className="w-full md:ml-[280px] pt-[72px] min-h-screen overflow-y-auto">
             {children}
           </main>

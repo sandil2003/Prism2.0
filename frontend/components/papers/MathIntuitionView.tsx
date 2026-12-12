@@ -63,6 +63,16 @@ function getHeatmapStyle(val: number) {
   return { backgroundColor: "#FAF9F6", color: "#4A5468", fontWeight: 500 };
 }
 
+function softmaxCurveY(x: number): number {
+  const z = (x - 140) / 48;
+  return Number((120 - 95 * Math.exp(-z * z)).toFixed(2));
+}
+
+const SOFTMAX_CURVE_PATH = Array.from({ length: 61 }, (_, i) => {
+  const x = 20 + i * 4;
+  return `${i === 0 ? "M" : "L"} ${x},${softmaxCurveY(x)}`;
+}).join(" ");
+
 interface MathIntuitionViewProps {
   paperId: string;
 }
@@ -73,8 +83,19 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
   const { data: paper, isLoading: paperLoading } = usePaper(paperId, cachedPaper);
   const { data: analysisResult, isLoading: resultLoading } = useAnalysisResult(paperId);
 
-  const [activeEqIndex, setActiveEqIndex] = useState(0);
-  const [hoveredVar, setHoveredVar] = useState<string | null>(null);
+  const [eqSelection, setEqSelection] = useState<{ paperId: string; index: number }>({
+    paperId,
+    index: 0,
+  });
+  const [hoveredVarState, setHoveredVarState] = useState<{
+    paperId: string;
+    eqIndex: number;
+    symbol: string | null;
+  }>({
+    paperId,
+    eqIndex: 0,
+    symbol: null,
+  });
   const [scaleFactor, setScaleFactor] = useState(8);
   const [hoveredCell, setHoveredCell] = useState<{
     query: string;
@@ -107,7 +128,19 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
 
   const mathData = analysisResult?.math_visuals;
   const equations = mathData?.equations?.length ? mathData.equations : DEFAULT_EQUATIONS;
+  const activeEqIndex =
+    eqSelection.paperId === paperId && eqSelection.index < equations.length
+      ? eqSelection.index
+      : 0;
+  const hoveredVar =
+    hoveredVarState.paperId === paperId && hoveredVarState.eqIndex === activeEqIndex
+      ? hoveredVarState.symbol
+      : null;
   const currentEquation = equations[activeEqIndex] || equations[0];
+
+  const markerX = Math.max(24, Math.min(256, 140 + (8 - scaleFactor) * 14));
+  const markerY = softmaxCurveY(markerX);
+  const markerFill = scaleFactor === 8 ? "#1EB36E" : scaleFactor < 8 ? "#BF1E4B" : "#D89617";
 
   return (
     <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 md:py-12 font-sans space-y-8">
@@ -169,8 +202,8 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                       key={idx}
                       type="button"
                       onClick={() => {
-                        setActiveEqIndex(idx);
-                        setHoveredVar(null);
+                        setEqSelection({ paperId, index: idx });
+                        setHoveredVarState({ paperId, eqIndex: idx, symbol: null });
                       }}
                       className={`min-h-[38px] text-[13px] font-semibold px-4 py-1.5 rounded-full transition-colors cursor-pointer ${
                         activeEqIndex === idx
@@ -209,9 +242,24 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                   return (
                     <div
                       key={idx}
-                      onMouseEnter={() => setHoveredVar(v.symbol)}
-                      onMouseLeave={() => setHoveredVar(null)}
-                      onClick={() => setHoveredVar(v.symbol)}
+                      onMouseEnter={() =>
+                        setHoveredVarState({ paperId, eqIndex: activeEqIndex, symbol: v.symbol })
+                      }
+                      onMouseLeave={() =>
+                        setHoveredVarState({ paperId, eqIndex: activeEqIndex, symbol: null })
+                      }
+                      onClick={() =>
+                        setHoveredVarState((prev) => ({
+                          paperId,
+                          eqIndex: activeEqIndex,
+                          symbol:
+                            prev.paperId === paperId &&
+                            prev.eqIndex === activeEqIndex &&
+                            prev.symbol === v.symbol
+                              ? null
+                              : v.symbol,
+                        }))
+                      }
                       className="p-5 rounded-2xl border transition-all cursor-pointer"
                       style={{
                         backgroundColor: isHovered ? facet.softWash : "#FFFFFF",
@@ -268,7 +316,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                   <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
                     Spectral Attention Weight Matrix
                   </h3>
-                  <span className="text-[13px] text-[#6E788C]">Hover cell to inspect</span>
+                  <span className="text-[13px] text-[#6E788C]">Hover or tap cell to inspect</span>
                 </div>
 
                 <p className="text-[14px] text-[#4A5468] leading-relaxed mb-5">
@@ -299,18 +347,34 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                         </div>
                         {["The", "animal", "street", "tired", "cross"].map((kToken) => {
                           const val = ATTENTION_MATRIX[qToken]?.[kToken] || 0.05;
+                          const isSelected =
+                            hoveredCell?.query === qToken && hoveredCell?.key === kToken;
                           return (
-                            <div
+                            <button
                               key={kToken}
+                              type="button"
+                              aria-label={`Attention from ${qToken} to ${kToken}: ${(val * 100).toFixed(0)}%`}
                               onMouseEnter={() =>
                                 setHoveredCell({ query: qToken, key: kToken, weight: val })
                               }
                               onMouseLeave={() => setHoveredCell(null)}
+                              onFocus={() =>
+                                setHoveredCell({ query: qToken, key: kToken, weight: val })
+                              }
+                              onClick={() =>
+                                setHoveredCell((prev) =>
+                                  prev?.query === qToken && prev?.key === kToken
+                                    ? null
+                                    : { query: qToken, key: kToken, weight: val }
+                                )
+                              }
                               style={getHeatmapStyle(val)}
-                              className="h-10 rounded-xl flex items-center justify-center cursor-pointer transition-transform hover:scale-[1.03]"
+                              className={`h-10 rounded-xl flex items-center justify-center cursor-pointer transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161B26] ${
+                                isSelected ? "ring-2 ring-[#161B26]" : ""
+                              }`}
                             >
                               {(val * 100).toFixed(0)}%
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -329,7 +393,7 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                     </span>
                   </span>
                 ) : (
-                  <span>Hover over any cell to inspect its attention weight.</span>
+                  <span>Hover or select any cell to inspect its attention weight.</span>
                 )}
               </div>
             </div>
@@ -368,16 +432,17 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
                       strokeDasharray="4,4"
                     />
                     <path
-                      d="M 20,118 Q 80,115 110,80 T 140,25 T 170,80 T 260,118"
+                      d={SOFTMAX_CURVE_PATH}
                       fill="none"
                       stroke="url(#emeraldCurve)"
                       strokeWidth="3"
                     />
                     <circle
-                      cx={140 + (12 - scaleFactor) * 8}
-                      cy={scaleFactor >= 8 ? 28 : 110}
+                      data-testid="softmax-curve-marker"
+                      cx={markerX}
+                      cy={markerY}
                       r="7"
-                      fill={scaleFactor >= 8 ? "#1EB36E" : "#BF1E4B"}
+                      fill={markerFill}
                       stroke="#FFFFFF"
                       strokeWidth="2.5"
                     />
@@ -396,12 +461,16 @@ export default function MathIntuitionView({ paperId }: MathIntuitionViewProps) {
 
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-[14px]">
-                    <span className="font-semibold text-[#161B26]">Scaling (√d_k):</span>
+                    <label htmlFor="softmax-scale-slider" className="font-semibold text-[#161B26]">
+                      Scaling (√d_k):
+                    </label>
                     <span className="font-mono font-bold text-[#0A5C36] bg-[#EDFBF3] border border-[#B6EBD0] px-3 py-1 rounded-full">
                       {scaleFactor}
                     </span>
                   </div>
                   <input
+                    id="softmax-scale-slider"
+                    aria-label="Softmax scaling factor"
                     type="range"
                     min="1"
                     max="16"
