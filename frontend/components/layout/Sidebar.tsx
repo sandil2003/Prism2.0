@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePaperContext } from "@/lib/context/PaperContext";
-import { useJobProgress } from "@/lib/context/JobProgressContext";
+import { useJobProgress, useJobProgressActions } from "@/lib/context/JobProgressContext";
 import { prismSpectrum, type PrismFacetId } from "@/lib/theme/prismSpectrum";
 import PrismIcon, { type PrismIconName } from "@/components/ui/PrismIcon";
 
@@ -33,10 +33,37 @@ const WORKSPACE_LINKS: readonly NavItem[] = [
  */
 function ActiveJobPill() {
   const { activeJob } = useJobProgress();
+  const { clearActiveJob } = useJobProgressActions();
   if (!activeJob || activeJob.status === "COMPLETED") return null;
 
+  if (activeJob.status === "FAILED") {
+    return (
+      <div
+        data-testid="active-job-pill"
+        className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#FDF1F4] border border-[#F5C2CF]"
+      >
+        <div className="flex items-center justify-between text-[13px] font-semibold text-[#9B163B] mb-1.5">
+          <span>FAILED</span>
+          <button
+            type="button"
+            onClick={clearActiveJob}
+            className="text-[12px] font-semibold underline hover:opacity-80 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+        <p className="text-[13px] text-[#7A1330] line-clamp-2">
+          {activeJob.error || activeJob.currentStep || "Analysis failed."}
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]">
+    <div
+      data-testid="active-job-pill"
+      className="shrink-0 mt-2 mb-4 p-4 rounded-2xl bg-[#ECF8FC] border border-[#B6E2EF]"
+    >
       <div className="flex items-center justify-between text-[13px] font-semibold text-[#14667D] mb-1.5">
         <span>{activeJob.status}</span>
         <span className="font-mono">{Math.round(activeJob.progress)}%</span>

@@ -20,6 +20,10 @@ class IJobRepository(IRepository[AnalysisJob]):
         pass
 
     @abstractmethod
+    async def get_active_for_user(self, user_id: str) -> Optional[AnalysisJob]:
+        pass
+
+    @abstractmethod
     async def update_progress(
         self,
         job_id: str,
@@ -52,6 +56,18 @@ class SqlAlchemyJobRepository(SqlAlchemyBaseRepository[AnalysisJob], IJobReposit
             .where(AnalysisJob.id == job_id, Paper.user_id == user_id)
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def get_active_for_user(self, user_id: str) -> Optional[AnalysisJob]:
+        stmt = (
+            select(AnalysisJob)
+            .join(Paper, AnalysisJob.paper_id == Paper.id)
+            .where(
+                Paper.user_id == user_id,
+                AnalysisJob.status.notin_(("COMPLETED", "FAILED")),
+            )
+            .order_by(AnalysisJob.started_at.desc())
+        )
+        return (await self._session.execute(stmt)).scalars().first()
 
     async def update_progress(
         self,

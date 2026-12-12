@@ -227,6 +227,10 @@ export const paperApi = {
 };
 
 export const jobApi = {
+  getActive(): Promise<AnalysisJob | null> {
+    return apiClient.request<AnalysisJob | null>("/jobs/active");
+  },
+
   getStatus(jobId: string): Promise<AnalysisJob> {
     return apiClient.request<AnalysisJob>(`/jobs/${jobId}`);
   },

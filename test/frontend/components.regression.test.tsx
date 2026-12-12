@@ -5,6 +5,7 @@ import SafeDeleteFolderModal from "@/components/bank/SafeDeleteFolderModal";
 import UploadPaperModal from "@/components/ui/UploadPaperModal";
 import NotesDrawer from "@/components/notes/NotesDrawer";
 import CitationMapView from "@/components/papers/CitationMapView";
+import { JobProgressProvider, useJobProgress } from "@/lib/context/JobProgressContext";
 
 const mockPush = vi.fn();
 const mockUploadPaper = vi.fn();
@@ -19,9 +20,20 @@ const mockReextractCitations = vi.fn();
 const mockUsePaper = vi.fn();
 const mockUsePaperCitations = vi.fn();
 const mockMutate = vi.fn();
+const mockGetActiveJob = vi.fn();
+const mockGetJobStatus = vi.fn();
+const mockStreamJobEvents = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
+}));
+
+vi.mock("@/lib/context/AuthContext", () => ({
+  useAuth: () => ({
+    isAuthenticated: true,
+    isAuthLoading: false,
+    user: { id: "u1", email: "researcher@prism.test", name: "Researcher" },
+  }),
 }));
 
 vi.mock("swr", async () => {
@@ -76,6 +88,11 @@ vi.mock("@/lib/api", async () => {
     paperApi: {
       getSections: vi.fn().mockResolvedValue([]),
       reextractCitations: (...args: unknown[]) => mockReextractCitations(...args),
+    },
+    jobApi: {
+      getActive: () => mockGetActiveJob(),
+      getStatus: (...args: unknown[]) => mockGetJobStatus(...args),
+      streamEvents: (...args: unknown[]) => mockStreamJobEvents(...args),
     },
     projectApi: {
       list: vi.fn().mockResolvedValue([]),
@@ -333,5 +350,58 @@ describe("CitationMapView Regression", () => {
       expect(mockReextractCitations).toHaveBeenCalledWith("p1");
       expect(mockMutate).toHaveBeenCalledWith("/papers/p1/citations", sampleCitations, false);
     });
+  });
+});
+
+function JobStatusProbe() {
+  const { activeJob } = useJobProgress();
+  if (!activeJob) return <div data-testid="job-probe-empty">idle</div>;
+  return (
+    <div data-testid="job-probe-card">
+      <span>{activeJob.status}</span>
+      <span>{Math.round(activeJob.progress)}%</span>
+      <span>{activeJob.currentStep}</span>
+    </div>
+  );
+}
+
+describe("JobProgressProvider Reload Hydration Regression", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetActiveJob.mockResolvedValue({
+      id: "job-active-1",
+      paper_id: "p-lora",
+      status: "DOCLING_PARSING",
+      current_step: "Parsing PDF layout, tables & figures...",
+      progress_percentage: 15,
+      started_at: "2026-12-12T09:06:34Z",
+    });
+    mockStreamJobEvents.mockImplementation(
+      (_jobId: string, onProgress: (ev: { status: string; current_step: string; progress_percentage: number }) => void) => {
+        onProgress({
+          status: "DOCLING_PARSING",
+          current_step: "Parsing PDF layout, tables & figures...",
+          progress_percentage: 15,
+        });
+        return new Promise(() => undefined);
+      }
+    );
+  });
+
+  it("re-hydrates active DOCLING_PARSING card automatically on mount after page reload", async () => {
+    render(
+      <JobProgressProvider>
+        <JobStatusProbe />
+      </JobProgressProvider>
+    );
+
+    await waitFor(() => {
+      expect(mockGetActiveJob).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("job-probe-card")).toBeInTheDocument();
+    });
+    expect(screen.getByText("DOCLING_PARSING")).toBeInTheDocument();
+    expect(screen.getByText("15%")).toBeInTheDocument();
+    expect(screen.getByText("Parsing PDF layout, tables & figures...")).toBeInTheDocument();
+    expect(mockStreamJobEvents).toHaveBeenCalledWith("job-active-1", expect.any(Function), expect.any(AbortSignal));
   });
 });

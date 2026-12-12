@@ -1,4 +1,5 @@
 import json
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
@@ -9,6 +10,27 @@ from app.repositories.job_repository import IJobRepository
 from app.schemas.schemas import AnalysisJobResponse
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
+
+
+@router.get("/active", response_model=Optional[AnalysisJobResponse])
+async def get_active_job(
+    current_user: User = Depends(get_current_user),
+    job_repo: IJobRepository = Depends(get_job_repository),
+):
+    """Return the authenticated user's latest in-progress analysis job, or null if idle."""
+    job = await job_repo.get_active_for_user(current_user.id)
+    if not job:
+        return None
+    return AnalysisJobResponse(
+        id=job.id,
+        paper_id=job.paper_id,
+        status=job.status,
+        current_step=job.current_step,
+        progress_percentage=job.progress_percentage,
+        error_message=job.error_message,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+    )
 
 
 @router.get("/{job_id}", response_model=AnalysisJobResponse)
