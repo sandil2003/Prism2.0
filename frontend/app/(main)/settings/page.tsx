@@ -217,7 +217,7 @@ export default function SettingsPage() {
           Profile, AI Keys &amp; Note Templates
         </h1>
         <p className="text-[15px] text-[#4A5468] leading-relaxed">
-          Calibrate how Prism writes your 4–5 Section Comprehension Documents, configure your own LLM API keys, and manage custom structured note templates.
+          Calibrate how Prism writes your paper Summary, configure your own LLM API keys, and manage custom structured note templates.
         </p>
       </div>
 

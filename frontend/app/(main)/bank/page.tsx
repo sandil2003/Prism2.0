@@ -472,7 +472,7 @@ export default function PaperBankPage() {
                         }}
                         className="min-h-[40px] px-4 py-2 rounded-full bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[13px] font-semibold hover:bg-[#FCE2EB] transition-colors cursor-pointer"
                       >
-                        Read 4–5 Doc
+                        Open Summary
                       </button>
 
                       <button

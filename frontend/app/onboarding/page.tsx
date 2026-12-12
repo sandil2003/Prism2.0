@@ -24,7 +24,7 @@ const STEPS = [
     key: "domain_familiarity" as const,
     facetLabel: "Second Facet · Context",
     title: "How familiar are you with the papers you plan to read?",
-    subtitle: "Helps decide how much background context each 4–5 section summary should include.",
+    subtitle: "Helps decide how much background context each Summary should include.",
     options: [
       { value: "Beginner", label: "New to the Field", desc: "Unpack foundational concepts and acronyms before diving into novelty." },
       { value: "Intermediate", label: "Intermediate", desc: "Brief refreshers on key terms with focus on the paper's core contribution." },

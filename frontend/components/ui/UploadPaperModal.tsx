@@ -114,7 +114,7 @@ export default function UploadPaperModal({
               Add Research Paper
             </h3>
             <p className="text-[14px] text-[#4A5468] mt-1">
-              Unfold a PDF or preprint into your 4–5 section comprehension guide.
+              Unfold a PDF or preprint into your personalized Summary.
             </p>
           </div>
           <button

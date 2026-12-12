@@ -42,9 +42,9 @@ export const RESEARCH_CHARACTERISTICS: readonly ResearchCharacteristic[] = [
     facetGroupId: "westGold",
     badge: "Warm Clarity · Reader",
     title: "Reading shaped around you",
-    subtitle: "Calibrated 4–5 section narrative",
+    subtitle: "Calibrated Summary narrative",
     description:
-      "Each paper refracts into a warm, readable 4–5 section guide tailored to your academic level, math comfort, and reading style—complete with inline figures and plain-English terms.",
+      "Each paper refracts into a warm, readable Summary tailored to your academic level, math comfort, and reading style—complete with inline figures and plain-English terms.",
     keyFeatures: [
       "Profile-calibrated depth cached so switching stays instant",
       "Sticky section outline with executive takeaways at a glance",
@@ -54,7 +54,7 @@ export const RESEARCH_CHARACTERISTICS: readonly ResearchCharacteristic[] = [
     accentHex: "#D89617",
     anchorPoint: { x: 190, y: 270 },
     targetRoute: "/summary",
-    routeLabel: "Open Comprehension Reader",
+    routeLabel: "Open Summary",
   },
   {
     id: "intuition",
@@ -121,14 +121,14 @@ export const RESEARCH_CHARACTERISTICS: readonly ResearchCharacteristic[] = [
 export const PLATFORM_CAPABILITIES: readonly PlatformCapability[] = [
   {
     id: "summary",
-    title: "4–5 Section Comprehension",
+    title: "Summary",
     subtitle: "Gold Facet · Personalized Synthesis",
     description:
-      "Distill complex papers into 4–5 readable editorial sections with executive takeaways, extracted figures, and clear definitions tuned to your background.",
+      "Distill complex papers into a readable editorial Summary with executive takeaways, extracted figures, and clear definitions tuned to your background.",
     icon: "auto_awesome",
-    badge: "Reader",
+    badge: "Summary",
     route: "/summary",
-    previewMetric: "4–5 Sections",
+    previewMetric: "Summary",
     highlights: [
       "Adapted to your academic level and math comfort",
       "Sticky section outline and inline figure cards",
@@ -227,10 +227,10 @@ export const WORKFLOW_STEPS: readonly WorkflowStep[] = [
     title: "Refract",
     role: "Tailored Synthesis",
     description:
-      "Prism writes a 4–5 section comprehension narrative calibrated to your academic level and math preference.",
+      "Prism writes a personalized Summary calibrated to your academic level and math preference.",
     icon: "auto_awesome",
     inputArtifact: "Profile + Doc",
-    outputArtifact: "5-Section Guide",
+    outputArtifact: "Summary",
   },
   {
     stepNumber: 4,

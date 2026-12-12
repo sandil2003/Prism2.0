@@ -82,8 +82,8 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
   if (!paper) {
     return (
       <EmptyPaperState
-        pageName="4–5 Section Comprehension"
-        description="Pick a paper from your Paper Bank or upload a PDF to generate its 4–5 section comprehension document."
+        pageName="Summary"
+        description="Pick a paper from your Paper Bank or upload a PDF to generate its Summary."
       />
     );
   }
@@ -102,7 +102,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9E7] border border-[#F6DF98] font-semibold text-[#925305]">
               <span className="w-2 h-2 rounded-full bg-[#D89617]" />
               <span>
-                {compDoc ? `${compDoc.sections.length}-Section Comprehension` : "Comprehension Reader"}
+                {compDoc ? `Summary · ${compDoc.sections.length} Sections` : "Summary"}
               </span>
             </span>
             {profile && (
@@ -186,8 +186,8 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
           <div className="text-[14px] text-[#161B26]">
             <strong>
               {!compDoc
-                ? "Generate the 4–5 Section Comprehension Document for this paper."
-                : "Your background profile changed since this guide was generated."}
+                ? "Generate the Summary for this paper."
+                : "Your background profile changed since this Summary was generated."}
             </strong>
             <p className="text-[#4A5468] mt-1">
               {regenStep || "Cached by profile hash so switching profiles never wastes tokens."}
@@ -205,9 +205,33 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
         </div>
       )}
 
-      {resultLoading && !result ? (
+      {paper.status === "FAILED" && !result ? (
+        <div
+          data-testid="docling-parse-error"
+          className="bg-[#FDF1F4] border border-[#F5C2CF] rounded-[28px] p-8 md:p-10 text-center space-y-3"
+        >
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-white border border-[#F5C2CF] flex items-center justify-center text-[#BF1E4B]">
+            <PrismIcon name="error" size={22} />
+          </div>
+          <h2 className="font-editorial text-2xl font-semibold text-[#9B163B]">
+            Unable to parse this PDF
+          </h2>
+          <p className="text-[15px] text-[#7A1330] max-w-xl mx-auto leading-relaxed">
+            Docling could not extract readable structure from this document. Please upload an uncorrupted or clearer PDF from your Paper Bank to generate its Summary.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/bank"
+              className="btn-prism-ghost min-h-[42px] px-5 py-2 text-[14px] inline-flex items-center gap-2"
+            >
+              <PrismIcon name="folder_open" size={16} />
+              <span>Return to Paper Bank</span>
+            </Link>
+          </div>
+        </div>
+      ) : resultLoading && !result ? (
         <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center text-[15px] text-[#4A5468]">
-          Loading comprehension document...
+          Loading Summary...
         </div>
       ) : !result ? (
         <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-12 text-center">
@@ -215,7 +239,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             Analysis is still processing or not started
           </p>
           <p className="text-[15px] text-[#4A5468] mb-6">
-            {regenStep || "Click below to synthesize the 4–5 Section Comprehension Document immediately."}
+            {regenStep || "Click below to generate the Summary immediately."}
           </p>
           <button
             type="button"
@@ -223,7 +247,7 @@ export default function ComprehensionReaderView({ paperId }: ComprehensionReader
             onClick={handleRegenerate}
             className="btn-prism min-h-[46px] px-7 py-2.5 text-[14px] cursor-pointer"
           >
-            {regenerating ? "Synthesizing..." : "Synthesize 4–5 Section Document"}
+            {regenerating ? "Synthesizing..." : "Generate Summary"}
           </button>
         </div>
       ) : compDoc ? (

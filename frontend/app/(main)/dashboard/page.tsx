@@ -81,7 +81,7 @@ export default function DashboardOverview() {
             Welcome back, {user?.name || "Researcher"}
           </h1>
           <p className="text-[16px] text-[#4A5468] max-w-2xl leading-[1.65]">
-            Upload a paper to unfold it into a clear 4–5 section comprehension guide, organize it inside your Paper Bank, and link references across projects.
+            Upload a paper to unfold it into a clear Summary, organize it inside your Paper Bank, and link references across projects.
           </p>
         </div>
 
@@ -202,7 +202,7 @@ export default function DashboardOverview() {
                       href={`/papers/${paper.id}/summary`}
                       className="flex-1 min-h-[42px] px-4 py-2 rounded-full bg-[#161B26] hover:bg-[#BF1E4B] text-white text-[13px] font-semibold transition-colors inline-flex items-center justify-center"
                     >
-                      Open 4–5 Section Doc
+                      Open Summary
                     </Link>
                     <Link
                       href={`/papers/${paper.id}/intuition`}

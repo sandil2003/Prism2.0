@@ -87,7 +87,7 @@ export default function PlatformCapabilities() {
                 href={readerCap.route}
                 className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-full bg-[#D89617] hover:bg-[#B26707] text-white text-[14px] font-semibold transition-colors"
               >
-                <span>Open Comprehension Reader</span>
+                <span>Open Summary</span>
                 <PrismIcon name="arrow_outward" size={17} />
               </Link>
             </div>

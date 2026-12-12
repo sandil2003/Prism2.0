@@ -86,7 +86,7 @@ export default function SignUpPage() {
             <span className="italic font-normal text-[#3DD68C]">your perspective.</span>
           </h2>
           <p className="text-[15px] text-white/75 leading-[1.7] max-w-md">
-            Start with four quick questions so every 4–5 section paper guide matches your mathematical comfort and domain background.
+            Start with four quick questions so every Summary matches your mathematical comfort and domain background.
           </p>
         </div>
 

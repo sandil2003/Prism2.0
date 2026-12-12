@@ -109,7 +109,7 @@ export default function LandingHero() {
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
-          Prism unfolds complex research into calm 4–5 section guides calibrated to your background—illuminating math intuition, extracted figures, and connected citations.
+          Prism unfolds complex research into a calm Summary calibrated to your background—illuminating math intuition, extracted figures, and connected citations.
         </p>
 
         {/* Generous Ergonomic Actions */}
