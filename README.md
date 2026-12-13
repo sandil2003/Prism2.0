@@ -2,16 +2,10 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner-light.svg" />
-  <img alt="Prism 2.0 — AI Research Intelligence Platform" src="docs/assets/hero-banner-light.svg" width="100%" />
-</picture>
+<img src="frontend/public/logo.svg" alt="Prism 2.0 Logo" width="120" />
 
-<br />
+<h1>Prism 2.0</h1>
 
-[![CI & Regression Gate](https://img.shields.io/github/actions/workflow/status/sandil2003/Prism2.0/ci-deploy.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI%20Gate)](https://github.com/sandil2003/Prism2.0/actions/workflows/ci-deploy.yml)
-[![Tests](https://img.shields.io/badge/Regression%20Tests-96%20Passing-1EB36E?style=flat-square&logo=pytest&logoColor=white)](#testing-and-ci)
 [![Schema](https://img.shields.io/badge/Database-25%20Tables%20%C2%B7%20EERV3-248FAD?style=flat-square&logo=postgresql&logoColor=white)](backend/docs/eer/EERV3.md)
 [![License](https://img.shields.io/badge/License-MIT-D89617?style=flat-square)](#license)
 
@@ -134,9 +128,6 @@ Prism 2.0 ingests research papers via **PDF upload**, **arXiv ID**, or **DOI**, 
     </td>
   </tr>
 </table>
-
-> [!NOTE]
-> **Roadmap Preview**: The interactive multi-ring **Citation Constellation Map** (`CitationMapView`) is implemented and regression-tested behind a feature flag (`COMING SOON`) for the upcoming **v2.1** release.
 
 <p align="center">
   <img src="docs/assets/prism-divider.svg" alt="" width="100%" />
