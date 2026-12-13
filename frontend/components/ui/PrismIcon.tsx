@@ -35,9 +35,11 @@ import {
   Link2,
   ListOrdered,
   LogOut,
+  Menu,
   NotebookPen,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -52,6 +54,7 @@ import {
 export type PrismIconName =
   | "account_tree"
   | "activity"
+  | "add"
   | "arrow_back"
   | "arrow_forward"
   | "arrow_outward"
@@ -79,6 +82,7 @@ export type PrismIconName =
   | "library_books"
   | "link"
   | "logout"
+  | "menu"
   | "open_in_new"
   | "pause"
   | "play_arrow"
@@ -98,6 +102,7 @@ export type PrismIconName =
 const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   account_tree: GitFork,
   activity: Activity,
+  add: Plus,
   arrow_back: ArrowLeft,
   arrow_forward: ArrowRight,
   arrow_outward: ArrowUpRight,
@@ -125,6 +130,7 @@ const ICON_MAP: Readonly<Record<PrismIconName, LucideIcon>> = {
   library_books: BookOpen,
   link: Link2,
   logout: LogOut,
+  menu: Menu,
   open_in_new: ExternalLink,
   pause: Pause,
   play_arrow: Play,

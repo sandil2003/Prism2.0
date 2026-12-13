@@ -113,7 +113,8 @@ describe("ApiKeysSettingsPanel Regression", () => {
     fireEvent.click(screen.getByTestId("provider-card-openai"));
     const keyInput = screen.getByTestId("api-key-input") as HTMLInputElement;
     fireEvent.change(keyInput, { target: { value: "sk-proj-secret-test-9999" } });
-    fireEvent.change(screen.getByTestId("model-preset-select"), { target: { value: "gpt-4o" } });
+    fireEvent.click(screen.getByTestId("model-preset-select"));
+    fireEvent.click(screen.getByRole("option", { name: "gpt-4o" }));
     fireEvent.click(screen.getByTestId("save-api-key-btn"));
 
     await waitFor(() => {

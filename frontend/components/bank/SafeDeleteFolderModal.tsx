@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { FolderDeleteImpact } from "@/lib/api";
 import PrismIcon from "@/components/ui/PrismIcon";
 
@@ -18,16 +19,40 @@ export default function SafeDeleteFolderModal({
   onCancel,
   onConfirm,
 }: SafeDeleteFolderModalProps) {
+  useEffect(() => {
+    if (!impact) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !busy) {
+        onCancel();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [impact, busy, onCancel]);
+
   if (!impact) return null;
 
   return (
-    <div data-testid="safe-delete-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans">
-      <div className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-md w-full p-7">
+    <div
+      data-testid="safe-delete-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) {
+          onCancel();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161B26]/45 backdrop-blur-xs p-4 font-sans"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="safe-delete-modal-title"
+        className="bg-white rounded-[28px] border border-[#E8E6DF] shadow-2xl max-w-md w-full p-7"
+      >
         <div className="flex items-center gap-3 mb-4">
           <div className="w-11 h-11 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#BF1E4B] flex items-center justify-center shrink-0">
             <PrismIcon name="warning" size={22} />
           </div>
-          <h3 className="font-editorial text-xl font-semibold text-[#161B26]">
+          <h3 id="safe-delete-modal-title" className="font-editorial text-xl font-semibold text-[#161B26]">
             Delete &ldquo;{folderName}&rdquo;?
           </h3>
         </div>

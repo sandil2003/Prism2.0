@@ -16,6 +16,7 @@ import {
 import { usePaperContext } from "@/lib/context/PaperContext";
 import dynamic from "next/dynamic";
 import PrismIcon from "@/components/ui/PrismIcon";
+import PrismSelect from "@/components/ui/PrismSelect";
 
 const LinkPaperModal = dynamic(() => import("@/components/projects/LinkPaperModal"), {
   ssr: false,
@@ -47,6 +48,11 @@ export default function ResearchProjectsPage() {
   const [newTagColor, setNewTagColor] = useState("#248FAD");
   const [linkModalOpen, setLinkModalOpen] = useState(false);
 
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
+
   const loadProjectsAndTags = useCallback(async () => {
     const [projList, tagList] = await Promise.all([
       projectApi.list().catch(() => []),
@@ -60,10 +66,16 @@ export default function ResearchProjectsPage() {
   }, [activeProjectId]);
 
   useEffect(() => {
+    let active = true;
     const timer = setTimeout(() => {
-      void loadProjectsAndTags();
+      void loadProjectsAndTags().finally(() => {
+        if (active) setInitialLoading(false);
+      });
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [loadProjectsAndTags]);
 
   const loadProjectDetail = useCallback(async () => {
@@ -97,13 +109,9 @@ export default function ResearchProjectsPage() {
   const linkedPaperIds = new Set(projectPapers.map((pp) => pp.paper_id));
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-10 md:py-12 font-sans space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-12 py-6 md:py-12 font-sans space-y-6 md:space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#248FAD]" />
-            <span>Cerulean Spectrum · Literature Workspace</span>
-          </div>
           <h1 className="font-editorial text-3xl md:text-[38px] font-semibold text-[#161B26] leading-[1.15]">
             Research Projects
           </h1>
@@ -113,23 +121,47 @@ export default function ResearchProjectsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+      {errorMsg && (
+        <div
+          data-testid="projects-error"
+          role="alert"
+          className="p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[14px] text-[#931338] flex items-center justify-between gap-3"
+        >
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            onClick={() => setErrorMsg(null)}
+            className="text-[#BF1E4B] font-bold px-2 py-1 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7">
         {/* Left Sidebar: Projects + Collections + Tags */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-5 sm:space-y-6">
           {/* Projects */}
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
             <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">Projects</h2>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newProjectTitle.trim()) return;
-                const created = await projectApi.create({ title: newProjectTitle.trim() });
-                setNewProjectTitle("");
-                setProjects((prev) => [created, ...prev]);
-                setActiveProjectId(created.id);
-                setSelectedCollectionId("");
+                setErrorMsg(null);
+                try {
+                  const created = await projectApi.create({ title: newProjectTitle.trim() });
+                  setNewProjectTitle("");
+                  setProjects((prev) => [created, ...prev]);
+                  setActiveProjectId(created.id);
+                  setSelectedCollectionId("");
+                  setConfirmDeleteProject(false);
+                } catch (err: unknown) {
+                  setErrorMsg(err instanceof Error ? err.message : "Could not create project.");
+                }
               }}
-              className="flex gap-2.5 mb-4"
+              className="flex gap-2 sm:gap-2.5 mb-4"
             >
               <input
                 data-testid="project-title-input"
@@ -138,7 +170,7 @@ export default function ResearchProjectsPage() {
                 value={newProjectTitle}
                 onChange={(e) => setNewProjectTitle(e.target.value)}
                 placeholder="New project name..."
-                className="flex-1 min-h-[44px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                className="flex-1 min-w-0 min-h-[44px] px-3.5 sm:px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
               />
               <button
                 data-testid="project-create-btn"
@@ -166,6 +198,7 @@ export default function ResearchProjectsPage() {
                       onClick={() => {
                         setActiveProjectId(proj.id);
                         setSelectedCollectionId("");
+                        setConfirmDeleteProject(false);
                       }}
                       className="flex items-center gap-3 text-left flex-1 cursor-pointer min-w-0"
                     >
@@ -185,7 +218,7 @@ export default function ResearchProjectsPage() {
 
           {/* Sub-collections */}
           {activeProject && (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
               <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">
                 Sub-Collections
               </h2>
@@ -193,13 +226,18 @@ export default function ResearchProjectsPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!newCollectionName.trim()) return;
-                  await projectApi.createCollection(activeProject.id, {
-                    name: newCollectionName.trim(),
-                  });
-                  setNewCollectionName("");
-                  await loadProjectDetail();
+                  setErrorMsg(null);
+                  try {
+                    await projectApi.createCollection(activeProject.id, {
+                      name: newCollectionName.trim(),
+                    });
+                    setNewCollectionName("");
+                    await loadProjectDetail();
+                  } catch (err: unknown) {
+                    setErrorMsg(err instanceof Error ? err.message : "Could not create sub-collection.");
+                  }
                 }}
-                className="flex gap-2.5 mb-4"
+                className="flex gap-2 sm:gap-2.5 mb-4"
               >
                 <input
                   type="text"
@@ -207,7 +245,7 @@ export default function ResearchProjectsPage() {
                   value={newCollectionName}
                   onChange={(e) => setNewCollectionName(e.target.value)}
                   placeholder="e.g. Baselines, Datasets"
-                  className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
+                  className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26] placeholder:text-[#596377] focus:bg-white focus:outline-none focus:border-[#248FAD]"
                 />
                 <button
                   type="submit"
@@ -247,10 +285,18 @@ export default function ResearchProjectsPage() {
                     </button>
                     <button
                       type="button"
+                      aria-label={`Delete sub-collection ${c.name}`}
                       onClick={async () => {
-                        await projectApi.deleteCollection(activeProject.id, c.id);
-                        if (selectedCollectionId === c.id) setSelectedCollectionId("");
-                        await loadProjectDetail();
+                        setErrorMsg(null);
+                        try {
+                          await projectApi.deleteCollection(activeProject.id, c.id);
+                          if (selectedCollectionId === c.id) setSelectedCollectionId("");
+                          await loadProjectDetail();
+                        } catch (err: unknown) {
+                          setErrorMsg(
+                            err instanceof Error ? err.message : "Could not delete sub-collection."
+                          );
+                        }
                       }}
                       className="text-[#596377] hover:text-[#BF1E4B] text-[14px] px-1.5 cursor-pointer"
                     >
@@ -263,17 +309,22 @@ export default function ResearchProjectsPage() {
           )}
 
           {/* Custom Tags */}
-          <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-6 md:p-7">
+          <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 md:p-7">
             <h2 className="font-editorial text-xl font-semibold text-[#161B26] mb-4">Tags</h2>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newTagName.trim()) return;
-                const created = await tagApi.create(newTagName.trim(), newTagColor);
-                setNewTagName("");
-                setTags((prev) => [...prev, created]);
+                setErrorMsg(null);
+                try {
+                  const created = await tagApi.create(newTagName.trim(), newTagColor);
+                  setNewTagName("");
+                  setTags((prev) => [...prev, created]);
+                } catch (err: unknown) {
+                  setErrorMsg(err instanceof Error ? err.message : "Could not create tag.");
+                }
               }}
-              className="flex gap-2.5 mb-4"
+              className="flex items-center gap-2 sm:gap-2.5 mb-4"
             >
               <input
                 type="color"
@@ -288,13 +339,15 @@ export default function ResearchProjectsPage() {
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 placeholder="Add tag..."
-                className="flex-1 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26]"
+                className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[14px] text-[#161B26]"
               />
               <button
                 type="submit"
-                className="min-h-[42px] px-4 py-2 rounded-2xl bg-[#161B26] text-white text-[14px] font-semibold hover:bg-[#248FAD] transition-colors cursor-pointer"
+                aria-label="Add tag"
+                title="Add tag"
+                className="w-[42px] h-[42px] shrink-0 inline-flex items-center justify-center rounded-2xl bg-[#161B26] text-white hover:bg-[#248FAD] transition-colors cursor-pointer"
               >
-                +
+                <PrismIcon name="add" size={18} />
               </button>
             </form>
             <div className="flex flex-wrap gap-2">
@@ -321,8 +374,17 @@ export default function ResearchProjectsPage() {
 
         {/* Main Workspace: Project Papers & Export */}
         <div className="lg:col-span-8">
-          {!activeProject ? (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-14 text-center">
+          {initialLoading ? (
+            <div
+              data-testid="projects-loading-state"
+              className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-6 sm:p-8 space-y-4 animate-pulse"
+            >
+              <div className="h-8 w-56 rounded-xl bg-[#FAF9F6]" />
+              <div className="h-24 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF]" />
+              <div className="h-24 rounded-2xl bg-[#FAF9F6] border border-[#E8E6DF]" />
+            </div>
+          ) : !activeProject ? (
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-8 sm:p-14 text-center">
               <p className="font-editorial text-2xl font-semibold text-[#161B26] mb-2">
                 Create your first Research Project
               </p>
@@ -331,7 +393,7 @@ export default function ResearchProjectsPage() {
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-[#E8E6DF] rounded-[28px] p-7 md:p-8">
+            <div className="bg-white border border-[#E8E6DF] rounded-[24px] sm:rounded-[28px] p-4 sm:p-7 md:p-8">
               <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-5 border-b border-[#E8E6DF]">
                 <div>
                   <h2 className="font-editorial text-2xl md:text-3xl font-semibold text-[#161B26]">
@@ -355,11 +417,16 @@ export default function ResearchProjectsPage() {
                     data-testid="export-bibtex-btn"
                     type="button"
                     onClick={async () => {
-                      const { blob, filename } = await projectApi.exportCitations(
-                        activeProject.id,
-                        "bibtex"
-                      );
-                      triggerBlobDownload(blob, filename);
+                      setErrorMsg(null);
+                      try {
+                        const { blob, filename } = await projectApi.exportCitations(
+                          activeProject.id,
+                          "bibtex"
+                        );
+                        triggerBlobDownload(blob, filename);
+                      } catch (err: unknown) {
+                        setErrorMsg(err instanceof Error ? err.message : "Could not export .bib citations.");
+                      }
                     }}
                     className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
                   >
@@ -369,45 +436,88 @@ export default function ResearchProjectsPage() {
                     data-testid="export-ris-btn"
                     type="button"
                     onClick={async () => {
-                      const { blob, filename } = await projectApi.exportCitations(
-                        activeProject.id,
-                        "ris"
-                      );
-                      triggerBlobDownload(blob, filename);
+                      setErrorMsg(null);
+                      try {
+                        const { blob, filename } = await projectApi.exportCitations(
+                          activeProject.id,
+                          "ris"
+                        );
+                        triggerBlobDownload(blob, filename);
+                      } catch (err: unknown) {
+                        setErrorMsg(err instanceof Error ? err.message : "Could not export .ris citations.");
+                      }
                     }}
                     className="btn-prism-ghost min-h-[42px] px-4 py-2 text-[13px] cursor-pointer"
                   >
                     Export .ris
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await projectApi.remove(activeProject.id);
-                      setActiveProjectId(null);
-                      await loadProjectsAndTags();
-                    }}
-                    className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
-                    title="Delete Project"
-                  >
-                    <PrismIcon name="delete" size={20} />
-                  </button>
+                  {!confirmDeleteProject ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteProject(true)}
+                      className="p-2 text-[#596377] hover:text-[#BF1E4B] cursor-pointer"
+                      title="Delete Project"
+                      aria-label={`Delete project ${activeProject.title}`}
+                    >
+                      <PrismIcon name="delete" size={20} />
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        data-testid="confirm-delete-project-btn"
+                        type="button"
+                        disabled={deletingProject}
+                        onClick={async () => {
+                          setDeletingProject(true);
+                          setErrorMsg(null);
+                          try {
+                            await projectApi.remove(activeProject.id);
+                            setConfirmDeleteProject(false);
+                            setActiveProjectId(null);
+                            await loadProjectsAndTags();
+                          } catch (err: unknown) {
+                            setErrorMsg(
+                              err instanceof Error ? err.message : "Could not delete project."
+                            );
+                          } finally {
+                            setDeletingProject(false);
+                          }
+                        }}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#BF1E4B] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {deletingProject ? "Deleting..." : "Confirm Delete"}
+                      </button>
+                      <button
+                        data-testid="cancel-delete-project-btn"
+                        type="button"
+                        disabled={deletingProject}
+                        onClick={() => setConfirmDeleteProject(false)}
+                        className="min-h-[38px] px-2.5 py-1.5 text-[12px] font-semibold text-[#4A5468] hover:text-[#161B26] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Filter Strip */}
               <div className="flex flex-wrap items-center gap-3 mb-5">
-                <select
-                  aria-label="Filter by reading status"
+                <PrismSelect
+                  ariaLabel="Filter by reading status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="min-h-[42px] px-4 py-2 bg-[#FAF9F6] border border-[#E8E6DF] rounded-2xl text-[13px] text-[#161B26]"
-                >
-                  <option value="">All Reading Statuses</option>
-                  <option value="TO_READ">To Read</option>
-                  <option value="READING">Reading</option>
-                  <option value="READ">Read</option>
-                  <option value="KEY_REF">Key Reference</option>
-                </select>
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: "", label: "All Reading Statuses" },
+                    { value: "TO_READ", label: "To Read" },
+                    { value: "READING", label: "Reading" },
+                    { value: "READ", label: "Read" },
+                    { value: "KEY_REF", label: "Key Reference" },
+                  ]}
+                  accent="cerulean"
+                  size="md"
+                  className="min-w-[190px]"
+                />
                 {tagFilter && (
                   <button
                     type="button"
@@ -449,7 +559,7 @@ export default function ResearchProjectsPage() {
                             selectPaper(pp.paper_id);
                             router.push(`/papers/${pp.paper_id}/summary`);
                           }}
-                          className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#248FAD] text-left truncate block cursor-pointer transition-colors"
+                          className="font-editorial text-lg font-semibold text-[#161B26] hover:text-[#248FAD] text-left truncate block max-w-full cursor-pointer transition-colors"
                         >
                           {pp.paper_title}
                         </button>
@@ -473,47 +583,76 @@ export default function ResearchProjectsPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <select
-                          aria-label={`Reading status for ${pp.paper_title}`}
+                        <PrismSelect
+                          ariaLabel={`Reading status for ${pp.paper_title}`}
                           value={pp.reading_status}
-                          onChange={async (e) => {
-                            await projectApi.updatePaper(activeProject.id, pp.paper_id, {
-                              reading_status: e.target.value as ReadingStatus,
-                            });
-                            await loadProjectDetail();
+                          onChange={async (nextStatus) => {
+                            setErrorMsg(null);
+                            try {
+                              await projectApi.updatePaper(activeProject.id, pp.paper_id, {
+                                reading_status: nextStatus as ReadingStatus,
+                              });
+                              await loadProjectDetail();
+                            } catch (err: unknown) {
+                              setErrorMsg(
+                                err instanceof Error ? err.message : "Could not update reading status."
+                              );
+                            }
                           }}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-[13px] font-semibold ${
-                            STATUS_BADGE[pp.reading_status]
-                          }`}
-                        >
-                          <option value="TO_READ">To Read</option>
-                          <option value="READING">Reading</option>
-                          <option value="READ">Read</option>
-                          <option value="KEY_REF">Key Ref</option>
-                        </select>
+                          options={[
+                            { value: "TO_READ", label: "To Read" },
+                            { value: "READING", label: "Reading" },
+                            { value: "READ", label: "Read" },
+                            { value: "KEY_REF", label: "Key Ref" },
+                          ]}
+                          accent="cerulean"
+                          size="sm"
+                          pill={true}
+                          align="right"
+                          menuMinWidth={150}
+                          triggerClassName={`font-semibold ${STATUS_BADGE[pp.reading_status]}`}
+                        />
 
-                        <select
-                          aria-label={`Priority for ${pp.paper_title}`}
+                        <PrismSelect
+                          ariaLabel={`Priority for ${pp.paper_title}`}
                           value={pp.priority}
-                          onChange={async (e) => {
-                            await projectApi.updatePaper(activeProject.id, pp.paper_id, {
-                              priority: e.target.value as PriorityLevel,
-                            });
-                            await loadProjectDetail();
+                          onChange={async (nextPriority) => {
+                            setErrorMsg(null);
+                            try {
+                              await projectApi.updatePaper(activeProject.id, pp.paper_id, {
+                                priority: nextPriority as PriorityLevel,
+                              });
+                              await loadProjectDetail();
+                            } catch (err: unknown) {
+                              setErrorMsg(
+                                err instanceof Error ? err.message : "Could not update priority."
+                              );
+                            }
                           }}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#E8E6DF] text-[13px] text-[#161B26]"
-                        >
-                          <option value="LOW">Low</option>
-                          <option value="MEDIUM">Medium</option>
-                          <option value="HIGH">High</option>
-                        </select>
+                          options={[
+                            { value: "LOW", label: "Low" },
+                            { value: "MEDIUM", label: "Medium" },
+                            { value: "HIGH", label: "High" },
+                          ]}
+                          accent="cerulean"
+                          size="sm"
+                          align="right"
+                          menuMinWidth={130}
+                        />
 
                         <button
                           type="button"
                           onClick={async () => {
-                            await projectApi.unlinkPaper(activeProject.id, pp.paper_id);
-                            await loadProjectsAndTags();
-                            await loadProjectDetail();
+                            setErrorMsg(null);
+                            try {
+                              await projectApi.unlinkPaper(activeProject.id, pp.paper_id);
+                              await loadProjectsAndTags();
+                              await loadProjectDetail();
+                            } catch (err: unknown) {
+                              setErrorMsg(
+                                err instanceof Error ? err.message : "Could not unlink paper."
+                              );
+                            }
                           }}
                           title="Unlink from project (keeps paper in Bank)"
                           className="min-h-[38px] px-3.5 py-1.5 rounded-full text-[13px] text-[#4A5468] hover:text-[#BF1E4B] hover:bg-[#FDF1F5] transition-colors cursor-pointer"

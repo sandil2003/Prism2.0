@@ -25,6 +25,15 @@ _tokens = TokenManager()
 _REFRESH_COOKIE = "prism_refresh_token"
 
 
+def _extract_client_ip(request: Request) -> Optional[str]:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        first_hop = forwarded.split(",")[0].strip()
+        if first_hop:
+            return first_hop
+    return request.client.host if request.client else None
+
+
 def _set_refresh_cookie(response: Response, raw_token: Optional[str]) -> None:
     if not raw_token:
         return
@@ -49,8 +58,8 @@ async def signup(
     auth_service: IAuthService = Depends(get_auth_service),
 ):
     """Create a new user account with Argon2id hashing and JWT + HttpOnly refresh token."""
-    client_ip = request.client.host if request.client else None
-    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip):
+    client_ip = _extract_client_ip(request)
+    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip, expected_action="signup"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Human verification failed.")
     try:
         res = await auth_service.signup(data)
@@ -68,8 +77,8 @@ async def login(
     auth_service: IAuthService = Depends(get_auth_service),
 ):
     """Authenticate user with rate-limiting/lockout and issue JWT + rotating refresh token."""
-    client_ip = request.client.host if request.client else None
-    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip):
+    client_ip = _extract_client_ip(request)
+    if not await verify_turnstile_token(data.turnstile_token, remote_ip=client_ip, expected_action="login"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Human verification failed.")
     try:
         res = await auth_service.login(data)

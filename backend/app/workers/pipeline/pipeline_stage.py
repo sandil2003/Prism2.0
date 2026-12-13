@@ -17,7 +17,7 @@ from app.services.document_parser.figure_filter import FigureFilterService
 from app.services.document_parser.pdf_parser import IDocumentParser, build_document_parser
 from app.services.embeddings.embedding_service import EmbeddingService
 from app.services.storage.file_storage_service import IFileStorageService, build_file_storage_service
-from app.services.visualization.graph_generator import GraphGenerator
+from app.services.visualization.graph_tool import GraphGeneratorTool, IGraphGeneratorTool
 from app.workers.pipeline.pipeline_context import PipelineContext
 
 
@@ -37,8 +37,8 @@ class DoclingParsingStage(IPipelineStage):
         parser: Optional[IDocumentParser] = None,
         storage: Optional[IFileStorageService] = None,
     ) -> None:
-        self._parser = parser or build_document_parser()
-        self._storage = storage or build_file_storage_service()
+        self._parser = parser
+        self._storage = storage
 
     async def process(self, context: PipelineContext) -> None:
         await context.report_progress("DOCLING_PARSING", "Parsing PDF layout, tables & figures...", 15.0)
@@ -46,15 +46,18 @@ class DoclingParsingStage(IPipelineStage):
         if not paper:
             raise ValueError("Paper entity missing from pipeline context")
 
+        parser = self._parser or build_document_parser()
+        storage = self._storage or build_file_storage_service()
+
         if paper.file_path.startswith("s3://") or not os.path.exists(paper.file_path):
-            pdf_bytes = await self._storage.read_file(paper.file_path)
+            pdf_bytes = await storage.read_file(paper.file_path)
             with tempfile.TemporaryDirectory() as tmp_dir:
                 tmp_pdf = os.path.join(tmp_dir, "input.pdf")
                 with open(tmp_pdf, "wb") as f:
                     f.write(pdf_bytes)
-                doc = await asyncio.to_thread(self._parser.parse, tmp_pdf)
+                doc = await asyncio.to_thread(parser.parse, tmp_pdf)
         else:
-            doc = await asyncio.to_thread(self._parser.parse, paper.file_path)
+            doc = await asyncio.to_thread(parser.parse, paper.file_path)
         context.parsed_doc = doc
 
         if not paper.title or paper.title == "Untitled Paper":
@@ -97,6 +100,12 @@ class DoclingParsingStage(IPipelineStage):
                     paper_id=paper.id,
                     citation_key=cit.get("citation_key"),
                     title=cit.get("title", "Cited Reference"),
+                    authors=cit.get("authors") or [],
+                    year=cit.get("year"),
+                    venue=cit.get("venue"),
+                    doi=cit.get("doi"),
+                    url=cit.get("url"),
+                    citation_context=cit.get("citation_context"),
                     raw_reference=cit.get("raw_reference", ""),
                 )
             )
@@ -104,7 +113,8 @@ class DoclingParsingStage(IPipelineStage):
         await context.session.commit()
         logger.info(
             f"Completed DoclingParsingStage for Paper {paper.id}: "
-            f"{len(doc.sections)} sections, {len(doc.figures)} figures (ocr={doc.ocr_applied})"
+            f"{len(doc.sections)} sections, {len(doc.citations)} citations, "
+            f"{len(doc.figures)} figures (ocr={doc.ocr_applied})"
         )
 
 
@@ -203,9 +213,9 @@ class EmbeddingStage(IPipelineStage):
 
 class MultiAgentAnalysisStage(IPipelineStage):
     """
-    Phase 1 Critical Path: Loads active user background profile and runs flagship
-    4-5 Section Comprehension synthesis + deterministic Python validation.
-    Phase 2 (Math & Related Works) runs asynchronously after Phase 1 delivery.
+    Pure 2-Call Planned Analysis Stage:
+    Loads active user background profile and executes OrchestratorAgent.run_planned_analysis
+    (Call #1 PlannerAgent -> 0-LLM tool workers -> Call #2 Unified Synthesizer -> 0-LLM visuals/validation).
     """
 
     def __init__(self, orchestrator: Optional[OrchestratorAgent] = None) -> None:
@@ -231,7 +241,7 @@ class MultiAgentAnalysisStage(IPipelineStage):
             context.session,
             llm_config=context.llm_config,
         )
-        results = await orchestrator.run_phase1_comprehension(
+        results = await orchestrator.run_planned_analysis(
             paper_id=context.paper_id,
             doc=context.parsed_doc,
             job_id=context.job_id,
@@ -243,28 +253,34 @@ class MultiAgentAnalysisStage(IPipelineStage):
             user_id=context.paper.user_id if context.paper else None,
         )
         context.analysis_results = results
-        logger.info(f"Completed Phase-1 MultiAgentAnalysisStage for Paper {context.paper_id}")
+        logger.info(f"Completed 2-call MultiAgentAnalysisStage for Paper {context.paper_id}")
 
 
 class VisualizationRenderingStage(IPipelineStage):
-    """Renders mathematical and conceptual graphs from Phase-2 generated specs off the event loop."""
+    """Persists MathVisualAgent tool-rendered graphs (or renders unrendered specs via GraphGeneratorTool)."""
 
-    def __init__(self, storage: Optional[IFileStorageService] = None) -> None:
+    def __init__(
+        self,
+        storage: Optional[IFileStorageService] = None,
+        graph_tool: Optional[IGraphGeneratorTool] = None,
+    ) -> None:
         self._storage = storage or build_file_storage_service()
+        self._graph_tool = graph_tool
 
     async def process(self, context: PipelineContext) -> None:
         math_specs = context.analysis_results.get("math_visuals", {}).get("visualizations", [])
+        tool = self._graph_tool or GraphGeneratorTool(storage=self._storage)
         for spec_dict in math_specs:
             try:
                 spec = VisualizationSpec(**spec_dict)
-                file_path, svg_str = await asyncio.to_thread(GraphGenerator.render_visualization, spec)
-                stored_url = file_path
-                if os.path.exists(file_path):
-                    with open(file_path, "rb") as f:
-                        png_bytes = f.read()
-                    stored_url = await self._storage.save_graph(os.path.basename(file_path), png_bytes)
-                    if stored_url != file_path and os.path.exists(file_path):
-                        os.remove(file_path)
+                svg_str = spec.svg_content
+                stored_url = spec.image_url
+                if not svg_str:
+                    tool_res = await tool.execute(spec)
+                    svg_str = tool_res.svg_content
+                    stored_url = tool_res.image_path
+                    spec_dict["svg_content"] = svg_str
+                    spec_dict["image_url"] = stored_url
                 context.session.add(
                     Visualization(
                         paper_id=context.paper_id,
@@ -277,7 +293,7 @@ class VisualizationRenderingStage(IPipelineStage):
                     )
                 )
             except Exception as vis_err:
-                logger.warning(f"Failed to render graph spec for paper {context.paper_id}: {vis_err}")
+                logger.warning(f"Failed to persist/render graph spec for paper {context.paper_id}: {vis_err}")
 
         await context.session.commit()
 
@@ -309,7 +325,7 @@ class PersistenceStage(IPipelineStage):
 
         if context.job:
             context.job.status = "COMPLETED"
-            context.job.current_step = "Comprehension document ready!"
+            context.job.current_step = "Summary, Math Intuition & Future Work ready!"
             context.job.progress_percentage = 100.0
             context.job.completed_at = datetime.utcnow()
 

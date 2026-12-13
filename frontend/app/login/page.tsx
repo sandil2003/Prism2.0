@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import InteractiveResearchLogo from "@/components/landing/InteractiveResearchLogo";
 import PrismIcon from "@/components/ui/PrismIcon";
+import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/auth/TurnstileWidget";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,13 +17,25 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileEnabled = Boolean((process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage("Please complete the human verification check.");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const res = await login({ email, password });
+      const res = await login({
+        email,
+        password,
+        turnstile_token: turnstileToken || undefined,
+      });
       const nextParam =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
@@ -34,6 +47,7 @@ export default function LoginPage() {
       router.push(res.user.onboarding_completed ? safeNext : "/onboarding");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Invalid email or password.");
+      turnstileRef.current?.reset();
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +109,7 @@ export default function LoginPage() {
       <div className="lg:col-span-7 flex flex-col min-h-screen">
         <div className="h-[3px] w-full prism-hairline lg:hidden" />
 
-        <header className="px-6 sm:px-12 py-6 flex justify-between items-center">
+        <header className="px-4 sm:px-12 py-5 sm:py-6 flex justify-between items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 lg:invisible">
             <Image src="/logo.svg" alt="Prism Logo" width={26} height={26} priority />
             <span className="font-editorial text-xl font-semibold text-[#161B26]">Prism</span>
@@ -112,7 +126,7 @@ export default function LoginPage() {
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-6 sm:px-12 py-10">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-12 py-8 sm:py-10">
           <div className="w-full max-w-[460px]">
             <div className="mb-9">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ECF8FC] border border-[#B6E2EF] text-[13px] font-semibold text-[#14667D] mb-4">
@@ -128,7 +142,11 @@ export default function LoginPage() {
             </div>
 
             {errorMessage && (
-              <div data-testid="login-error" className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5">
+              <div
+                data-testid="login-error"
+                role="alert"
+                className="mb-6 p-4 rounded-2xl bg-[#FDF1F5] border border-[#F3C4D3] text-[#931338] text-[14px] flex items-start gap-2.5"
+              >
                 <PrismIcon name="error" size={20} className="text-[#BF1E4B] shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -136,12 +154,17 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+                <label
+                  htmlFor="login-email"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-2"
+                >
                   Email Address
                 </label>
                 <input
+                  id="login-email"
                   data-testid="login-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -151,13 +174,18 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-[14px] font-semibold text-[#161B26] mb-2">
+                <label
+                  htmlFor="login-password"
+                  className="block text-[14px] font-semibold text-[#161B26] mb-2"
+                >
                   Password
                 </label>
                 <div className="relative">
                   <input
+                    id="login-password"
                     data-testid="login-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -175,10 +203,16 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="login"
+                onTokenChange={setTurnstileToken}
+              />
+
               <button
                 data-testid="login-submit"
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || (turnstileEnabled && !turnstileToken)}
                 className="w-full btn-prism min-h-[50px] py-3.5 text-[15px] flex items-center justify-center gap-2.5 cursor-pointer mt-2"
               >
                 {isLoading ? (

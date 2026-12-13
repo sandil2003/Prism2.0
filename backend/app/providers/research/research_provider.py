@@ -1,67 +1,155 @@
+from abc import ABC, abstractmethod
+from typing import Any, Dict, List, Optional
+
 import httpx
-from typing import List, Dict, Any, Optional
+
 from app.core.config import settings
 from app.core.logging import logger
 
-class ResearchProvider:
-    """Research API provider for retrieving metadata from Semantic Scholar, arXiv, and Crossref."""
 
-    def __init__(self):
-        self.api_key = settings.SEMANTIC_SCHOLAR_API_KEY
-        self._cache: Dict[str, List[Dict[str, Any]]] = {}
+class IResearchProvider(ABC):
+    """Contract for external academic literature search providers (zero LLM calls)."""
+
+    @abstractmethod
+    async def search_semantic_scholar(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def search_openalex(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+        pass
+
+
+class ResearchProvider(IResearchProvider):
+    """Academic literature provider querying Semantic Scholar and OpenAlex with in-memory caching."""
+
+    _SEMANTIC_SCHOLAR_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
+    _OPENALEX_URL = "https://api.openalex.org/works"
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        timeout_seconds: Optional[float] = None,
+    ) -> None:
+        self._api_key = api_key if api_key is not None else settings.SEMANTIC_SCHOLAR_API_KEY
+        self._timeout = timeout_seconds or settings.PLANNER_TOOL_TIMEOUT_SECONDS
+        self._s2_cache: Dict[str, List[Dict[str, Any]]] = {}
+        self._openalex_cache: Dict[str, List[Dict[str, Any]]] = {}
+
+    @staticmethod
+    def _decode_openalex_abstract(inverted_index: Optional[Dict[str, List[int]]]) -> str:
+        """Reconstruct a concise abstract string from OpenAlex's inverted index format."""
+        if not inverted_index or not isinstance(inverted_index, dict):
+            return ""
+        positions: List[tuple[int, str]] = []
+        for word, indices in inverted_index.items():
+            for idx in indices or []:
+                positions.append((idx, word))
+        if not positions:
+            return ""
+        positions.sort(key=lambda item: item[0])
+        return " ".join(word for _, word in positions)[:500]
 
     async def search_semantic_scholar(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
-        """Search papers on Semantic Scholar API with cache."""
-        if query in self._cache:
-            return self._cache[query]
+        """Search papers on Semantic Scholar Graph API. Returns [] cleanly on failure."""
+        clean_query = (query or "").strip()
+        if not clean_query:
+            return []
 
-        headers = {}
-        if self.api_key:
-            headers["x-api-key"] = self.api_key
+        cache_key = f"{clean_query.lower()}::{limit}"
+        if cache_key in self._s2_cache:
+            return list(self._s2_cache[cache_key])
 
-        url = "https://api.semanticscholar.org/graph/v1/paper/search"
+        headers: Dict[str, str] = {}
+        if self._api_key:
+            headers["x-api-key"] = self._api_key
+
         params = {
-            "query": query,
+            "query": clean_query,
             "limit": limit,
-            "fields": "title,authors,year,abstract,venue,citationCount,url,externalIds"
+            "fields": "title,authors,year,abstract,venue,citationCount,url,externalIds",
         }
 
+        results: List[Dict[str, Any]] = []
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(url, params=params, headers=headers)
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.get(self._SEMANTIC_SCHOLAR_URL, params=params, headers=headers)
                 if response.status_code == 200:
-                    data = response.json()
-                    papers = data.get("data", [])
-                    results = []
-                    for item in papers:
-                        authors = [a.get("name") for a in item.get("authors", []) if a.get("name")]
-                        results.append({
-                            "title": item.get("title", ""),
-                            "authors": authors,
-                            "year": item.get("year"),
-                            "abstract": item.get("abstract", ""),
-                            "venue": item.get("venue", ""),
-                            "citation_count": item.get("citationCount", 0),
-                            "url": item.get("url", ""),
-                            "doi": item.get("externalIds", {}).get("DOI", "")
-                        })
-                    self._cache[query] = results
-                    return results
-        except Exception as e:
-            logger.warning(f"Semantic Scholar API request failed: {e}. Using fallback reference lookup.")
+                    for item in response.json().get("data", []):
+                        title = (item.get("title") or "").strip()
+                        if not title:
+                            continue
+                        authors = [
+                            a.get("name", "").strip()
+                            for a in (item.get("authors") or [])
+                            if a.get("name")
+                        ]
+                        results.append(
+                            {
+                                "title": title,
+                                "authors": authors[:5],
+                                "year": item.get("year"),
+                                "abstract": (item.get("abstract") or "")[:500],
+                                "venue": item.get("venue") or "",
+                                "citation_count": int(item.get("citationCount") or 0),
+                                "url": item.get("url") or "",
+                                "doi": (item.get("externalIds") or {}).get("DOI", ""),
+                                "source": "semantic_scholar",
+                            }
+                        )
+        except Exception as exc:
+            logger.warning(f"Semantic Scholar search failed for '{clean_query[:60]}': {exc}")
 
-        # Fallback synthetic references if external API is unreachable or rate limited
-        fallback = [
-            {
-                "title": f"Reference on {query[:30]}",
-                "authors": ["A. Vaswani", "N. Shazeer"],
-                "year": 2017,
-                "abstract": "Foundational study related to modern deep neural architectures.",
-                "venue": "NeurIPS",
-                "citation_count": 85000,
-                "url": "https://arxiv.org/abs/1706.03762",
-                "doi": "10.5555/3295222.3295349"
-            }
-        ]
-        self._cache[query] = fallback
-        return fallback
+        self._s2_cache[cache_key] = results
+        return list(results)
+
+    async def search_openalex(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+        """Search papers on OpenAlex Works API (keyless, generous rate limits). Returns [] on failure."""
+        clean_query = (query or "").strip()
+        if not clean_query:
+            return []
+
+        cache_key = f"{clean_query.lower()}::{limit}"
+        if cache_key in self._openalex_cache:
+            return list(self._openalex_cache[cache_key])
+
+        params = {
+            "search": clean_query,
+            "per-page": limit,
+            "select": "title,authorships,publication_year,cited_by_count,doi,primary_location,abstract_inverted_index",
+        }
+
+        results: List[Dict[str, Any]] = []
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.get(self._OPENALEX_URL, params=params)
+                if response.status_code == 200:
+                    for item in response.json().get("results", []):
+                        title = (item.get("title") or "").strip()
+                        if not title:
+                            continue
+                        authors = [
+                            (a.get("author") or {}).get("display_name", "").strip()
+                            for a in (item.get("authorships") or [])
+                            if (a.get("author") or {}).get("display_name")
+                        ]
+                        primary_loc = item.get("primary_location") or {}
+                        venue = ((primary_loc.get("source") or {}).get("display_name") or "").strip()
+                        raw_doi = (item.get("doi") or "").replace("https://doi.org/", "").strip()
+                        results.append(
+                            {
+                                "title": title,
+                                "authors": authors[:5],
+                                "year": item.get("publication_year"),
+                                "abstract": self._decode_openalex_abstract(item.get("abstract_inverted_index")),
+                                "venue": venue,
+                                "citation_count": int(item.get("cited_by_count") or 0),
+                                "url": primary_loc.get("landing_page_url") or item.get("doi") or "",
+                                "doi": raw_doi,
+                                "source": "openalex",
+                            }
+                        )
+        except Exception as exc:
+            logger.warning(f"OpenAlex search failed for '{clean_query[:60]}': {exc}")
+
+        self._openalex_cache[cache_key] = results
+        return list(results)

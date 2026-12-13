@@ -218,9 +218,19 @@ export const paperApi = {
   getCitations(paperId: string): Promise<CitationItem[]> {
     return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations`);
   },
+
+  reextractCitations(paperId: string): Promise<CitationItem[]> {
+    return apiClient.request<CitationItem[]>(`/papers/${paperId}/citations/reextract`, {
+      method: "POST",
+    });
+  },
 };
 
 export const jobApi = {
+  getActive(): Promise<AnalysisJob | null> {
+    return apiClient.request<AnalysisJob | null>("/jobs/active");
+  },
+
   getStatus(jobId: string): Promise<AnalysisJob> {
     return apiClient.request<AnalysisJob>(`/jobs/${jobId}`);
   },

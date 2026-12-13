@@ -110,11 +110,27 @@ class ApiClient {
       headers.set("Content-Type", "application/json");
     }
 
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const method = (init.method || "GET").toUpperCase();
+    const allowColdStartRetry = method === "GET" && !path.endsWith("/events");
+    let res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers,
       credentials: "include",
     });
+
+    // Smooth over Render Free 30-60s cold-start wake-up responses on idempotent GETs
+    if (allowColdStartRetry) {
+      for (let attempt = 0; attempt < 2 && (res.status === 502 || res.status === 503 || res.status === 504); attempt++) {
+        if (init.signal?.aborted) break;
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+        if (init.signal?.aborted) break;
+        res = await fetch(`${API_BASE_URL}${path}`, {
+          ...init,
+          headers,
+          credentials: "include",
+        });
+      }
+    }
 
     if (res.status === 401 && retryAuth && !path.startsWith("/auth/")) {
       const nextToken = await this.tryRefreshToken();

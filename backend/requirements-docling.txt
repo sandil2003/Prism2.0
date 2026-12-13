@@ -1,0 +1,2 @@
+# Optional layout-aware local PDF parser (requires >= 4 GB RAM; keep installed locally)
+docling>=2.0.0

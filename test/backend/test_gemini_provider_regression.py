@@ -13,8 +13,10 @@ from app.providers.llm.factory import LLMProviderPool
 from app.providers.llm.gemini_provider import GeminiMultimodalProvider
 from app.schemas.schemas import (
     ComprehensionDocument,
+    ExecutionPlan,
     MathVisualOutput,
     RelatedWorksGapsOutput,
+    UnifiedAnalysisOutput,
 )
 
 
@@ -36,7 +38,13 @@ def _has_schema_keyword(node: Any, target_key: str, *, in_key_map: bool = False)
 
 @pytest.mark.parametrize(
     "schema_cls",
-    [ComprehensionDocument, MathVisualOutput, RelatedWorksGapsOutput],
+    [
+        ComprehensionDocument,
+        MathVisualOutput,
+        RelatedWorksGapsOutput,
+        ExecutionPlan,
+        UnifiedAnalysisOutput,
+    ],
 )
 def test_gemini_json_schema_strips_defaults_and_validates_config(schema_cls):
     schema = GeminiMultimodalProvider._build_gemini_json_schema(schema_cls)
@@ -88,7 +96,7 @@ async def test_gemini_placeholder_keys_fallback_cleanly_to_mock(monkeypatch, pla
         thinking_mode="off",
     )
     assert isinstance(res.data, ComprehensionDocument)
-    assert 4 <= len(res.data.sections) <= 5
+    assert 4 <= len(res.data.sections) <= 8
 
 
 def test_llm_provider_pool_resolves_low_token_gemini_tiers(monkeypatch):

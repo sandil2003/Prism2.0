@@ -33,6 +33,7 @@ from app.core.logging import logger, setup_logging
 from app.database.seed_data import seed_initial_data, seed_note_templates
 from app.database.session import AsyncSessionLocal, Base, engine
 from app.providers.llm.factory import LLMProviderFactory
+from app.repositories.job_repository import SqlAlchemyJobRepository
 
 
 @asynccontextmanager
@@ -42,6 +43,10 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing Prism Backend Services & Database Tables...")
 
     async with engine.begin() as conn:
+        try:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+        except Exception as ext_err:
+            logger.debug(f"Skipping pgvector extension init: {ext_err}")
         await conn.run_sync(Base.metadata.create_all)
         # Safe additive migrations for existing PostgreSQL tables
         migrations = [
@@ -95,6 +100,17 @@ async def lifespan(app: FastAPI):
     async with AsyncSessionLocal() as session:
         await seed_initial_data(session)
         await seed_note_templates(session)
+
+    # In-process background tasks never survive a restart/reload, so any job still
+    # non-terminal at boot is orphaned. Fail it so the UI stops showing a stale pill.
+    if settings.JOB_DISPATCHER.strip().lower() == "inprocess":
+        async with AsyncSessionLocal() as session:
+            orphaned = await SqlAlchemyJobRepository(session).fail_unfinished_jobs(
+                "Analysis was interrupted by a server restart. Please re-run the analysis."
+            )
+            await session.commit()
+            if orphaned:
+                logger.warning(f"Marked {orphaned} orphaned analysis job(s) as FAILED on startup.")
 
     yield
     await LLMProviderFactory.aclose_all()
