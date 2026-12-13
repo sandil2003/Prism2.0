@@ -209,7 +209,7 @@ async def test_pure_two_call_planner_architecture_executes_exactly_two_llm_calls
     assert "mild overfitting at 1202 layers" in call2_prompt
 
     # All three workspace domains populated in one pass with rendered SVG visuals
-    assert 1 <= result["section_count"] <= 8
+    assert 4 <= result["section_count"] <= 8
     assert len(result["math_visuals"]["equations"]) == 1
     assert result["math_visuals"]["visualizations"][0]["svg_content"] == "<svg data-testid='stub-svg'/>"
     assert len(result["related_research"]["author_stated_gaps"]) >= 1
@@ -231,7 +231,7 @@ async def test_planner_agent_adapts_to_profile_and_allows_up_to_8_sections_regre
         profile=BackgroundProfileVO(academic_level="PhD", math_comfort_level="Expert"),
     )
 
-    assert 1 <= len(ug_plan.planned_sections) <= 8
+    assert 4 <= len(ug_plan.planned_sections) <= 8
     assert len(ug_plan.web_concept_queries) >= 1
     assert phd_plan.web_concept_queries == []
     assert "undergraduate" in ug_plan.pedagogical_strategy.lower()
@@ -325,3 +325,55 @@ async def test_deterministic_auto_repair_prevents_unnecessary_retry_llm_call_reg
         assert sec["order"] == idx
         assert sec["figure_ids"] == ["fig_1"]
         assert sec["source_pages"] == [1]
+
+
+def test_prompt_builders_structure_4_to_8_bounds_and_prefix_caching_regression():
+    """Verify XML prompt structure, 4-8 section bounds, GraphGeneratorTool syntax guidance, and no 4-5 bias."""
+    from pydantic import ValidationError
+    from app.agents.prompts import PlannerPromptBuilder, SynthesisPromptBuilder
+
+    # ExecutionPlan strictly enforces 4..8 planned sections (rejects 3 and 9)
+    with pytest.raises(ValidationError):
+        ExecutionPlan(
+            pedagogical_strategy="Too short",
+            planned_sections=[
+                PlannedSection(order=i, title=f"Sec {i}", objective="Obj") for i in range(1, 4)
+            ],
+        )
+    with pytest.raises(ValidationError):
+        ExecutionPlan(
+            pedagogical_strategy="Too long",
+            planned_sections=[
+                PlannedSection(order=i, title=f"Sec {i}", objective="Obj") for i in range(1, 10)
+            ],
+        )
+
+    ug = BackgroundProfileVO(academic_level="Undergraduate", math_comfort_level="Conceptual")
+    phd = BackgroundProfileVO(academic_level="PhD", math_comfort_level="Advanced")
+
+    planner_prompt = PlannerPromptBuilder().build_system_prompt(
+        tool_catalog="- `academic_literature_search`: Search papers",
+        profile=ug,
+    )
+    assert "<role>" in planner_prompt and "<planning_rules>" in planner_prompt
+    assert "<reader_profile>" in planner_prompt
+    assert "4 to 8 sections" in planner_prompt
+    assert "4-5" not in planner_prompt
+    assert planner_prompt.index("<planning_rules>") < planner_prompt.index("<reader_profile>")
+
+    synth_builder = SynthesisPromptBuilder()
+    unified_sys = synth_builder.build_unified_system_prompt(profile=phd)
+    summary_sys = synth_builder.build_summary_only_system_prompt(profile=phd)
+
+    for sys_prompt in (unified_sys, summary_sys):
+        assert "<summary_contract>" in sys_prompt
+        assert "<grounding_and_safety>" in sys_prompt
+        assert "<reader_profile>" in sys_prompt
+        assert "between 4 and 8 sections" in sys_prompt
+        assert "4-5" not in sys_prompt
+        assert sys_prompt.index("STRICT OUTPUT RULE") < sys_prompt.index("<reader_profile>")
+
+    assert "<math_contract>" in unified_sys
+    assert "<related_works_contract>" in unified_sys
+    assert "nodes_and_edges" in unified_sys
+    assert "x_range" in unified_sys

@@ -96,7 +96,7 @@ async def test_gemini_placeholder_keys_fallback_cleanly_to_mock(monkeypatch, pla
         thinking_mode="off",
     )
     assert isinstance(res.data, ComprehensionDocument)
-    assert 1 <= len(res.data.sections) <= 8
+    assert 4 <= len(res.data.sections) <= 8
 
 
 def test_llm_provider_pool_resolves_low_token_gemini_tiers(monkeypatch):

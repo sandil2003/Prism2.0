@@ -78,18 +78,18 @@ def test_figure_filter_and_strict_4_to_5_section_contract_regression():
     assert 1 in indices
     assert max(payloads[0].width_px, payloads[0].height_px) == 1024
 
-    # Flexible paper-faithful Summary section guard: 1 <= section_count <= 8
+    # Paper-faithful Summary section guard: 4 <= section_count <= 8
     def _sec(i: int) -> ComprehensionSection:
         return ComprehensionSection(order=i, title=f"Section {i}", summary="Clear summary")
 
     with pytest.raises(ValidationError):
-        ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[])
+        ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[_sec(i) for i in range(1, 4)])
     with pytest.raises(ValidationError):
         ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[_sec(i) for i in range(1, 10)])
 
-    doc2 = ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[_sec(i) for i in range(1, 3)])
+    doc4 = ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[_sec(i) for i in range(1, 5)])
     doc8 = ComprehensionDocument(paper_title="T", executive_takeaway="E", sections=[_sec(i) for i in range(1, 9)])
-    assert ValidationAgent.validate_comprehension_structure(doc2).passed is True
+    assert ValidationAgent.validate_comprehension_structure(doc4).passed is True
     assert ValidationAgent.validate_comprehension_structure(doc8).passed is True
 
 
@@ -115,8 +115,8 @@ async def test_comprehension_agent_adapts_to_background_profile_regression():
         profile=BackgroundProfileVO(academic_level="PhD", domain_familiarity="Expert"),
         thinking_mode="high",
     )
-    assert 1 <= len(out_ug.sections) <= 8
-    assert 1 <= len(out_phd.sections) <= 8
+    assert 4 <= len(out_ug.sections) <= 8
+    assert 4 <= len(out_phd.sections) <= 8
     assert "learners" in out_ug.executive_takeaway.lower()
     assert "specialist" in out_phd.executive_takeaway.lower()
 
@@ -139,12 +139,12 @@ def test_comprehension_regenerate_cache_export_and_figure_stream_regression(api_
     job_id = regen.json()["job_id"]
     assert client.get(f"/api/v1/jobs/{job_id}", headers=headers).json()["status"] == "COMPLETED"
 
-    # Repeat regenerate hits (paper_id, profile_hash) cache (200 CACHED) within 1-8 sections
+    # Repeat regenerate hits (paper_id, profile_hash) cache (200 CACHED) within 4-8 sections
     cached = client.post(f"/api/v1/results/{paper_id}/regenerate", headers=headers)
     assert cached.status_code == 200
     assert cached.json()["status"] == "CACHED"
     result = cached.json()["result"]
-    assert 1 <= result["section_count"] <= 8
+    assert 4 <= result["section_count"] <= 8
     assert result["profile_mismatch"] is False
 
     # Export Markdown & PDF

@@ -53,7 +53,8 @@ class MockLLMProvider(BaseLLMProvider):
         model_name = response_model.__name__
 
         if model_name == "ExecutionPlan":
-            is_phd = "phd" in (system_prompt or "").lower() or "expert" in (system_prompt or "").lower()
+            profile_tail = (system_prompt or "").split("Target Reader Profile:")[-1].lower()
+            is_phd = "academic level=phd" in profile_tail or "familiarity=expert" in profile_tail or "comfort=expert" in profile_tail
             strategy = (
                 "Deliver formal architectural synthesis and mathematical rigor calibrated for expert researchers."
                 if is_phd
@@ -142,7 +143,8 @@ class MockLLMProvider(BaseLLMProvider):
             )  # type: ignore
 
         if model_name == "ComprehensionDocument":
-            is_phd = "phd" in (system_prompt or "").lower() or "expert" in (system_prompt or "").lower()
+            profile_tail = (system_prompt or "").split("Target Reader Profile:")[-1].lower()
+            is_phd = "academic level=phd" in profile_tail or "familiarity=expert" in profile_tail or "comfort=expert" in profile_tail
             fig_ids = [img.figure_id for img in (images or [])[:2]]
             tone = (
                 "Formal architectural synthesis calibrated for specialist researchers."

@@ -43,14 +43,16 @@ class IComprehensionValidationRule(ABC):
 
 
 class SectionStructureRule(IComprehensionValidationRule):
-    """Verifies 1..MAX_SUMMARY_SECTIONS count, ordering, non-empty summaries, takeaway, and key points."""
+    """Verifies MIN_SUMMARY_SECTIONS..MAX_SUMMARY_SECTIONS (4..8) count, ordering, non-empty summaries, and takeaway."""
 
     def evaluate(self, ctx: ValidationContext) -> RuleOutcome:
         doc = ctx.comprehension_doc
+        min_sections = settings.MIN_SUMMARY_SECTIONS
+        max_sections = settings.MAX_SUMMARY_SECTIONS
         if doc is None:
             return RuleOutcome(
                 issues=["Missing ComprehensionDocument output."],
-                corrections=[f"Synthesize a Summary with 1 to {settings.MAX_SUMMARY_SECTIONS} sections."],
+                corrections=[f"Synthesize a Summary with {min_sections} to {max_sections} sections."],
                 penalty=1.0,
                 hard_fail=True,
             )
@@ -60,11 +62,10 @@ class SectionStructureRule(IComprehensionValidationRule):
         penalty = 0.0
         hard_fail = False
 
-        max_sections = settings.MAX_SUMMARY_SECTIONS
         count = len(doc.sections)
-        if not (1 <= count <= max_sections):
-            issues.append(f"Expected 1 to {max_sections} sections, got {count}.")
-            corrections.append(f"Regenerate Summary with between 1 and {max_sections} sections.")
+        if not (min_sections <= count <= max_sections):
+            issues.append(f"Expected {min_sections} to {max_sections} sections, got {count}.")
+            corrections.append(f"Regenerate Summary with between {min_sections} and {max_sections} sections.")
             penalty += 0.7
             hard_fail = True
 
@@ -319,7 +320,7 @@ class ValidationAgent:
 
     @staticmethod
     def validate_comprehension_structure(doc: Optional[ComprehensionDocument]) -> ValidationResult:
-        """Programmatically verify 1..MAX_SUMMARY_SECTIONS invariant and non-empty content."""
+        """Programmatically verify 4..8 section invariant and non-empty content."""
         outcome = SectionStructureRule().evaluate(ValidationContext(comprehension_doc=doc))
         if outcome.hard_fail or outcome.issues:
             confidence = round(max(0.0, 1.0 - outcome.penalty), 2)

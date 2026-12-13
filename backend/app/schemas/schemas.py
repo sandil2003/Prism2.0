@@ -241,9 +241,9 @@ class ComprehensionDocument(BaseModel):
     @field_validator("sections")
     @classmethod
     def enforce_section_bounds(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
-        if not (1 <= len(value) <= 8):
+        if not (4 <= len(value) <= 8):
             raise ValueError(
-                f"ComprehensionDocument must contain between 1 and 8 sections, got {len(value)}"
+                f"ComprehensionDocument must contain between 4 and 8 sections, got {len(value)}"
             )
         return value
 
@@ -271,9 +271,9 @@ class ExecutionPlan(BaseModel):
     @field_validator("planned_sections")
     @classmethod
     def enforce_planned_section_bounds(cls, value: List[PlannedSection]) -> List[PlannedSection]:
-        if not (1 <= len(value) <= 8):
+        if not (4 <= len(value) <= 8):
             raise ValueError(
-                f"ExecutionPlan must propose between 1 and 8 sections, got {len(value)}"
+                f"ExecutionPlan must propose between 4 and 8 sections, got {len(value)}"
             )
         return value
 
