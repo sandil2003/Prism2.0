@@ -68,7 +68,8 @@ class Settings(BaseSettings):
     INTERNAL_WORKER_SECRET: Optional[str] = None
 
     # DoW Guardrails & AI Gateway
-    MAX_PROMPT_CHARS: int = 32000
+    MAX_PROMPT_CHARS: int = 64000
+    LLM_MAX_OUTPUT_TOKENS: int = 16384
     DAILY_ANALYSIS_LIMIT_PER_USER: int = 25
     AI_GATEWAY_BASE_URL: Optional[str] = None
 

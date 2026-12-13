@@ -289,7 +289,9 @@ class BackgroundProfileVO:
             f"Domain Familiarity={self.domain_familiarity}; "
             f"Math Comfort={self.math_comfort_level}; "
             f"Preferred Style={self.preferred_explanation_style}. "
-            "Calibrate vocabulary, analogies, jargon definitions, and mathematical depth strictly to this reader."
+            "Calibrate vocabulary, analogies, jargon definitions, and mathematical depth strictly to this reader. "
+            "Never shorten explanations for beginner or undergraduate readers—provide MORE thorough step-by-step "
+            "walkthroughs, prerequisite intuition, and concrete examples so every concept is fully understood."
         )
 
     def to_snapshot(self) -> Dict[str, Any]:
