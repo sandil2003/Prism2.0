@@ -209,26 +209,79 @@ class FigureResponse(BaseModel):
 
 
 class ComprehensionSection(BaseModel):
-    order: int = Field(..., ge=1, le=5)
-    title: str
-    summary: str
-    key_points: List[str] = Field(default_factory=list)
+    order: int = Field(..., ge=1, le=8)
+    title: str = Field(description="Clear, paper-faithful section heading reflecting the paper's actual flow.")
+    summary: str = Field(
+        description=(
+            "Detailed, comprehensive multi-paragraph Markdown explanation (2-4 thorough paragraphs, "
+            "~200-350 words). Explain what the paper does, WHY the design works, concrete mechanisms, "
+            "experimental setups/metrics/numbers, and intuitive analogies calibrated to the reader profile. "
+            "Use Markdown sub-bullets or bold lead-ins and balanced LaTeX ($...$ / $$...$$) where helpful."
+        )
+    )
+    key_points: List[str] = Field(
+        default_factory=list,
+        description="4-6 concrete, information-rich bullet takeaways including specific methods, numbers, or design trade-offs.",
+    )
     figure_ids: List[str] = Field(default_factory=list)
-    terminology: List[TerminologyItem] = Field(default_factory=list)
+    terminology: List[TerminologyItem] = Field(
+        default_factory=list,
+        description="Key technical terms introduced in this section with clear, profile-appropriate explanations.",
+    )
     source_pages: List[int] = Field(default_factory=list)
 
 
 class ComprehensionDocument(BaseModel):
     paper_title: str
-    executive_takeaway: str
+    executive_takeaway: str = Field(
+        description="Thorough 3-5 sentence synthesis capturing the problem, core method, main empirical result, and broader significance."
+    )
     sections: List[ComprehensionSection]
 
     @field_validator("sections")
     @classmethod
-    def enforce_four_to_five_sections(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
-        if not (4 <= len(value) <= 5):
-            raise ValueError(f"ComprehensionDocument must contain strictly 4 to 5 sections, got {len(value)}")
+    def enforce_section_bounds(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
+        if not (4 <= len(value) <= 8):
+            raise ValueError(
+                f"ComprehensionDocument must contain between 4 and 8 sections, got {len(value)}"
+            )
         return value
+
+
+# --- Planner & Unified Synthesis Schemas (2-Call Architecture) ---
+class PlannedSection(BaseModel):
+    order: int = Field(..., ge=1, le=8)
+    title: str
+    objective: str = Field(
+        description="Detailed guidance naming the exact mechanisms, datasets, results, figures, and intuitive analogies to unpack."
+    )
+    source_section_hints: List[str] = Field(default_factory=list)
+
+
+class ExecutionPlan(BaseModel):
+    pedagogical_strategy: str
+    planned_sections: List[PlannedSection]
+    academic_search_queries: List[str] = Field(default_factory=list)
+    web_concept_queries: List[str] = Field(default_factory=list)
+    focus_section_titles: List[str] = Field(default_factory=list)
+    key_equations_to_explain: List[str] = Field(default_factory=list)
+    math_depth_guidance: str = ""
+    gap_analysis_focus: List[str] = Field(default_factory=list)
+
+    @field_validator("planned_sections")
+    @classmethod
+    def enforce_planned_section_bounds(cls, value: List[PlannedSection]) -> List[PlannedSection]:
+        if not (4 <= len(value) <= 8):
+            raise ValueError(
+                f"ExecutionPlan must propose between 4 and 8 sections, got {len(value)}"
+            )
+        return value
+
+
+class UnifiedAnalysisOutput(BaseModel):
+    comprehension_document: ComprehensionDocument
+    math_visuals: MathVisualOutput
+    related_research: RelatedWorksGapsOutput
 
 
 class AnalysisJobResponse(BaseModel):

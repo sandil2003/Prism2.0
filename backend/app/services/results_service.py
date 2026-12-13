@@ -113,7 +113,7 @@ class AnalysisResultsService(IAnalysisResultsService):
         self._results_repo = results_repo
         self._paper_repo = paper_repo
         self._job_repo = job_repo
-        self._storage = storage_service or LocalDiskFileStorageService()
+        self._storage = storage_service or build_file_storage_service()
         self._cache = cache or get_cache_service()
         self._comprehension_agent = comprehension_agent
         self._validator = validator

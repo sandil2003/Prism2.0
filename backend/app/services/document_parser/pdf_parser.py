@@ -155,7 +155,34 @@ class IDocumentParser(ABC):
 
 
 def build_document_parser() -> IDocumentParser:
-    """Build the Docling-only academic PDF document parser."""
+    """
+    Build the configured academic PDF document parser:
+    - Local default (DOCLING_ENABLED=True, PDF_PARSER_BACKEND=auto): DoclingDocumentParser
+    - Cloud deployment (PDF_PARSER_BACKEND=llamaparse or DOCLING_ENABLED=False with LLAMAPARSE_API_KEY):
+      LlamaParseDocumentParser (0 MB local ML RAM)
+    """
+    from app.core.config import settings
+
+    backend = (settings.PDF_PARSER_BACKEND or "auto").strip().lower()
+    if backend == "llamaparse":
+        from app.services.document_parser.llamaparse_parser import LlamaParseDocumentParser
+
+        return LlamaParseDocumentParser()
+    if backend == "docling":
+        from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+        return DoclingDocumentParser()
+
+    # Auto mode: keep Docling untouched when enabled locally; otherwise use LlamaParse when configured.
+    if settings.DOCLING_ENABLED:
+        from app.services.document_parser.docling_parser import DoclingDocumentParser
+
+        return DoclingDocumentParser()
+    if (settings.LLAMAPARSE_API_KEY or "").strip():
+        from app.services.document_parser.llamaparse_parser import LlamaParseDocumentParser
+
+        return LlamaParseDocumentParser()
+
     from app.services.document_parser.docling_parser import DoclingDocumentParser
 
     return DoclingDocumentParser()

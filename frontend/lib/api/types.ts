@@ -5,11 +5,13 @@ export interface UserRegistrationData {
   affiliation?: string;
   primary_field?: string;
   newsletter_subscribed?: boolean;
+  turnstile_token?: string;
 }
 
 export interface UserLoginData {
   email: string;
   password: string;
+  turnstile_token?: string;
 }
 
 export interface UserOut {

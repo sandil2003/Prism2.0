@@ -43,6 +43,10 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing Prism Backend Services & Database Tables...")
 
     async with engine.begin() as conn:
+        try:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+        except Exception as ext_err:
+            logger.debug(f"Skipping pgvector extension init: {ext_err}")
         await conn.run_sync(Base.metadata.create_all)
         # Safe additive migrations for existing PostgreSQL tables
         migrations = [

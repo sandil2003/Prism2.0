@@ -283,13 +283,52 @@ class BackgroundProfileVO:
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
     def to_prompt_directives(self) -> str:
-        """Translate profile dimensions into concise instructions for the multimodal LLM."""
+        """Translate profile dimensions into concrete behavioral calibration directives for LLMs."""
+        level_key = self.academic_level.strip().lower()
+        if any(k in level_key for k in ("high school", "undergraduate", "beginner")):
+            level_guidance = (
+                "Define every domain-specific term inline when first introduced, walk through mechanisms "
+                "step-by-step using concrete everyday/visual analogies, and explain prerequisite intuition "
+                "before presenting equations. Never shorten or oversimplify depth—be MORE thorough."
+            )
+        elif any(k in level_key for k in ("phd", "doctor", "postdoc", "professor", "researcher", "expert")):
+            level_guidance = (
+                "Use precise domain terminology without elementary scaffolding; emphasize algorithmic novelty, "
+                "theoretical assumptions, asymptotic/compute trade-offs, ablation sensitivity, and subtle "
+                "experimental limitations."
+            )
+        else:
+            level_guidance = (
+                "Connect concepts to standard literature baselines, pair formal technical descriptions with "
+                "clear intuitive explanations, and highlight key experimental design choices and trade-offs."
+            )
+
+        math_key = self.math_comfort_level.strip().lower()
+        if any(k in math_key for k in ("concept", "low", "beginner", "basic")):
+            math_guidance = (
+                "Translate every mathematical symbol into plain language first, explain what increases or "
+                "decreases when each parameter changes, and keep derivations intuitive."
+            )
+        elif any(k in math_key for k in ("advanced", "expert", "high", "formal")):
+            math_guidance = (
+                "Preserve full mathematical rigor, highlight gradient/optimization behavior, matrix dimensions, "
+                "and boundary/stability conditions alongside clear intuition."
+            )
+        else:
+            math_guidance = (
+                "Pair clean LaTeX equations with step-by-step intuition, explicit symbol roles, and concrete "
+                "numerical or geometric examples."
+            )
+
+        field_clause = f"; Primary Field={self.primary_field}" if self.primary_field else ""
         return (
             f"Target Reader Profile: Academic Level={self.academic_level}; "
             f"Domain Familiarity={self.domain_familiarity}; "
             f"Math Comfort={self.math_comfort_level}; "
-            f"Preferred Style={self.preferred_explanation_style}. "
-            "Calibrate vocabulary, analogies, jargon definitions, and mathematical depth strictly to this reader."
+            f"Preferred Style={self.preferred_explanation_style}{field_clause}.\n"
+            f"- Level Calibration: {level_guidance}\n"
+            f"- Math Calibration: {math_guidance}\n"
+            f"- Style Calibration: Match '{self.preferred_explanation_style}' phrasing consistently across all sections."
         )
 
     def to_snapshot(self) -> Dict[str, Any]:

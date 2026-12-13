@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     COOKIE_DOMAIN: Optional[str] = None
     COOKIE_SAMESITE: str = "lax"
     TURNSTILE_SECRET_KEY: Optional[str] = None
+    TURNSTILE_ALLOWED_HOSTNAMES: Optional[str] = None
 
     # Optional OAuth 2.0
     OAUTH_GOOGLE_CLIENT_ID: Optional[str] = None
@@ -40,13 +41,26 @@ class Settings(BaseSettings):
     S3_PRESIGNED_TTL_SECONDS: int = 300
     MAX_FILE_SIZE_MB: int = 50
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
+    PDF_PARSER_BACKEND: str = "auto"  # auto | docling | llamaparse
     DOCLING_ENABLED: bool = True
+    LLAMAPARSE_API_KEY: Optional[str] = None
+    LLAMAPARSE_BASE_URL: str = "https://api.cloud.llamaindex.ai"
+    LLAMAPARSE_TIER: str = "cost_effective"
+    LLAMAPARSE_VERSION: str = "latest"
+    LLAMAPARSE_TIMEOUT_SECONDS: float = 180.0
+    LLAMAPARSE_POLL_INTERVAL_SECONDS: float = 2.0
     DOCLING_DO_OCR: bool = False
     DOCLING_DO_FORMULA_ENRICHMENT: bool = True
     DOCLING_IMAGES_SCALE: float = 2.0
     DOCLING_MAX_NUM_PAGES: int = 200
     MAX_EXTRACTED_CITATIONS: int = 500
     MAX_EXTRACTED_EQUATIONS: int = 10
+    MIN_SUMMARY_SECTIONS: int = 4
+    MAX_SUMMARY_SECTIONS: int = 8
+    PLANNER_TOOL_TIMEOUT_SECONDS: float = 6.0
+    PLANNER_EXTERNAL_SEARCH_ENABLED: bool = True
+    PLANNER_WEB_SEARCH_ENABLED: bool = True
+    PLANNER_MAX_SEARCH_QUERIES: int = 3
     MAX_LLM_FIGURES: int = 10
     MAX_FIGURE_EDGE_PX: int = 1024
     MIN_FIGURE_EDGE_PX: int = 150
@@ -63,7 +77,8 @@ class Settings(BaseSettings):
     INTERNAL_WORKER_SECRET: Optional[str] = None
 
     # DoW Guardrails & AI Gateway
-    MAX_PROMPT_CHARS: int = 32000
+    MAX_PROMPT_CHARS: int = 64000
+    LLM_MAX_OUTPUT_TOKENS: int = 16384
     DAILY_ANALYSIS_LIMIT_PER_USER: int = 25
     AI_GATEWAY_BASE_URL: Optional[str] = None
 
@@ -118,6 +133,10 @@ class Settings(BaseSettings):
         if self.JOB_DISPATCHER.strip().lower() == "qstash" and not self.INTERNAL_WORKER_SECRET:
             raise RuntimeError(
                 "Production startup blocked: INTERNAL_WORKER_SECRET must be set when JOB_DISPATCHER=qstash."
+            )
+        if self.PDF_PARSER_BACKEND.strip().lower() == "llamaparse" and not (self.LLAMAPARSE_API_KEY or "").strip():
+            raise RuntimeError(
+                "Production startup blocked: LLAMAPARSE_API_KEY must be set when PDF_PARSER_BACKEND=llamaparse."
             )
 
 

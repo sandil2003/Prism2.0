@@ -146,29 +146,50 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return _default_hasher.verify(plain_password, hashed_password)
 
 
-async def verify_turnstile_token(token: Optional[str], remote_ip: Optional[str] = None) -> bool:
-    """Verify Cloudflare Turnstile response when TURNSTILE_SECRET_KEY is configured."""
-    secret = settings.TURNSTILE_SECRET_KEY
+async def verify_turnstile_token(
+    token: Optional[str],
+    remote_ip: Optional[str] = None,
+    expected_action: Optional[str] = None,
+) -> bool:
+    """Verify Cloudflare Turnstile response (success, action, and optional hostname allowlist)."""
+    secret = (settings.TURNSTILE_SECRET_KEY or "").strip()
     if not secret:
         return True
-    if not token:
+    if not isinstance(token, str) or not token.strip() or len(token) > 2048:
         return False
 
-    payload: Dict[str, Any] = {"secret": secret, "response": token}
+    payload: Dict[str, Any] = {"secret": secret, "response": token.strip()}
     if remote_ip:
         payload["remoteip"] = remote_ip
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(
                 "https://challenges.cloudflare.com/turnstile/v0/siteverify",
                 data=payload,
             )
             if resp.status_code != 200:
                 return False
-            return bool(resp.json().get("success"))
+            body = resp.json()
     except Exception:
         return False
+
+    if body.get("success") is not True:
+        return False
+
+    if expected_action:
+        returned_action = body.get("action")
+        if returned_action and returned_action != expected_action:
+            return False
+
+    raw_hosts = (settings.TURNSTILE_ALLOWED_HOSTNAMES or "").strip()
+    if raw_hosts:
+        allowed = {h.strip().lower() for h in raw_hosts.split(",") if h.strip()}
+        returned_host = str(body.get("hostname") or "").strip().lower()
+        if allowed and returned_host not in allowed:
+            return False
+
+    return True
 
 
 async def enforce_daily_analysis_quota(user_id: str, cache: Any) -> int:

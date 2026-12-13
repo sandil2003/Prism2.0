@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import InteractiveResearchLogo from "@/components/landing/InteractiveResearchLogo";
 import PrismIcon from "@/components/ui/PrismIcon";
+import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/auth/TurnstileWidget";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,13 +17,25 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileEnabled = Boolean((process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage("Please complete the human verification check.");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const res = await login({ email, password });
+      const res = await login({
+        email,
+        password,
+        turnstile_token: turnstileToken || undefined,
+      });
       const nextParam =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
@@ -34,6 +47,7 @@ export default function LoginPage() {
       router.push(res.user.onboarding_completed ? safeNext : "/onboarding");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Invalid email or password.");
+      turnstileRef.current?.reset();
     } finally {
       setIsLoading(false);
     }
@@ -189,10 +203,16 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="login"
+                onTokenChange={setTurnstileToken}
+              />
+
               <button
                 data-testid="login-submit"
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || (turnstileEnabled && !turnstileToken)}
                 className="w-full btn-prism min-h-[50px] py-3.5 text-[15px] flex items-center justify-center gap-2.5 cursor-pointer mt-2"
               >
                 {isLoading ? (

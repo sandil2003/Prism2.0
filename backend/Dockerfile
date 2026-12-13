@@ -8,13 +8,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY requirements.txt requirements-docling.txt ./
 ARG INSTALL_DOCLING=false
 
 RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --upgrade pip && \
     /opt/venv/bin/pip install -r requirements.txt && \
-    if [ "$INSTALL_DOCLING" = "true" ]; then /opt/venv/bin/pip install "docling>=2.0.0"; fi
+    if [ "$INSTALL_DOCLING" = "true" ]; then /opt/venv/bin/pip install -r requirements-docling.txt; fi
 
 FROM python:3.12-slim AS runtime
 
@@ -23,7 +23,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app" \
     HOME="/tmp" \
-    STORAGE_DIR="/tmp/storage"
+    STORAGE_DIR="/tmp/storage" \
+    MALLOC_ARENA_MAX=2 \
+    MPLBACKEND=Agg
 
 RUN groupadd -g 10001 prism && \
     useradd -u 10001 -g prism -m -d /tmp -s /sbin/nologin prism

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import InteractiveResearchLogo from "@/components/landing/InteractiveResearchLogo";
 import PrismIcon from "@/components/ui/PrismIcon";
+import TurnstileWidget, { type TurnstileWidgetHandle } from "@/components/auth/TurnstileWidget";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -19,6 +20,9 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileEnabled = Boolean((process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "").trim());
 
   const hasMinLen = password.length >= 10;
   const hasLetterAndDigit = /[A-Za-z]/.test(password) && /\d/.test(password);
@@ -32,6 +36,11 @@ export default function SignUpPage() {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage("Please complete the human verification check.");
+      return;
+    }
+
     setIsLoading(true);
     try {
       await signup({
@@ -40,10 +49,12 @@ export default function SignUpPage() {
         password,
         affiliation: affiliation || undefined,
         primary_field: primaryField || undefined,
+        turnstile_token: turnstileToken || undefined,
       });
       router.push("/onboarding");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to create account.");
+      turnstileRef.current?.reset();
     } finally {
       setIsLoading(false);
     }
@@ -267,10 +278,16 @@ export default function SignUpPage() {
                 </div>
               </div>
 
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="signup"
+                onTokenChange={setTurnstileToken}
+              />
+
               <button
                 data-testid="signup-submit"
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || (turnstileEnabled && !turnstileToken)}
                 className="w-full btn-prism min-h-[50px] py-3.5 text-[15px] flex items-center justify-center gap-2.5 cursor-pointer mt-3"
               >
                 {isLoading ? (

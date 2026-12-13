@@ -107,6 +107,7 @@ class GeminiMultimodalProvider(BaseLLMProvider):
         cfg_kwargs: dict[str, Any] = {
             "temperature": temperature,
             "system_instruction": system_prompt,
+            "max_output_tokens": settings.LLM_MAX_OUTPUT_TOKENS,
             "thinking_config": types.ThinkingConfig(thinking_budget=budget),
         }
         if response_model is not None:
