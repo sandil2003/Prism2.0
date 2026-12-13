@@ -94,51 +94,78 @@ class InMemoryCacheService(ICacheService):
 
 
 class RedisCacheService(ICacheService):
-    """Redis-backed cache with transparent fallback to InMemoryCacheService if unavailable."""
+    """
+    Redis-backed cache (local Redis or Upstash TLS `rediss://`) with automatic
+    circuit-breaker fallback to InMemoryCacheService and timed reconnect recovery.
+    """
 
-    def __init__(self, redis_url: str = settings.REDIS_URL) -> None:
-        self._redis_url = redis_url
+    def __init__(
+        self,
+        redis_url: str = settings.REDIS_URL,
+        reconnect_cooldown_seconds: float = 30.0,
+    ) -> None:
+        self._redis_url = (redis_url or "").strip()
         self._fallback = InMemoryCacheService()
         self._client: Optional[aioredis.Redis] = None
-        self._use_fallback = False
+        self._reconnect_cooldown = max(1.0, float(reconnect_cooldown_seconds))
+        self._fallback_until: float = 0.0
+        self._disabled = self._redis_url.lower() in ("", "memory", "none", "disabled")
+
+    def _in_fallback(self) -> bool:
+        if self._disabled:
+            return True
+        return time.monotonic() < self._fallback_until
+
+    def _trip_fallback(self, exc: Exception) -> None:
+        logger.warning(
+            f"Redis unavailable ({exc}); using in-memory fallback for {self._reconnect_cooldown:.0f}s."
+        )
+        self._fallback_until = time.monotonic() + self._reconnect_cooldown
+        self._client = None
 
     def _get_client(self) -> aioredis.Redis:
         if self._client is None:
-            self._client = aioredis.from_url(self._redis_url, decode_responses=True)
+            self._client = aioredis.from_url(
+                self._redis_url,
+                decode_responses=True,
+                socket_keepalive=True,
+                health_check_interval=30,
+                socket_connect_timeout=5,
+                retry_on_timeout=True,
+            )
         return self._client
 
     async def get(self, key: str) -> Optional[str]:
-        if self._use_fallback:
+        if self._in_fallback():
             return await self._fallback.get(key)
         try:
             return await self._get_client().get(key)
         except Exception as exc:
-            logger.warning(f"Redis unavailable ({exc}); switching cache to in-memory fallback.")
-            self._use_fallback = True
+            self._trip_fallback(exc)
             return await self._fallback.get(key)
 
     async def set(self, key: str, value: str, ttl_seconds: Optional[int] = None) -> None:
-        if self._use_fallback:
+        if self._in_fallback():
             await self._fallback.set(key, value, ttl_seconds)
             return
         try:
             await self._get_client().set(key, value, ex=ttl_seconds)
-        except Exception:
-            self._use_fallback = True
+        except Exception as exc:
+            self._trip_fallback(exc)
             await self._fallback.set(key, value, ttl_seconds)
 
     async def delete(self, key: str) -> None:
-        if self._use_fallback:
+        if self._in_fallback():
             await self._fallback.delete(key)
             return
         try:
             await self._get_client().delete(key)
-        except Exception:
-            self._use_fallback = True
+        except Exception as exc:
+            self._trip_fallback(exc)
             await self._fallback.delete(key)
 
     async def incr(self, key: str, ttl_seconds: Optional[int] = None) -> int:
-        if self._use_fallback:
+        if self._in_fallback():
             return await self._fallback.incr(key, ttl_seconds)
         try:
             client = self._get_client()
@@ -146,22 +173,22 @@ class RedisCacheService(ICacheService):
             if val == 1 and ttl_seconds:
                 await client.expire(key, ttl_seconds)
             return int(val)
-        except Exception:
-            self._use_fallback = True
+        except Exception as exc:
+            self._trip_fallback(exc)
             return await self._fallback.incr(key, ttl_seconds)
 
     async def publish(self, channel: str, message: str) -> None:
-        if self._use_fallback:
+        if self._in_fallback():
             await self._fallback.publish(channel, message)
             return
         try:
             await self._get_client().publish(channel, message)
-        except Exception:
-            self._use_fallback = True
+        except Exception as exc:
+            self._trip_fallback(exc)
             await self._fallback.publish(channel, message)
 
     async def subscribe(self, channel: str) -> AsyncIterator[str]:
-        if self._use_fallback:
+        if self._in_fallback():
             async for msg in self._fallback.subscribe(channel):
                 yield msg
             return
@@ -175,8 +202,8 @@ class RedisCacheService(ICacheService):
             finally:
                 await pubsub.unsubscribe(channel)
                 await pubsub.close()
-        except Exception:
-            self._use_fallback = True
+        except Exception as exc:
+            self._trip_fallback(exc)
             async for msg in self._fallback.subscribe(channel):
                 yield msg
 
@@ -185,7 +212,7 @@ _cache_instance: Optional[ICacheService] = None
 
 
 def get_cache_service() -> ICacheService:
-    """Return process-scoped cache service (Redis with automatic in-memory fallback)."""
+    """Return process-scoped cache service (Redis with timed circuit-breaker fallback)."""
     global _cache_instance
     if _cache_instance is None:
         _cache_instance = RedisCacheService()

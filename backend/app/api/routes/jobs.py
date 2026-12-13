@@ -1,3 +1,4 @@
+import asyncio
 import json
 from datetime import datetime, timedelta
 from typing import Optional
@@ -91,13 +92,36 @@ async def stream_job_events(
         if job.status in ("COMPLETED", "FAILED"):
             return
 
-        async for msg in cache.subscribe(f"job:{job_id}"):
-            yield f"data: {msg}\n\n"
-            try:
-                parsed = json.loads(msg)
-                if parsed.get("status") in ("COMPLETED", "FAILED"):
+        stream = cache.subscribe(f"job:{job_id}")
+        stream_iter = stream.__aiter__()
+        try:
+            while True:
+                try:
+                    msg = await asyncio.wait_for(stream_iter.__anext__(), timeout=15.0)
+                except asyncio.TimeoutError:
+                    # Emit SSE comment heartbeat so Vercel/Cloudflare/Render proxies keep the stream open.
+                    yield ": keepalive\n\n"
+                    continue
+                except StopAsyncIteration:
                     break
-            except Exception:
-                continue
+                yield f"data: {msg}\n\n"
+                try:
+                    parsed = json.loads(msg)
+                    if parsed.get("status") in ("COMPLETED", "FAILED"):
+                        break
+                except Exception:
+                    continue
+        finally:
+            aclose = getattr(stream, "aclose", None)
+            if callable(aclose):
+                await aclose()
 
-    return StreamingResponse(_event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     COOKIE_DOMAIN: Optional[str] = None
     COOKIE_SAMESITE: str = "lax"
     TURNSTILE_SECRET_KEY: Optional[str] = None
+    TURNSTILE_ALLOWED_HOSTNAMES: Optional[str] = None
 
     # Optional OAuth 2.0
     OAUTH_GOOGLE_CLIENT_ID: Optional[str] = None
@@ -40,7 +41,14 @@ class Settings(BaseSettings):
     S3_PRESIGNED_TTL_SECONDS: int = 300
     MAX_FILE_SIZE_MB: int = 50
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
+    PDF_PARSER_BACKEND: str = "auto"  # auto | docling | llamaparse
     DOCLING_ENABLED: bool = True
+    LLAMAPARSE_API_KEY: Optional[str] = None
+    LLAMAPARSE_BASE_URL: str = "https://api.cloud.llamaindex.ai"
+    LLAMAPARSE_TIER: str = "cost_effective"
+    LLAMAPARSE_VERSION: str = "latest"
+    LLAMAPARSE_TIMEOUT_SECONDS: float = 180.0
+    LLAMAPARSE_POLL_INTERVAL_SECONDS: float = 2.0
     DOCLING_DO_OCR: bool = False
     DOCLING_DO_FORMULA_ENRICHMENT: bool = True
     DOCLING_IMAGES_SCALE: float = 2.0
@@ -125,6 +133,10 @@ class Settings(BaseSettings):
         if self.JOB_DISPATCHER.strip().lower() == "qstash" and not self.INTERNAL_WORKER_SECRET:
             raise RuntimeError(
                 "Production startup blocked: INTERNAL_WORKER_SECRET must be set when JOB_DISPATCHER=qstash."
+            )
+        if self.PDF_PARSER_BACKEND.strip().lower() == "llamaparse" and not (self.LLAMAPARSE_API_KEY or "").strip():
+            raise RuntimeError(
+                "Production startup blocked: LLAMAPARSE_API_KEY must be set when PDF_PARSER_BACKEND=llamaparse."
             )
 
 
