@@ -209,7 +209,7 @@ class FigureResponse(BaseModel):
 
 
 class ComprehensionSection(BaseModel):
-    order: int = Field(..., ge=1, le=5)
+    order: int = Field(..., ge=1, le=8)
     title: str
     summary: str
     key_points: List[str] = Field(default_factory=list)
@@ -225,10 +225,46 @@ class ComprehensionDocument(BaseModel):
 
     @field_validator("sections")
     @classmethod
-    def enforce_four_to_five_sections(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
-        if not (4 <= len(value) <= 5):
-            raise ValueError(f"ComprehensionDocument must contain strictly 4 to 5 sections, got {len(value)}")
+    def enforce_section_bounds(cls, value: List[ComprehensionSection]) -> List[ComprehensionSection]:
+        if not (1 <= len(value) <= 8):
+            raise ValueError(
+                f"ComprehensionDocument must contain between 1 and 8 sections, got {len(value)}"
+            )
         return value
+
+
+# --- Planner & Unified Synthesis Schemas (2-Call Architecture) ---
+class PlannedSection(BaseModel):
+    order: int = Field(..., ge=1, le=8)
+    title: str
+    objective: str
+    source_section_hints: List[str] = Field(default_factory=list)
+
+
+class ExecutionPlan(BaseModel):
+    pedagogical_strategy: str
+    planned_sections: List[PlannedSection]
+    academic_search_queries: List[str] = Field(default_factory=list)
+    web_concept_queries: List[str] = Field(default_factory=list)
+    focus_section_titles: List[str] = Field(default_factory=list)
+    key_equations_to_explain: List[str] = Field(default_factory=list)
+    math_depth_guidance: str = ""
+    gap_analysis_focus: List[str] = Field(default_factory=list)
+
+    @field_validator("planned_sections")
+    @classmethod
+    def enforce_planned_section_bounds(cls, value: List[PlannedSection]) -> List[PlannedSection]:
+        if not (1 <= len(value) <= 8):
+            raise ValueError(
+                f"ExecutionPlan must propose between 1 and 8 sections, got {len(value)}"
+            )
+        return value
+
+
+class UnifiedAnalysisOutput(BaseModel):
+    comprehension_document: ComprehensionDocument
+    math_visuals: MathVisualOutput
+    related_research: RelatedWorksGapsOutput
 
 
 class AnalysisJobResponse(BaseModel):

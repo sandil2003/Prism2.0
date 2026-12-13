@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Sequence, Set, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.domain.value_objects import ParsedDocument
 from app.schemas.schemas import (
     ComprehensionDocument,
@@ -42,14 +43,14 @@ class IComprehensionValidationRule(ABC):
 
 
 class SectionStructureRule(IComprehensionValidationRule):
-    """Verifies strict 4-5 section count, ordering, non-empty summaries, takeaway, and key points."""
+    """Verifies 1..MAX_SUMMARY_SECTIONS count, ordering, non-empty summaries, takeaway, and key points."""
 
     def evaluate(self, ctx: ValidationContext) -> RuleOutcome:
         doc = ctx.comprehension_doc
         if doc is None:
             return RuleOutcome(
                 issues=["Missing ComprehensionDocument output."],
-                corrections=["Synthesize a 4 to 5 section ComprehensionDocument."],
+                corrections=[f"Synthesize a Summary with 1 to {settings.MAX_SUMMARY_SECTIONS} sections."],
                 penalty=1.0,
                 hard_fail=True,
             )
@@ -59,10 +60,11 @@ class SectionStructureRule(IComprehensionValidationRule):
         penalty = 0.0
         hard_fail = False
 
+        max_sections = settings.MAX_SUMMARY_SECTIONS
         count = len(doc.sections)
-        if not (4 <= count <= 5):
-            issues.append(f"Expected 4 to 5 sections, got {count}.")
-            corrections.append("Regenerate ComprehensionDocument with strictly 4 or 5 sections.")
+        if not (1 <= count <= max_sections):
+            issues.append(f"Expected 1 to {max_sections} sections, got {count}.")
+            corrections.append(f"Regenerate Summary with between 1 and {max_sections} sections.")
             penalty += 0.7
             hard_fail = True
 
@@ -251,9 +253,9 @@ class SourceGroundingRule(IComprehensionValidationRule):
 
 class ValidationAgent:
     """
-    100% deterministic Python validator enforcing comprehension structure (4-5 sections),
+    100% deterministic Python validator enforcing Summary structure (1..MAX_SUMMARY_SECTIONS),
     figure-reference validity, source page bounds, LaTeX balance, and secondary output integrity.
-    Performs ZERO LLM calls.
+    Performs ZERO LLM calls and repairs trivially fixable metadata issues deterministically.
     """
 
     def __init__(
@@ -275,8 +277,49 @@ class ValidationAgent:
         )
 
     @staticmethod
+    def repair_comprehension(
+        comprehension_doc: Optional[ComprehensionDocument],
+        parsed_doc: Optional[ParsedDocument] = None,
+        available_figure_ids: Optional[Set[str]] = None,
+    ) -> Optional[ComprehensionDocument]:
+        """
+        Deterministically repair non-semantic metadata issues before validation so trivial LLM
+        slips (hallucinated figure IDs, out-of-range source pages, non-sequential order) never
+        waste an expensive LLM retry call.
+        """
+        if comprehension_doc is None:
+            return None
+
+        max_sections = settings.MAX_SUMMARY_SECTIONS
+        max_page = parsed_doc.page_count if parsed_doc and parsed_doc.page_count > 0 else None
+        repaired_sections = []
+
+        for idx, sec in enumerate(comprehension_doc.sections[:max_sections], start=1):
+            fig_ids = (
+                [fid for fid in sec.figure_ids if fid in available_figure_ids]
+                if available_figure_ids is not None
+                else list(sec.figure_ids)
+            )
+            pages = (
+                [p for p in sec.source_pages if 1 <= p <= max_page]
+                if max_page is not None
+                else list(sec.source_pages)
+            )
+            repaired_sections.append(
+                sec.model_copy(
+                    update={
+                        "order": idx,
+                        "figure_ids": fig_ids,
+                        "source_pages": pages,
+                    }
+                )
+            )
+
+        return comprehension_doc.model_copy(update={"sections": repaired_sections})
+
+    @staticmethod
     def validate_comprehension_structure(doc: Optional[ComprehensionDocument]) -> ValidationResult:
-        """Programmatically verify strict 4-5 section invariant and non-empty content."""
+        """Programmatically verify 1..MAX_SUMMARY_SECTIONS invariant and non-empty content."""
         outcome = SectionStructureRule().evaluate(ValidationContext(comprehension_doc=doc))
         if outcome.hard_fail or outcome.issues:
             confidence = round(max(0.0, 1.0 - outcome.penalty), 2)

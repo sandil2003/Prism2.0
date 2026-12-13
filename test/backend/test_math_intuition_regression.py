@@ -1,4 +1,4 @@
-"""Regression tests for Docling-only equation extraction (max 10) and MathVisualAgent GraphGeneratorTool."""
+"""Regression tests for Docling-only equation extraction (max 10) and zero-LLM MathVisualAgent + GraphGeneratorTool."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ import pytest
 
 from app.agents.mathematics.math_agent import MathVisualAgent
 from app.core.config import settings
-from app.domain.value_objects import ParsedDocument, ParsedSection, TokenUsage
-from app.providers.llm.base import BaseLLMProvider, StructuredResponse
 from app.schemas.schemas import EquationAnalysis, MathVisualOutput, VisualizationSpec
 from app.services.document_parser import pdf_parser
 from app.services.document_parser.docling_parser import DoclingDocumentParser
@@ -66,49 +64,7 @@ def test_docling_parser_uses_native_formulas_only_and_caps_at_10_regression(tmp_
 
 
 @pytest.mark.asyncio
-async def test_math_agent_uses_graph_generator_tool_and_caps_equations_regression():
-    captured_prompts: List[str] = []
-
-    class _StubMathLLM(BaseLLMProvider):
-        model_name = "stub-math-fast"
-
-        async def generate(self, prompt, system_prompt=None, temperature=0.2, images=None, thinking_mode="off"):
-            return ""
-
-        async def generate_structured(
-            self, prompt, response_model, system_prompt=None, temperature=0.1, images=None, thinking_mode="off"
-        ):
-            captured_prompts.append(prompt)
-            eq_analyses = [
-                EquationAnalysis(
-                    equation_id=f"eq_{i}",
-                    equation_number=f"Eq. {i}",
-                    latex=f"f_{i}(x) = x^{i}",
-                    meaning=f"Polynomial term {i}",
-                    variables=[],
-                    what_it_calculates=f"Computes x to power {i}",
-                    why_used="Feature scaling",
-                    mathematical_intuition=f"Raises x to {i}",
-                    parameter_effects="Controls curvature",
-                    methodology_connection="Layer normalization",
-                )
-                for i in range(1, 13)
-            ]
-            out = MathVisualOutput(
-                equations=eq_analyses,
-                visualizations=[
-                    VisualizationSpec(
-                        type="function",
-                        title="Scaling Curve",
-                        expression="x**2",
-                        x_range=[-2.0, 2.0],
-                        description="Quadratic curve",
-                    )
-                ],
-                overall_mathematical_intuition="Overview",
-            )
-            return out
-
+async def test_math_agent_is_zero_llm_caps_equations_and_renders_via_graph_tool_regression():
     executed_specs: List[VisualizationSpec] = []
 
     class _RecordingGraphTool(IGraphGeneratorTool):
@@ -130,31 +86,62 @@ async def test_math_agent_uses_graph_generator_tool_and_caps_equations_regressio
                 spec=spec,
             )
 
-    agent = MathVisualAgent(llm_provider=_StubMathLLM(), graph_tool=_RecordingGraphTool())
-    assert agent.graph_tool.name == "graph_generator"
+    agent = MathVisualAgent(graph_tool=_RecordingGraphTool())
     assert len(agent.tools) == 1
+    assert agent.tools[0].name == "graph_generator"
 
-    doc = ParsedDocument(
-        title="Math Paper",
-        authors=["Author"],
-        abstract="Abstract",
-        page_count=5,
-        sections=[ParsedSection("1", "Method", 1, 2, "Formulas here.")],
-        raw_text="Formulas here.",
-        markdown="# Math Paper",
+    # Pre-synthesis: deduplicates and caps at 10 without slicing surrounding prose
+    input_equations = [
+        {"equation_number": f"Eq. {i}", "latex": f"x_{i} = {i}", "page_number": 2}
+        for i in range(1, 13)
+    ]
+    packet = agent.prepare_math_evidence(input_equations, math_depth_guidance="Explain intuitively.")
+    assert packet.has_equations is True
+    assert packet.equation_count == 10
+    formatted = packet.format_for_synthesizer()
+    assert "Eq. 10" in formatted
+    assert "Eq. 11" not in formatted
+
+    # Post-synthesis: caps output equations to 10 and renders visualizations via GraphGeneratorTool
+    raw_output = MathVisualOutput(
+        equations=[
+            EquationAnalysis(
+                equation_id=f"eq_{i}",
+                equation_number=f"Eq. {i}",
+                latex=f"f_{i}(x) = x^{i}",
+                meaning=f"Polynomial term {i}",
+                variables=[],
+                what_it_calculates=f"Computes x to power {i}",
+                why_used="Feature scaling",
+                mathematical_intuition=f"Raises x to {i}",
+                parameter_effects="Controls curvature",
+                methodology_connection="Layer normalization",
+            )
+            for i in range(1, 13)
+        ],
+        visualizations=[
+            VisualizationSpec(
+                type="function",
+                title="Scaling Curve",
+                expression="x**2",
+                x_range=[-2.0, 2.0],
+                description="Quadratic curve",
+            )
+        ],
+        overall_mathematical_intuition="Overview",
     )
-    input_equations = [{"equation_number": f"Eq. {i}", "latex": f"x_{i} = {i}"} for i in range(1, 13)]
 
-    result = await agent.analyze(doc, ["Formulas here."], input_equations, persist_run=False)
-    # Prompt input capped at 10 (Eq. 11 and Eq. 12 excluded)
-    assert "Eq. 10:" in captured_prompts[0]
-    assert "Eq. 11:" not in captured_prompts[0]
-    # Output equations capped at 10
-    assert len(result.equations) == 10
-    # GraphGeneratorTool invoked and SVG populated directly on the spec
+    finalized = await agent.finalize_and_render(raw_output, has_extracted_equations=True)
+    assert len(finalized.equations) == 10
     assert len(executed_specs) == 1
-    assert result.visualizations[0].svg_content == "<svg><circle cx='10' cy='10' r='5'/></svg>"
-    assert result.visualizations[0].image_url == "/tmp/mock_graph.png"
+    assert finalized.visualizations[0].svg_content == "<svg><circle cx='10' cy='10' r='5'/></svg>"
+    assert finalized.visualizations[0].image_url == "/tmp/mock_graph.png"
+
+    # Equation-free guard: clears hallucinated equations if Docling found none
+    empty_packet = agent.prepare_math_evidence([])
+    assert empty_packet.has_equations is False
+    cleared = await agent.finalize_and_render(finalized, has_extracted_equations=False)
+    assert cleared.equations == []
 
 
 @pytest.mark.asyncio

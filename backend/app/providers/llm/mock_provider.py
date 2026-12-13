@@ -7,14 +7,17 @@ from app.schemas.schemas import (
     ComprehensionDocument,
     ComprehensionSection,
     EquationAnalysis,
+    ExecutionPlan,
     FutureDirection,
     MathVisualOutput,
+    PlannedSection,
     RelatedWorkItem,
     RelatedWorksGapsOutput,
     ResearchGap,
     SectionAnalysis,
     SectionOverviewOutput,
     TerminologyItem,
+    UnifiedAnalysisOutput,
     ValidationResult,
     VariableDefinition,
     VisualizationSpec,
@@ -48,6 +51,95 @@ class MockLLMProvider(BaseLLMProvider):
         thinking_mode: str = "off",
     ) -> T:
         model_name = response_model.__name__
+
+        if model_name == "ExecutionPlan":
+            is_phd = "phd" in (system_prompt or "").lower() or "expert" in (system_prompt or "").lower()
+            strategy = (
+                "Deliver formal architectural synthesis and mathematical rigor calibrated for expert researchers."
+                if is_phd
+                else "Use intuitive analogies and define foundational deep-learning concepts for undergraduate learners."
+            )
+            web_queries = (
+                []
+                if is_phd
+                else ["Vanishing gradient problem", "Residual neural network"]
+            )
+            return ExecutionPlan(
+                pedagogical_strategy=strategy,
+                planned_sections=[
+                    PlannedSection(
+                        order=1,
+                        title="Research Problem & Degradation Motivation",
+                        objective="Explain why deeper plain networks suffer higher training error.",
+                        source_section_hints=["Introduction"],
+                    ),
+                    PlannedSection(
+                        order=2,
+                        title="Residual Learning Architecture",
+                        objective="Walk through identity shortcuts and projection shortcuts.",
+                        source_section_hints=["Deep Residual Learning"],
+                    ),
+                    PlannedSection(
+                        order=3,
+                        title="Mathematical Intuition Behind Residual Optimization",
+                        objective="Clarify why optimizing F(x) = H(x) - x is easier than H(x).",
+                        source_section_hints=["Deep Residual Learning"],
+                    ),
+                    PlannedSection(
+                        order=4,
+                        title="Empirical Results on ImageNet & COCO",
+                        objective="Summarize key benchmark gains and computational complexity.",
+                        source_section_hints=["Experiments"],
+                    ),
+                    PlannedSection(
+                        order=5,
+                        title="Limitations & Future Directions",
+                        objective="Highlight extreme-depth behavior and follow-up block designs.",
+                        source_section_hints=["Experiments", "Conclusion"],
+                    ),
+                ],
+                academic_search_queries=["deep residual learning image recognition", "highway networks skip connections"],
+                web_concept_queries=web_queries,
+                focus_section_titles=["Introduction", "Deep Residual Learning", "Experiments"],
+                key_equations_to_explain=["Eq. 1"],
+                math_depth_guidance=(
+                    "Present formal residual mapping notation and gradient flow bounds."
+                    if is_phd
+                    else "Explain every variable intuitively with concrete visual analogies."
+                ),
+                gap_analysis_focus=["Extreme depth overfitting", "Memory overhead of skip activations"],
+            )  # type: ignore
+
+        if model_name == "UnifiedAnalysisOutput":
+            comp_doc = await self.generate_structured(
+                prompt=prompt,
+                response_model=ComprehensionDocument,
+                system_prompt=system_prompt,
+                temperature=temperature,
+                images=images,
+                thinking_mode=thinking_mode,
+            )
+            math_out = await self.generate_structured(
+                prompt=prompt,
+                response_model=MathVisualOutput,
+                system_prompt=system_prompt,
+                temperature=temperature,
+                images=images,
+                thinking_mode=thinking_mode,
+            )
+            related_out = await self.generate_structured(
+                prompt=prompt,
+                response_model=RelatedWorksGapsOutput,
+                system_prompt=system_prompt,
+                temperature=temperature,
+                images=images,
+                thinking_mode=thinking_mode,
+            )
+            return UnifiedAnalysisOutput(
+                comprehension_document=comp_doc,
+                math_visuals=math_out,
+                related_research=related_out,
+            )  # type: ignore
 
         if model_name == "ComprehensionDocument":
             is_phd = "phd" in (system_prompt or "").lower() or "expert" in (system_prompt or "").lower()

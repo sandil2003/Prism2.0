@@ -23,6 +23,8 @@ os.environ["LLM_PROVIDER"] = "mock"
 os.environ["LLM_FAST_PROVIDER"] = "mock"
 os.environ["LLM_API_KEY"] = "mock_key"
 os.environ["EMBEDDING_PROVIDER"] = "mock"
+os.environ["PLANNER_EXTERNAL_SEARCH_ENABLED"] = "false"
+os.environ["PLANNER_WEB_SEARCH_ENABLED"] = "false"
 
 import app.database.models  # noqa: E402, F401 - register all ORM models before create_all
 from app.api.dependencies import (  # noqa: E402

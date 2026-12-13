@@ -213,9 +213,9 @@ class EmbeddingStage(IPipelineStage):
 
 class MultiAgentAnalysisStage(IPipelineStage):
     """
-    Phase 1 Critical Path: Loads active user background profile and runs flagship
-    4-5 Section Comprehension synthesis + deterministic Python validation.
-    Phase 2 (Math & Related Works) runs asynchronously after Phase 1 delivery.
+    Pure 2-Call Planned Analysis Stage:
+    Loads active user background profile and executes OrchestratorAgent.run_planned_analysis
+    (Call #1 PlannerAgent -> 0-LLM tool workers -> Call #2 Unified Synthesizer -> 0-LLM visuals/validation).
     """
 
     def __init__(self, orchestrator: Optional[OrchestratorAgent] = None) -> None:
@@ -241,7 +241,7 @@ class MultiAgentAnalysisStage(IPipelineStage):
             context.session,
             llm_config=context.llm_config,
         )
-        results = await orchestrator.run_phase1_comprehension(
+        results = await orchestrator.run_planned_analysis(
             paper_id=context.paper_id,
             doc=context.parsed_doc,
             job_id=context.job_id,
@@ -253,7 +253,7 @@ class MultiAgentAnalysisStage(IPipelineStage):
             user_id=context.paper.user_id if context.paper else None,
         )
         context.analysis_results = results
-        logger.info(f"Completed Phase-1 MultiAgentAnalysisStage for Paper {context.paper_id}")
+        logger.info(f"Completed 2-call MultiAgentAnalysisStage for Paper {context.paper_id}")
 
 
 class VisualizationRenderingStage(IPipelineStage):
@@ -325,7 +325,7 @@ class PersistenceStage(IPipelineStage):
 
         if context.job:
             context.job.status = "COMPLETED"
-            context.job.current_step = "Comprehension document ready!"
+            context.job.current_step = "Summary, Math Intuition & Future Work ready!"
             context.job.progress_percentage = 100.0
             context.job.completed_at = datetime.utcnow()
 
