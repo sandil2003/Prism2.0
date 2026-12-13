@@ -57,3 +57,4 @@ redis_data/
 *.sublime-workspace
 .DS_Store
 Thumbs.db
+.neon
