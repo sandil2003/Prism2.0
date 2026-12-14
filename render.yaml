@@ -63,6 +63,8 @@ services:
         sync: false
       - key: AWS_SECRET_ACCESS_KEY
         sync: false
+      - key: QSTASH_URL
+        value: https://qstash-us-east-1.upstash.io
       - key: QSTASH_TOKEN
         sync: false
       - key: PUBLIC_BACKEND_URL
