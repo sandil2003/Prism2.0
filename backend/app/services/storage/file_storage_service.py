@@ -90,21 +90,26 @@ class LocalDiskFileStorageService(IFileStorageService):
 
 
 def build_file_storage_service() -> IFileStorageService:
-    """Factory returning configured storage backend (local disk or S3-compatible Backblaze B2/R2)."""
+    """Factory returning configured storage backend (local disk or Neon/S3-compatible object storage)."""
+    endpoint_url = settings.resolved_s3_endpoint_url
+    bucket_name = settings.resolved_s3_bucket_name
+    access_key_id = settings.resolved_s3_access_key_id
+    secret_access_key = settings.resolved_s3_secret_access_key
+
     if (
         settings.STORAGE_BACKEND.strip().lower() == "s3"
-        and settings.S3_ENDPOINT_URL
-        and settings.S3_BUCKET_NAME
-        and settings.S3_ACCESS_KEY_ID
-        and settings.S3_SECRET_ACCESS_KEY
+        and endpoint_url
+        and bucket_name
+        and access_key_id
+        and secret_access_key
     ):
         from app.services.storage.s3_storage_service import S3CompatibleFileStorageService
 
         return S3CompatibleFileStorageService(
-            endpoint_url=settings.S3_ENDPOINT_URL,
-            region=settings.S3_REGION,
-            bucket_name=settings.S3_BUCKET_NAME,
-            access_key_id=settings.S3_ACCESS_KEY_ID,
-            secret_access_key=settings.S3_SECRET_ACCESS_KEY,
+            endpoint_url=endpoint_url,
+            region=settings.resolved_s3_region,
+            bucket_name=bucket_name,
+            access_key_id=access_key_id,
+            secret_access_key=secret_access_key,
         )
     return LocalDiskFileStorageService()

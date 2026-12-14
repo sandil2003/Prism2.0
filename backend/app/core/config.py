@@ -34,10 +34,15 @@ class Settings(BaseSettings):
     STORAGE_BACKEND: str = "local"  # local | s3
     STORAGE_DIR: str = os.path.abspath("./storage")
     S3_ENDPOINT_URL: Optional[str] = None
-    S3_REGION: str = "us-west-004"
-    S3_BUCKET_NAME: Optional[str] = None
+    S3_REGION: Optional[str] = None
+    S3_BUCKET_NAME: str = "prism-papers"
     S3_ACCESS_KEY_ID: Optional[str] = None
     S3_SECRET_ACCESS_KEY: Optional[str] = None
+    # Neon Object Storage standard AWS S3 env vars (injected by `neon deploy` / `neon env pull`)
+    AWS_ENDPOINT_URL_S3: Optional[str] = None
+    AWS_REGION: Optional[str] = None
+    AWS_ACCESS_KEY_ID: Optional[str] = None
+    AWS_SECRET_ACCESS_KEY: Optional[str] = None
     S3_PRESIGNED_TTL_SECONDS: int = 300
     MAX_FILE_SIZE_MB: int = 50
     ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
@@ -111,6 +116,31 @@ class Settings(BaseSettings):
 
     # External APIs
     SEMANTIC_SCHOLAR_API_KEY: Optional[str] = None
+
+    @property
+    def resolved_s3_endpoint_url(self) -> Optional[str]:
+        val = (self.S3_ENDPOINT_URL or self.AWS_ENDPOINT_URL_S3 or "").strip()
+        return val or None
+
+    @property
+    def resolved_s3_region(self) -> str:
+        val = (self.S3_REGION or self.AWS_REGION or "ap-southeast-1").strip()
+        return val or "ap-southeast-1"
+
+    @property
+    def resolved_s3_bucket_name(self) -> Optional[str]:
+        val = (self.S3_BUCKET_NAME or "").strip()
+        return val or None
+
+    @property
+    def resolved_s3_access_key_id(self) -> Optional[str]:
+        val = (self.S3_ACCESS_KEY_ID or self.AWS_ACCESS_KEY_ID or "").strip()
+        return val or None
+
+    @property
+    def resolved_s3_secret_access_key(self) -> Optional[str]:
+        val = (self.S3_SECRET_ACCESS_KEY or self.AWS_SECRET_ACCESS_KEY or "").strip()
+        return val or None
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -36,17 +36,19 @@ Prism 2.0 ingests research papers via **PDF upload**, **arXiv ID**, or **DOI**, 
 
 <!--
   Tip for GitHub native HTML5 video player:
-  Drag & drop `frontend/public/videos/prism-showcase.mp4` into the GitHub web README editor
-  to get a hosted `https://github.com/user-attachments/assets/...` URL if you also want scrubbable playback.
+  Drag & drop `video/prism_2_demo.mp4` or `frontend/public/videos/prism-showcase.mp4` into the GitHub web README editor
+  to get a hosted `https://github.com/user-attachments/assets/...` URL if you also want inline scrubbable playback.
 -->
 
-<a href="https://github.com/sandil2003/Prism2.0/raw/main/frontend/public/videos/prism-showcase.mp4" title="Watch Full HD Showcase Video (1280x720 MP4)">
+<a href="https://github.com/sandil2003/Prism2.0/raw/main/video/prism_2_demo.mp4" title="Watch Live App Walkthrough Video (1920x900 MP4)">
   <img src="docs/assets/prism-showcase.gif" alt="Prism 2.0 Interactive Product Showcase" width="88%" />
 </a>
 
 <br /><br />
 
-[![Watch Full HD Video](https://img.shields.io/badge/%E2%96%B6%20Watch%20Full%20HD%20Demo%20Video-1280%C3%97720%20MP4-BF1E4B?style=for-the-badge)](https://github.com/sandil2003/Prism2.0/raw/main/frontend/public/videos/prism-showcase.mp4)
+[![Watch Live App Walkthrough](https://img.shields.io/badge/%E2%96%B6%20Watch%20Live%20App%20Walkthrough-1920%C3%97900%20MP4-1EB36E?style=for-the-badge)](https://github.com/sandil2003/Prism2.0/raw/main/video/prism_2_demo.mp4)
+&nbsp;
+[![Watch Full HD Showcase](https://img.shields.io/badge/%E2%96%B6%20Watch%20Showcase%20Reel-1280%C3%97720%20MP4-BF1E4B?style=for-the-badge)](https://github.com/sandil2003/Prism2.0/raw/main/frontend/public/videos/prism-showcase.mp4)
 &nbsp;
 [![Explore EER Schema](https://img.shields.io/badge/View%20Database%20EERV3-25%20Tables-248FAD?style=for-the-badge)](backend/docs/eer/EERV3.md)
 
