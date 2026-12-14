@@ -58,3 +58,4 @@ redis_data/
 .DS_Store
 Thumbs.db
 .neon
+.env.production
