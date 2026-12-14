@@ -1,17 +1,15 @@
 [project]
 name = "prism-backend"
 version = "2.0.0"
-description = "Prism 2.0 FastAPI Backend"
+description = "Prism 2.0 FastAPI Backend (Vercel Serverless)"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "fastapi>=0.110.0",
-    "uvicorn[standard]>=0.28.0",
     "pydantic>=2.6.0",
     "pydantic-settings>=2.2.0",
     "sqlalchemy[asyncio]>=2.0.28",
     "asyncpg>=0.29.0",
     "pgvector>=0.2.5",
-    "alembic>=1.13.1",
     "redis>=5.0.3",
     "PyJWT>=2.9.0",
     "argon2-cffi>=23.1.0",
@@ -19,10 +17,6 @@ dependencies = [
     "pillow>=10.4.0",
     "pymupdf>=1.23.26",
     "google-genai>=1.0.0",
-    "langchain>=0.1.12",
-    "langchain-core>=0.1.30",
-    "langchain-openai>=0.0.8",
-    "langchain-anthropic>=0.1.4",
     "matplotlib>=3.8.3",
     "numpy>=1.26.4",
     "sympy>=1.12",
