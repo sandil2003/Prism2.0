@@ -420,13 +420,38 @@ def test_llamaparse_parser_and_docling_local_parity_regression(monkeypatch, tmp_
     assert parsed.page_count >= 1
     assert poll_calls["count"] == 2
 
-    # 6. Neon PgBouncer asyncpg engine disables prepared statement cache
+    # 6. Neon PgBouncer URL normalization (postgresql:// + sslmode + channel_binding -> asyncpg)
+    from app.database.session import _normalize_async_database_url
+    norm_url = _normalize_async_database_url(
+        "postgresql://u:p@ep-pooler.neon.tech/db?sslmode=require&channel_binding=require"
+    )
+    assert norm_url == "postgresql+asyncpg://u:p@ep-pooler.neon.tech/db?ssl=require"
+    pg_kwargs_raw = _build_engine_kwargs("postgresql://u:p@ep-pooler.neon.tech/db?sslmode=require")
+    assert pg_kwargs_raw["connect_args"]["statement_cache_size"] == 0
+
+    # 6b. Neon PgBouncer asyncpg engine disables prepared statement cache
     pg_kwargs = _build_engine_kwargs("postgresql+asyncpg://u:p@ep-pooler.neon.tech/db?ssl=require")
     assert pg_kwargs["connect_args"]["statement_cache_size"] == 0
     assert pg_kwargs["pool_size"] == 3
     assert pg_kwargs["pool_recycle"] == 240
 
-    # 7. AnalysisResultsService default storage uses build_file_storage_service (no NameError)
+    # 7. Neon Object Storage AWS_* env vars resolve cleanly in build_file_storage_service()
+    from app.services.storage.file_storage_service import build_file_storage_service
+    monkeypatch.setattr(settings, "STORAGE_BACKEND", "s3")
+    monkeypatch.setattr(settings, "S3_ENDPOINT_URL", None)
+    monkeypatch.setattr(settings, "S3_REGION", None)
+    monkeypatch.setattr(settings, "S3_ACCESS_KEY_ID", None)
+    monkeypatch.setattr(settings, "S3_SECRET_ACCESS_KEY", None)
+    monkeypatch.setattr(settings, "S3_BUCKET_NAME", "prism-papers")
+    monkeypatch.setattr(settings, "AWS_ENDPOINT_URL_S3", "https://br-test.storage.c-5.ap-southeast-1.aws.neon.tech")
+    monkeypatch.setattr(settings, "AWS_REGION", "ap-southeast-1")
+    monkeypatch.setattr(settings, "AWS_ACCESS_KEY_ID", "neon-ak")
+    monkeypatch.setattr(settings, "AWS_SECRET_ACCESS_KEY", "neon-sk")
+    neon_s3 = build_file_storage_service()
+    assert isinstance(neon_s3, S3CompatibleFileStorageService)
+    assert neon_s3.to_uri("uploads/u1/paper.pdf") == "s3://prism-papers/uploads/u1/paper.pdf"
+
+    # 8. AnalysisResultsService default storage uses build_file_storage_service (no NameError)
     svc = AnalysisResultsService(results_repo=None, paper_repo=None)  # type: ignore[arg-type]
     assert svc._storage is not None
 

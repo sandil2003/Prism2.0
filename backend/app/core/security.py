@@ -174,12 +174,20 @@ async def verify_turnstile_token(
     except Exception:
         return False
 
+    from app.core.logging import logger
+
     if body.get("success") is not True:
+        logger.warning(
+            f"Turnstile siteverify rejected: error_codes={body.get('error-codes')} hostname={body.get('hostname')}"
+        )
         return False
 
     if expected_action:
         returned_action = body.get("action")
         if returned_action and returned_action != expected_action:
+            logger.warning(
+                f"Turnstile action mismatch: returned={returned_action} expected={expected_action}"
+            )
             return False
 
     raw_hosts = (settings.TURNSTILE_ALLOWED_HOSTNAMES or "").strip()
@@ -187,6 +195,9 @@ async def verify_turnstile_token(
         allowed = {h.strip().lower() for h in raw_hosts.split(",") if h.strip()}
         returned_host = str(body.get("hostname") or "").strip().lower()
         if allowed and returned_host not in allowed:
+            logger.warning(
+                f"Turnstile hostname mismatch: returned={returned_host} allowed={sorted(allowed)}"
+            )
             return False
 
     return True
